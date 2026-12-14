@@ -87,11 +87,23 @@ export default function Perfil() {
 
   return (
     <Screen>
-      <Row style={{ paddingTop: 16, gap: 12 }}>
-        <LogoP size={28} color={colors.accent} />
-        <Txt size={28} weight="bold" style={{ flex: 1 }}>Perfil & Sistema</Txt>
+      <View style={{ alignItems: 'center', paddingTop: 24, gap: 6 }}>
+        <View style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 2, borderColor: colors.accent,
+          backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
+          <LogoP size={30} />
+        </View>
+        <Txt center size={25} weight="bold">{profile.name}</Txt>
+        <Muted>{auth ? auth.email : 'Perfil offline'}</Muted>
+      </View>
+      <Row style={{ marginVertical: 22 }}>
+        {[[profile.trainingDays.length + '×', 'Por semana'], [hm(settings.training.start), 'Treino'], [hm(settings.bedtimeMin), 'Dormir']].map(([value, label], i) => (
+          <View key={label} style={{ flex: 1, alignItems: 'center', gap: 4, borderLeftWidth: i ? 1 : 0, borderColor: colors.border }}>
+            <Txt num size={18} weight="semibold">{value}</Txt>
+            <Muted size={13}>{label}</Muted>
+          </View>
+        ))}
       </Row>
-      <Muted style={{ marginTop: 6 }}>{profile.name}{auth ? ` · ${auth.email}` : ' · sem conta (offline)'}</Muted>
+      <Txt size={20} weight="bold">Perfil e sistema</Txt>
       <Gap h={16} />
       <Card>
         <Row style={{ gap: 8 }}><Icon name="cloud-outline" color={colors.textMuted} /><Txt weight="semibold">Sincronização Offline</Txt></Row>

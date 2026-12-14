@@ -42,13 +42,14 @@ export interface AgendaEvent extends CalEvent { id: string; source: 'ical' | 'lo
 export interface DayPlan { id: string /* YYYY-MM-DD */; blocks: Block[]; loadAdjusted?: boolean }
 export interface Favorite { id: string /* food id */ }
 
+export interface Routine { id: string; kind: 'task' | 'habit'; title: string; created: string; done: string[]; due?: string; paused?: boolean }
 export interface Collections {
-  profile: Profile; settings: Settings; templates: WorkoutTemplate; sessions: Session; mealplan: PlannedMeal;
+  routines: Routine; profile: Profile; settings: Settings; templates: WorkoutTemplate; sessions: Session; mealplan: PlannedMeal;
   meals: MealLog; water: WaterLog; subjects: Subject; cards: Card; study_sessions: StudySession;
   sleep: SleepEntry; weight: WeightEntry; events: AgendaEvent; blocks: DayPlan; favorites: Favorite;
 }
 export type CollectionName = keyof Collections;
 export const COLLECTIONS: CollectionName[] = [
-  'profile', 'settings', 'templates', 'sessions', 'mealplan', 'meals', 'water', 'subjects', 'cards',
+  'routines', 'profile', 'settings', 'templates', 'sessions', 'mealplan', 'meals', 'water', 'subjects', 'cards',
   'study_sessions', 'sleep', 'weight', 'events', 'blocks', 'favorites',
 ];

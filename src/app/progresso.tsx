@@ -30,7 +30,7 @@ export default function Progresso() {
   return (
     <Screen>
       <TopBar title="Progresso" onBack={() => router.back()} right={<Button title="Peso" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
-      <Card>
+      <Card featured>
         <Muted size={16}>Projeção de peso</Muted>
         <Row style={{ gap: 8, marginTop: 4 }}>
           <Txt size={24} weight="bold" num>{fmt1(current)} kg</Txt><Icon name="arrow-forward" color={colors.accent} /><Txt size={24} weight="bold" num>{fmt1(profile.targetWeightKg)} kg</Txt>

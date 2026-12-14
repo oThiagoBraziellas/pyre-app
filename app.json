@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A0A0A",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -40,9 +40,9 @@
       "expo-image"
     ],
     "scheme": "pyre",
-    "backgroundColor": "#0A0A0A",
+    "backgroundColor": "#000000",
     "splash": {
-      "backgroundColor": "#0A0A0A",
+      "backgroundColor": "#000000",
       "resizeMode": "contain"
     },
     "experiments": {

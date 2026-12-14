@@ -49,7 +49,7 @@ export default function Sono() {
         <Muted size={13} style={{ marginTop: 6 }}>{st.readiness.message}</Muted>
       </Card>
       <Gap h={14} />
-      <Card>
+      <Card featured>
         <Txt size={19} weight="bold">Últimos 7 dias</Txt>
         <Muted num>Meta: {dur(settings.sleepGoalMin)}</Muted>
         <Gap h={8} />

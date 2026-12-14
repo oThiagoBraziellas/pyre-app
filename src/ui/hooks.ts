@@ -38,6 +38,8 @@ export function openBlock(b: Block) {
     case 'revisao': router.push('/estudos/revisao'); break;
     case 'refeicao': router.push({ pathname: '/dieta/registrar', params: { meal: b.id.replace(/^meal-/, '') } }); break;
     case 'evento': router.push('/agenda'); break;
-    default: break;
+    case 'sono': router.push('/sono'); break;
+    case 'leitura': router.push('/estudos'); break;
+    default: router.push('/agenda'); break;
   }
 }

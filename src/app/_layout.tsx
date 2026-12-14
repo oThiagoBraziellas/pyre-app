@@ -1,3 +1,4 @@
+import { MotionProvider, Reduced } from '@/ui/motion';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
@@ -11,6 +12,11 @@ import { ToastHost } from '@/ui/ToastHost';
 import { colors } from '@/ui/theme';
 
 export default function RootLayout() {
+  return <MotionProvider><AppRoot /></MotionProvider>;
+}
+
+function AppRoot() {
+  const reduced = React.useContext(Reduced);
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
   const ready = useStore((s) => s.ready);
   const init = useStore((s) => s.init);
@@ -25,8 +31,8 @@ export default function RootLayout() {
             <ActivityIndicator color={colors.accent} />
           </View>
         ) : (
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
-            <Stack.Screen name="replan" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: reduced ? 'none' : 'fade' }}>
+            <Stack.Screen name="replan" options={{ presentation: 'transparentModal', animation: reduced ? 'none' : 'fade' }} />
           </Stack>
         )}
         <ToastHost />

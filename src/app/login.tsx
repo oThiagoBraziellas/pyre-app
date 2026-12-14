@@ -4,13 +4,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { apiConfigured, auth } from '@/integration/api';
 import { syncNow } from '@/integration/sync';
 import { useStore } from '@/state/store';
-import { fmtInt, hm } from '@/state/time';
+import { MODULES } from '@/state/setup';
 import { Button, Field, Gap, Icon, IconButton, IconName, LogoP, Muted, ProgressTop, Row, Screen, Txt } from '@/ui/components';
 import { colors, radius } from '@/ui/theme';
 
 function Provider({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={{ height: 60, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, marginBottom: 12 }}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ height: 52, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, marginBottom: 12 }}>
       <Icon name={icon} size={22} />
       <Txt size={17} weight="semibold" center style={{ flex: 1 }}>{label}</Txt>
       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.crimson }} />
@@ -32,7 +32,14 @@ export default function Login() {
   const [err, setErr] = useState<string | null>(null);
 
   const finish = async () => {
-    await syncNow();
+    const result = await syncNow();
+    if (!result.ok) {
+      toast(result.message);
+      if (!useStore.getState().auth || !useStore.getState().data.profile.me) {
+        setErr(result.message);
+        return;
+      }
+    }
     const p = useStore.getState().data.profile.me;
     if (!p) { router.replace('/onboarding'); return; }
     setOnboarded(true);
@@ -40,6 +47,9 @@ export default function Login() {
   };
 
   const submit = async (kind: 'login' | 'signup') => {
+    if (busy || !apiConfigured()) return;
+    if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email.trim())) return setErr('Confira o endereço de e-mail.');
+    if (pass.length < 8 || pass.length > 200) return setErr('A senha precisa ter de 8 a 200 caracteres.');
     setErr(null); setBusy(true);
     try {
       const r = kind === 'login' ? await auth.login(email.trim(), pass) : await auth.signup(email.trim(), pass, profile?.name);
@@ -50,45 +60,39 @@ export default function Login() {
     } finally { setBusy(false); }
   };
 
-  const unavailable = (p: string) => toast(`Login com ${p} ainda não configurado. Use e-mail ou continue sem conta.`);
-
   return (
-    <Screen footer={<Row><IconButton name="chevron-back" label="Voltar" onPress={() => router.back()} /></Row>}>
+    <Screen footer={<Row><IconButton name="chevron-back" label="Voltar" onPress={() => { if (busy) return; if (router.canGoBack()) router.back(); else router.replace('/welcome'); }} /></Row>}>
       <Gap h={8} />
       <ProgressTop value={1} />
       <View style={{ alignItems: 'center', marginVertical: 22 }}><LogoP size={32} /></View>
-      {profile ? (
-        <View style={{ alignItems: 'flex-end', gap: 8 }}>
-          <View style={{ backgroundColor: colors.text, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 12 }}><Txt color={colors.onPrimary}>{profile.restrictions}</Txt></View>
-          <View style={{ backgroundColor: colors.text, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 12 }}>
-            <Txt color={colors.onPrimary} num>Treino {hm(profile.trainingTimeMin)} · Estudo {hm(profile.studyTimeMin)}</Txt>
-          </View>
-        </View>
-      ) : null}
-      <Gap h={28} />
-      {settings ? <Row style={{ gap: 8 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent }} /><Txt color={colors.accent} num>Meta: {fmtInt(settings.goals.kcal)} kcal · {settings.goals.proteinG} g P</Txt></Row> : null}
-      <Txt size={26} weight="bold" style={{ marginTop: 8 }}>{profile ? 'Tudo calibrado. Como quer entrar?' : 'Entrar na sua conta'}</Txt>
-      <Gap h={28} />
-      {!emailOpen ? (<>
-        <Provider icon="logo-apple" label="Continuar com Apple" onPress={() => unavailable('Apple')} />
-        <Provider icon="logo-google" label="Continuar com Google" onPress={() => unavailable('Google')} />
+      <Gap h={20} />
+      <Txt size={26} weight="bold">{profile ? `${profile.name.split(' ')[0]}, sua rotina está pronta.` : 'Entrar na sua conta'}</Txt>
+      <Gap h={10} />
+      {settings && <Muted>{MODULES.filter(([key]) => settings.modules[key]).map(([, title]) => title).join(' · ')}</Muted>}
+      <Gap h={24} />
+      {!apiConfigured() ? (
+        <Muted>O acesso por e-mail não está configurado neste aparelho.</Muted>
+      ) : !emailOpen ? (
         <Provider icon="mail-outline" label="Usar e-mail" onPress={() => setEmailOpen(true)} />
-      </>) : (<>
+      ) : (<>
+        {profile && <Muted size={13} style={{ marginBottom: 14 }}>Ao entrar, seus registros locais serão sincronizados com a conta escolhida.</Muted>}
         <Field value={email} onChangeText={setEmail} placeholder="E-mail" keyboardType="email-address" autoFocus />
         <Gap h={10} />
         <Field value={pass} onChangeText={setPass} placeholder="Senha (mín. 8 caracteres)" secure />
-        {err ? <Txt color={colors.accent} style={{ marginTop: 10 }}>{err}</Txt> : null}
-        {!apiConfigured() ? <Muted size={13} style={{ marginTop: 10 }}>Servidor não configurado neste build. Continue sem conta.</Muted> : null}
+        {err ? <Txt accessibilityRole="alert" color="#FFA6A1" style={{ marginTop: 10 }}>{err}</Txt> : null}
         <Gap h={16} />
         <Row style={{ gap: 10 }}>
-          {profile ? <Button title="Criar conta" onPress={() => submit('signup')} loading={busy} disabled={!email.includes('@') || pass.length < 8} flex /> : null}
-          <Button title="Entrar" variant={profile ? 'outline' : 'primary'} onPress={() => submit('login')} loading={busy} disabled={!email.includes('@') || pass.length < 8} flex />
+          {profile ? <Button title="Criar conta" onPress={() => submit('signup')} loading={busy} disabled={!email.trim() || !pass} flex /> : null}
+          <Button title="Entrar" variant={profile ? 'outline' : 'primary'} onPress={() => submit('login')} loading={busy} disabled={!email.trim() || !pass} flex />
         </Row>
       </>)}
       {profile ? (<>
         <Gap h={18} />
-        <Button title="Continuar sem conta (offline)" variant="outline" small onPress={() => { setOnboarded(true); router.replace('/hoje'); }} style={{ borderColor: 'transparent' }} />
-      </>) : null}
+        <Button title="Continuar sem conta (offline)" variant="ghost" disabled={busy} onPress={() => { setOnboarded(true); router.replace('/hoje'); }} style={{ borderColor: 'transparent' }} />
+        <Muted size={13} center style={{ marginTop: 12 }}>Sem conta, seus dados ficam neste aparelho.</Muted>
+      </>) : !apiConfigured() ? (
+        <Button title="Configurar sem conta" onPress={() => router.replace('/onboarding')} />
+      ) : null}
     </Screen>
   );
 }

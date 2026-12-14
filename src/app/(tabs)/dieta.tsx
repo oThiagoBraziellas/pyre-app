@@ -1,3 +1,4 @@
+import { Energy } from '@/ui/Energy';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -55,8 +56,8 @@ export default function Dieta() {
         <Button title="Plano & Lista" icon="calendar-outline" variant="outline" small onPress={() => router.push('/dieta/plano')} />
       </Row>
       <Gap h={16} />
-      <Card>
-        <Row><Txt size={22} weight="bold" num style={{ flex: 1 }}>{fmtInt(eaten.kcal)} / {fmtInt(g.kcal)} kcal</Txt><Muted num>{eaten.kcal <= g.kcal ? `Restam ${fmtInt(g.kcal - eaten.kcal)} kcal` : `${fmtInt(eaten.kcal - g.kcal)} kcal acima`}</Muted></Row>
+      <Card featured>
+        <Energy kcal={eaten.kcal} goal={g.kcal} />
         {macro('Proteína', eaten.proteinG, g.proteinG, colors.accent)}
         {macro('Carboidrato', eaten.carbsG, g.carbsG, colors.carb)}
         {macro('Gordura', eaten.fatG, g.fatG, colors.ok)}

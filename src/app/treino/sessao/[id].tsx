@@ -3,156 +3,198 @@ import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { adjustLoad, sessionMetrics } from '@/engines';
-import type { WorkoutTemplate } from '@/engines/types';
+import { changeRest, restLeft, toggleRest, type RestClock } from '@/engines/workoutClock';
 import type { Session } from '@/state/models';
 import { computeSleep } from '@/state/plan';
 import { useStore } from '@/state/store';
 import { fmt1, mmss, todayISO } from '@/state/time';
-import { LineChart, Ring } from '@/ui/charts';
-import { Button, Card, Chip, Gap, Icon, IconButton, Muted, ProgressTop, Row, Screen, Txt } from '@/ui/components';
+import { LineChart } from '@/ui/charts';
+import { Button, Card, Field, Gap, Icon, IconButton, Muted, ProgressTop, Row, Screen, Sheet, Txt } from '@/ui/components';
 import { setBlockStatus } from '@/ui/hooks';
-import { Mannequin } from '@/ui/Mannequin';
+import { ExerciseDemonstration } from '@/ui/Mannequin';
 import { colors } from '@/ui/theme';
 
 type SetRow = Session['sets'][number];
+type Workout = Session & { rest?: RestClock; current?: string; pausedAt?: number; pausedMs?: number; notes?: string };
 
 export default function Player() {
-  useKeepAwake(); // "Tela acesa"
+  useKeepAwake();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const base = useStore((s) => s.data.templates[id]);
-  const settings = useStore((s) => s.data.settings.main);
-  const sessions = useStore((s) => s.data.sessions);
-  const plan = useStore((s) => s.data.blocks[todayISO()]);
-  const put = useStore((s) => s.put);
-  const profile = useStore((s) => s.data.profile.me);
+  const base = useStore(s => s.data.templates[id]);
+  const settings = useStore(s => s.data.settings.main);
+  const sessions = useStore(s => s.data.sessions);
+  const plan = useStore(s => s.data.blocks[todayISO()]);
+  const put = useStore(s => s.put);
+  const profile = useStore(s => s.data.profile.me);
+  const [editing, setEditing] = useState<SetRow | null>(null);
+  const [weight, setWeight] = useState('');
+  const [reps, setReps] = useState('');
+  const [finishing, setFinishing] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [now, setNow] = useState(Date.now);
 
-  const tpl: WorkoutTemplate | undefined = useMemo(() => {
-    if (!base || !settings) return base;
-    return plan?.loadAdjusted ? adjustLoad(base, computeSleep(settings).readiness).template : base;
-  }, [base, settings, plan?.loadAdjusted]);
-
-  const [session, setSession] = useState<Session | null>(null);
-  const [exIdx, setExIdx] = useState(0);
-  const [rest, setRest] = useState<{ total: number; left: number; paused: boolean } | null>(null);
-  const [tick, setTick] = useState(0);
-
-  // retoma sessão aberta de hoje ou cria uma nova
-  useEffect(() => {
-    if (!tpl || session) return;
-    const open = Object.values(sessions).find((x) => x.templateId === tpl.id && x.date === todayISO() && !x.endedAt);
-    if (open) { setSession(open); return; }
-    const sets: SetRow[] = tpl.exercises.flatMap((e) => e.sets.map((s, i) => ({ exerciseId: e.id, name: e.name, weightKg: s.weightKg ?? 0, reps: s.reps, done: false, setIndex: i, restSec: s.restSec })));
-    const s: Session = { id: `ses-${Date.now().toString(36)}`, templateId: tpl.id, date: todayISO(), startedAt: Date.now(), endedAt: null, sets, metrics: null, adjusted: !!plan?.loadAdjusted };
-    setSession(s); put('sessions', s);
-  }, [tpl, session, sessions, put, plan?.loadAdjusted]);
+  const session: Workout | undefined = useMemo(() => Object.values(sessions)
+    .filter(x => x.templateId === id && !x.endedAt).sort((a, b) => b.startedAt - a.startedAt)[0], [sessions, id]);
 
   useEffect(() => {
-    const t = setInterval(() => {
-      setTick((x) => x + 1);
-      setRest((r) => (r && !r.paused ? (r.left <= 1 ? null : { ...r, left: r.left - 1 }) : r));
-    }, 1000);
-    return () => clearInterval(t);
+    if (finishing || !base || session || !profile || !settings) return;
+    const store = useStore.getState();
+    if (Object.values(store.data.sessions).some(s => s.templateId === id && !s.endedAt)) return;
+    const tpl = plan?.loadAdjusted ? adjustLoad(base, computeSleep(settings).readiness).template : base;
+    const sets = tpl.exercises.flatMap(e => e.sets.map((s, i) => ({
+      exerciseId: e.id, name: e.name, weightKg: s.weightKg ?? 0, reps: s.reps, done: false, setIndex: i, restSec: s.restSec,
+    })));
+    if (sets.length) put('sessions', { id: 'ses-' + Date.now().toString(36), templateId: id, date: todayISO(),
+      startedAt: Date.now(), endedAt: null, sets, metrics: null, adjusted: !!plan?.loadAdjusted });
+  }, [finishing, base, id, session, profile, settings, plan?.loadAdjusted, put]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
-  if (!tpl || !session) return <Screen><Muted>Carregando…</Muted></Screen>;
-  const ex = tpl.exercises[exIdx];
-  const rows = session.sets.filter((s) => s.exerciseId === ex.id);
-  const activeIdx = rows.findIndex((r) => !r.done);
-  const history = Object.values(sessions).filter((x) => x.endedAt && x.id !== session.id).sort((a, b) => a.startedAt - b.startedAt);
-  const tops = history.map((h) => Math.max(0, ...h.sets.filter((s) => s.name === ex.name && s.done).map((s) => s.weightKg))).filter((v) => v > 0).slice(-6);
-  const currentTop = Math.max(0, ...rows.map((r) => r.weightKg));
-  const prev = tops[tops.length - 1];
-  const pct = prev && currentTop ? ((currentTop - prev) / prev) * 100 : null;
+  if (!profile || !settings || (!session && !base) || (session ? !session.sets.length : !base.exercises.some(e => e.sets.length))) {
+    return <Screen><Gap /><Muted>Esta ficha não está disponível.</Muted><Button title="Ver treinos" onPress={() => router.replace('/treino')} /></Screen>;
+  }
+  if (!session) return <Screen><Muted>Preparando treino…</Muted></Screen>;
 
-  const save = (s: Session) => { setSession(s); put('sessions', s); };
-  const completeSet = (r: SetRow) => {
-    save({ ...session, sets: session.sets.map((x) => (x === r ? { ...x, done: !x.done } : x)) });
-    if (!r.done && r.restSec > 0) setRest({ total: r.restSec, left: r.restSec, paused: false });
+  // A ficha pode ter sido editada desde o início. A sessão guarda sua própria sequência.
+  const ids = Array.from(new Set(session.sets.map(r => r.exerciseId)));
+  const current = session.current && ids.includes(session.current) ? session.current : session.sets.find(r => !r.done)?.exerciseId ?? ids[0];
+  const index = ids.indexOf(current);
+  const rows = session.sets.filter(r => r.exerciseId === current);
+  const name = rows[0].name;
+  const next = session.sets.find(r => r.exerciseId === ids[index + 1]);
+  const active = rows.find(r => !r.done);
+  const history = Object.values(sessions).filter(x => x.endedAt && x.id !== session.id).sort((a, b) => a.startedAt - b.startedAt);
+  const previous = history.map(h => h.sets.filter(r => r.name === name && r.done)).filter(r => r.length);
+  const tops = previous.map(sets => Math.max(...sets.map(s => s.weightKg))).slice(-6);
+  const last = previous[previous.length - 1];
+  const done = session.sets.filter(s => s.done).length;
+  const total = session.sets.length;
+  const elapsed = Math.max(0, Math.floor(((session.pausedAt ?? now) - session.startedAt - (session.pausedMs ?? 0)) / 1000));
+  const rest = session.rest;
+  const left = rest ? restLeft(rest, now) : 0;
+  const save = (patch: Partial<Workout>) => put('sessions', { ...session, ...patch });
+  const complete = (row: SetRow) => {
+    const at = Date.now();
+    setNow(at);
+    save({ current, sets: session.sets.map(r => r === row ? { ...r, done: !r.done } : r),
+      rest: !row.done && row.restSec ? { total: row.restSec, deadline: at + row.restSec * 1000 } : undefined });
   };
-  const editSet = (r: SetRow, field: 'weightKg' | 'reps', d: number) => save({ ...session, sets: session.sets.map((x) => (x === r ? { ...x, [field]: Math.max(0, +(x[field] + d).toFixed(1)) } : x)) });
-  const addSet = () => {
-    const last = rows[rows.length - 1];
-    save({ ...session, sets: [...session.sets, { ...last, done: false, setIndex: last.setIndex + 1 }] });
+  const add = () => {
+    const row = rows[rows.length - 1];
+    save({ current, sets: [...session.sets, { ...row, done: false, setIndex: row.setIndex + 1 }] });
   };
+  const kg = Number(weight.replace(',', '.'));
+  const valid = /^\d{1,4}([.,]\d{1,2})?$/.test(weight) && /^\d{1,4}$/.test(reps) && Number(reps) > 0;
   const finish = () => {
-    const prevSame = history.filter((h) => h.templateId === tpl.id).pop();
-    const prevTopBy: Record<string, number> = {};
-    for (const s of prevSame?.sets ?? []) if (s.done) {
-      const e = tpl.exercises.find((x) => x.name === s.name);
-      if (e) prevTopBy[e.id] = Math.max(prevTopBy[e.id] ?? 0, s.weightKg);
+    if (!done) return;
+    const prior = history.filter(h => h.templateId === id).pop();
+    const previousTops: Record<string, number> = {};
+    for (const s of prior?.sets ?? []) if (s.done) {
+      const match = session.sets.find(x => x.name === s.name);
+      if (match) previousTops[match.exerciseId] = Math.max(previousTops[match.exerciseId] ?? 0, s.weightKg);
     }
-    const ended = Date.now();
-    const metrics = sessionMetrics(session.sets, session.sets.length, Math.round((ended - session.startedAt) / 1000), profile?.weightKg ?? 75, prevSame?.metrics?.volumeKg ?? null, prevTopBy);
-    put('sessions', { ...session, endedAt: ended, metrics });
-    const p = useStore.getState().data.blocks[todayISO()];
-    const b = p?.blocks.find((x) => x.id === `train-${tpl.id}`);
-    if (b) setBlockStatus(todayISO(), b.id, 'feito', 'Treino concluído.');
-    router.replace(`/treino/resumo/${session.id}`);
+    const metrics = sessionMetrics(session.sets, total, elapsed, profile.weightKg, prior?.metrics?.volumeKg ?? null, previousTops);
+    save({ endedAt: Date.now(), metrics, notes: notes.trim(), rest: undefined });
+    const block = useStore.getState().data.blocks[session.date]?.blocks.find(b => b.id === 'train-' + id);
+    if (block) setBlockStatus(session.date, block.id, 'feito', 'Treino concluído.');
+    router.replace('/treino/resumo/' + session.id);
   };
-  void tick;
+  const askFinish = () => { setNotes(session.notes ?? ''); setFinishing(true); };
+  const go = (i: number) => save({ current: ids[i] });
+  if (session.pausedAt) return (
+    <Screen>
+      <Gap h={30} /><Txt weight="bold" size={26}>Treino pausado</Txt><Gap />
+      <Muted>{name} · {done} de {total} séries</Muted><Gap />
+      <Button title="Retomar treino" onPress={() => {
+        const at = Date.now();
+        setNow(at);
+        save({ pausedMs: (session.pausedMs ?? 0) + at - session.pausedAt!, pausedAt: undefined });
+      }} />
+      <Gap /><Button title="Voltar para treinos" variant="outline" onPress={() => router.replace('/treino')} />
+    </Screen>
+  );
 
   return (
     <Screen footer={
       <Row style={{ gap: 12 }}>
-        <Button title="Série" icon="add" variant="ghost" onPress={addSet} />
-        {exIdx < tpl.exercises.length - 1
-          ? <Button title={`Próximo: ${tpl.exercises[exIdx + 1].name}`} iconRight="arrow-forward" flex onPress={() => { setExIdx(exIdx + 1); setRest(null); }} />
-          : <Button title="Finalizar treino" variant="accent" flex onPress={finish} />}
+        <IconButton name="add" label="Adicionar série" onPress={add} />
+        {active ? <Button title={'Concluir ' + (active.setIndex + 1) + 'ª série'} onPress={() => complete(active)} flex />
+          : next ? <Button title="Próximo exercício" iconRight="arrow-forward" flex onPress={() => go(index + 1)} />
+          : <Button title="Finalizar treino" variant="accent" flex onPress={askFinish} />}
       </Row>
     }>
-      <Gap h={6} />
-      <ProgressTop value={(exIdx + (activeIdx === -1 ? 1 : activeIdx / rows.length)) / tpl.exercises.length} />
-      <Row style={{ gap: 12, paddingVertical: 14 }}>
-        <IconButton name="chevron-back" label="Exercício anterior" onPress={() => (exIdx > 0 ? setExIdx(exIdx - 1) : router.back())} />
-        <View style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}><Mannequin k={ex.mannequinKey} size={54} /></View>
-        <View style={{ flex: 1 }}>
-          <Txt size={19} weight="bold" numberOfLines={1}>{ex.name}</Txt>
-          <Row style={{ gap: 6 }}><Muted size={13} num numberOfLines={1}>{exIdx + 1} de {tpl.exercises.length}</Muted><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ok }} /><Muted size={13} numberOfLines={1}>Tela acesa</Muted></Row>
-        </View>
-        <Button title="Finalizar" variant="danger" small onPress={finish} />
+      <Gap /><ProgressTop value={done / total} />
+      <Row style={{ gap: 8, paddingVertical: 12 }}>
+        <IconButton name="chevron-back" label="Voltar aos treinos" onPress={() => router.replace('/treino')} />
+        <View style={{ flex: 1 }}><Txt weight="bold" num>{mmss(elapsed)}</Txt><Muted size={12}>{done}/{total} séries</Muted></View>
+        <IconButton name="pause" label="Pausar treino" onPress={() => save({ pausedAt: Date.now() })} />
+        <Button title="Finalizar" variant="outline" small disabled={!done} onPress={askFinish} />
       </Row>
-      <Card>
-        <Row style={{ gap: 10 }}>
-          <Muted num>{prev ? `Anterior: ${fmt1(prev)} kg` : 'Primeira vez neste exercício'}</Muted>
-          {pct !== null && pct !== 0 ? <Chip label={`${pct > 0 ? '+' : ''}${fmt1(pct)}%`} tone={pct > 0 ? 'ok' : 'muted'} /> : null}
+      <Row style={{ gap: 8, marginBottom: 12 }}>
+        {index > 0 && <IconButton name="chevron-back" label="Exercício anterior" onPress={() => go(index - 1)} />}
+        <View style={{ flex: 1 }}>
+          <Muted size={13}>Exercício {index + 1} de {ids.length}</Muted>
+          <Txt size={23} weight="bold">{name}</Txt>
+        </View>
+        {next && <IconButton name="chevron-forward" label="Próximo exercício" onPress={() => go(index + 1)} />}
+      </Row>
+      <ExerciseDemonstration key={current} name={name} />
+      <Gap />
+      {rest && left > 0 ? <Card highlight style={{ marginBottom: 12 }}>
+        <Muted>Descanso</Muted>
+        <Txt weight="bold" size={36} num>{mmss(left)}</Txt>
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
+          <Button title="−15 s" variant="ghost" small onPress={() => save({ rest: changeRest(rest, -15, Date.now()) })} />
+          <Button title={rest.pausedAt ? 'Retomar' : 'Pausar'} small onPress={() => save({ rest: toggleRest(rest, Date.now()) })} />
+          <Button title="+15 s" variant="ghost" small onPress={() => save({ rest: changeRest(rest, 15, Date.now()) })} />
         </Row>
-        {currentTop > 0 ? <LineChart values={[...tops, currentTop].length > 1 ? [...tops, currentTop] : [currentTop * 0.95, currentTop]} height={130} startLabel={fmt1(tops[0] ?? currentTop)} endLabel={`${fmt1(currentTop)} kg`} /> : <Muted size={13} style={{ marginTop: 8 }}>Peso corporal.</Muted>}
-      </Card>
-      <View style={{ alignItems: 'center', marginVertical: 18 }}>
-        <Ring progress={rest ? rest.left / rest.total : 0} size={200}>
-          <Muted>{rest ? 'Descanso' : activeIdx === -1 ? 'Exercício completo' : 'Pronto'}</Muted>
-          <Txt size={48} weight="bold" num>{rest ? mmss(rest.left) : mmss(0)}</Txt>
-        </Ring>
-        <Row style={{ gap: 10, marginTop: 14 }}>
-          <Button title="-15s" variant="ghost" small disabled={!rest} onPress={() => setRest((r) => r && { ...r, left: Math.max(1, r.left - 15) })} />
-          <Button title={rest?.paused ? 'Retomar' : 'Pausar'} icon={rest?.paused ? 'play' : 'pause'} variant="danger" small disabled={!rest} onPress={() => setRest((r) => r && { ...r, paused: !r.paused })} />
-          <Button title="+15s" variant="ghost" small disabled={!rest} onPress={() => setRest((r) => r && { ...r, left: r.left + 15, total: Math.max(r.total, r.left + 15) })} />
+      </Card> : null}
+      <Muted size={13}>Toque nos valores para editar a série.</Muted>
+      {rows.map((r, i) => (
+        <Row key={r.setIndex} style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 6 }}>
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: r.done }} accessibilityLabel={'Marcar série ' + (i + 1)}
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => complete(r)}>
+            <Icon name={r.done ? 'checkmark-circle' : r === active ? 'play-circle' : 'ellipse-outline'} size={26} color={r.done ? colors.ok : colors.text} />
+          </Pressable>
+          <Pressable accessibilityRole="button" style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => {
+            setEditing(r); setWeight(String(r.weightKg)); setReps(String(r.reps));
+          }}>
+            <Txt weight="medium" num>{i + 1}ª · {r.weightKg ? fmt1(r.weightKg) + ' kg' : 'PC'} × {r.reps}</Txt>
+            {last?.[i] && <Muted size={12}>Anterior · {fmt1(last[i].weightKg)} kg × {last[i].reps}</Muted>}
+          </Pressable>
+          <Muted size={13} num>{r.restSec} s</Muted>
         </Row>
-      </View>
-      <Txt size={17} weight="semibold" style={{ marginBottom: 10 }}>Séries</Txt>
-      {rows.map((r, i) => {
-        const active = i === activeIdx;
-        return (
-          <Card key={`${r.exerciseId}-${r.setIndex}-${i}`} style={{ marginBottom: 8, paddingVertical: 12, borderColor: active ? colors.accent : colors.border, backgroundColor: active ? 'rgba(225,6,0,0.08)' : colors.surface, opacity: !active && !r.done ? 0.7 : 1 }}>
-            <Row style={{ gap: 10 }}>
-              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: r.done }} accessibilityLabel={`Concluir ${i + 1}ª série`} onPress={() => completeSet(r)} hitSlop={8}>
-                <Icon name={r.done ? 'checkmark-circle' : active ? 'play-circle-outline' : 'ellipse-outline'} size={26} color={r.done ? colors.ok : active ? colors.accent : colors.textDim} />
-              </Pressable>
-              <Txt weight="semibold" style={{ width: 62 }}>{i + 1}ª Série</Txt>
-              <Pressable onPress={() => editSet(r, 'weightKg', -2.5)} onLongPress={() => editSet(r, 'weightKg', 2.5)} accessibilityLabel="Carga: toque diminui, pressione longo aumenta" style={{ flex: 1 }}>
-                <Muted num center>{r.weightKg ? `${fmt1(r.weightKg)} kg` : 'PC'}</Muted>
-              </Pressable>
-              <Row style={{ gap: 4 }}>
-                <Pressable onPress={() => editSet(r, 'reps', -1)} hitSlop={6} accessibilityLabel="Menos uma repetição"><Icon name="remove-circle-outline" size={18} color={colors.textMuted} /></Pressable>
-                <Muted num>{r.reps} reps</Muted>
-                <Pressable onPress={() => editSet(r, 'reps', 1)} hitSlop={6} accessibilityLabel="Mais uma repetição"><Icon name="add-circle-outline" size={18} color={colors.textMuted} /></Pressable>
-              </Row>
-              <Muted num style={{ width: 40, textAlign: 'right' }}>{r.restSec}s</Muted>
-            </Row>
-          </Card>
-        );
-      })}
-      <Row style={{ gap: 6, marginTop: 6 }}><Icon name="information-circle-outline" size={14} color={colors.textDim} /><Muted size={12}>Carga: toque reduz 2,5 kg, pressione longo aumenta.</Muted></Row>
+      ))}
+      <Gap />
+      {next && <Muted>Em seguida · {next.name}</Muted>}
+      {tops.length > 1 && Math.max(...tops) > 0 && <Card style={{ marginTop: 14 }}>
+        <Txt weight="semibold">Maior carga por sessão</Txt>
+        <LineChart values={tops} height={130} startLabel={fmt1(tops[0])} endLabel={fmt1(tops[tops.length - 1]) + ' kg'} />
+      </Card>}
+      <Sheet visible={!!editing} onClose={() => setEditing(null)}>
+        <Txt weight="bold" size={20}>Editar série</Txt><Gap />
+        <Muted>Carga (kg) · zero para peso corporal</Muted>
+        <Field label="Carga" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} /><Gap />
+        <Muted>Repetições</Muted><Field label="Repetições" keyboardType="numeric" value={reps} onChangeText={setReps} /><Gap />
+        <Button title="Salvar série" disabled={!valid} onPress={() => {
+          save({ current, sets: session.sets.map(r => r === editing ? { ...r, weightKg: kg, reps: Number(reps) } : r) }); setEditing(null);
+        }} />
+        {rows.length > 1 && editing && !editing.done && <Button title="Remover série" variant="danger" onPress={() => {
+          let n = 0;
+          save({ current, sets: session.sets.filter(r => r !== editing).map(r => r.exerciseId === current ? { ...r, setIndex: n++ } : r) }); setEditing(null);
+        }} />}
+        <Button title="Cancelar" variant="outline" onPress={() => setEditing(null)} />
+      </Sheet>
+      <Sheet visible={finishing} onClose={() => setFinishing(false)}>
+        <Txt weight="bold" size={21}>Finalizar treino?</Txt><Gap />
+        <Muted>{done} de {total} séries feitas. O resumo inclui apenas as concluídas.</Muted><Gap />
+        <Field value={notes} onChangeText={setNotes} placeholder="Anotações opcionais" /><Gap />
+        <Button title="Concluir treino" variant="accent" onPress={finish} /><Gap />
+        <Button title="Continuar treinando" variant="outline" onPress={() => setFinishing(false)} />
+      </Sheet>
     </Screen>
   );
 }

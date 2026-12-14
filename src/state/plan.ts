@@ -1,10 +1,10 @@
 // Liga os motores ao estado: gera plano inicial, linha do tempo do dia e valores derivados.
 import {
-  adjustLoad, expandEvents, isDue, macroTargets, newCard, nextTemplate, nutrientsOf, readiness, sleepDebt,
+  adjustLoad, isDue, macroTargets, nextTemplate, nutrientsOf, readiness, sleepDebt,
 } from '@/engines';
 import type { Block, FoodPortion, MealOption, Nutrients, WorkoutTemplate } from '@/engines/types';
 import { defaultTemplates } from './catalog';
-import type { AgendaEvent, Card, DayPlan, PlannedMeal, Profile, Settings, Subject } from './models';
+import type { AgendaEvent, DayPlan, PlannedMeal, Profile, Settings } from './models';
 import { getState } from './store';
 import { MEAL_LIBRARY } from './taco';
 import { addDays, todayISO, weekdayOf } from './time';
@@ -36,24 +36,24 @@ export function buildMealPlan(goalKcal: number): PlannedMeal[] {
   });
 }
 
-export function seedFromOnboarding(p: Profile) {
+export function seedFromOnboarding(p: Profile, preferences: Pick<Settings, 'modules' | 'work' | 'bedtimeMin' | 'wakeMin' | 'sleepGoalMin'>) {
   const s = getState();
-  const settings = DEFAULT_SETTINGS(p);
+  const defaults = DEFAULT_SETTINGS(p);
+  const previous = s.data.settings.main;
+  const duration = previous ? previous.training.end - previous.training.start : 120;
+  const training = { start: p.trainingTimeMin, end: p.trainingTimeMin + duration };
+  const settings = { ...defaults, ...previous, ...preferences, training };
   s.put('profile', p);
   s.put('settings', settings);
-  for (const t of defaultTemplates(p.trainingType, p.priorityMuscles)) s.put('templates', t);
-  for (const m of buildMealPlan(settings.goals.kcal)) s.put('mealplan', m);
-  s.put('weight', { id: todayISO(), date: todayISO(), kg: p.weightKg });
-  const now = Date.now();
-  const subjects: Subject[] = [
-    { id: 'sub-1', name: 'Matéria principal', weight: 5, progress: 0 },
-  ];
-  subjects.forEach((x) => s.put('subjects', x));
-  const cards: Card[] = [
-    { id: 'card-1', subjectId: 'sub-1', front: 'O que é repetição espaçada?', back: 'Revisar um conteúdo em intervalos crescentes, ajustados pela facilidade com que você lembra.', sm2: newCard('card-1', now) },
-    { id: 'card-2', subjectId: 'sub-1', front: 'O que o PYRE faz quando o sono fica abaixo da meta?', back: 'Propõe reduzir o volume do treino do dia e só aplica depois da sua confirmação.', sm2: newCard('card-2', now) },
-  ];
-  cards.forEach((c) => s.put('cards', c));
+  // Reconfigurar horários não substitui fichas, refeições, pesagens ou blocos já editados.
+  if (!Object.keys(s.data.templates).length) {
+    for (const t of defaultTemplates(p.trainingType, p.priorityMuscles)) s.put('templates', t);
+  }
+  if (!Object.keys(s.data.mealplan).length) {
+    for (const m of buildMealPlan(settings.goals.kcal)) s.put('mealplan', m);
+  }
+  const date = todayISO();
+  if (!s.data.weight[date]) s.put('weight', { id: date, date, kg: p.weightKg });
 }
 
 export function computeSleep(settings: Settings, date = todayISO()) {
