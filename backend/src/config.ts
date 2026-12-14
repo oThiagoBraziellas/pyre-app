@@ -12,6 +12,12 @@ export interface Config {
   mealVisionApiKey: string;
   mealVisionProvider: string;
   authRateLimitPerMin: number;
+  userRateLimitPerMin: number;
+  appUrl: string;
+  mailFrom: string;
+  requireEmailVerification: boolean;
+  chatModel: string;
+  minAppVersion: string;
 }
 
 function req(name: string): string {
@@ -52,5 +58,11 @@ export function loadConfig(): Config {
     mealVisionApiKey: process.env.MEAL_VISION_API_KEY ?? '',
     mealVisionProvider: process.env.MEAL_VISION_PROVIDER ?? 'bedrock',
     authRateLimitPerMin: Number(process.env.AUTH_RATE_LIMIT_PER_MIN ?? 10),
+    userRateLimitPerMin: Number(process.env.USER_RATE_LIMIT_PER_MIN ?? 240),
+    appUrl: (process.env.APP_URL ?? 'https://pyre-app-pied.vercel.app').replace(/\/$/, ''),
+    mailFrom: process.env.MAIL_FROM ?? '',
+    requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION !== '0',
+    chatModel: process.env.CHAT_MODEL ?? 'global.anthropic.claude-haiku-4-5-20251001-v1:0',
+    minAppVersion: process.env.MIN_APP_VERSION ?? '1.0.0',
   };
 }

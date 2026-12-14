@@ -1,6 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Pool } from 'pg';
+import * as account from './account.ts';
 import * as auth from './auth.ts';
+import { type MailSender, makeSesSender } from './email.ts';
+import { type ChatModel, chat, makeBedrockChat } from './fn/assistant.ts';
 import type { Config } from './config.ts';
 import * as fn from './fn/functions.ts';
 import { HttpError, clientIp, isObject, readJson, send, sendError } from './http.ts';
@@ -14,6 +17,8 @@ export interface Deps {
   pushSender?: fn.PushSender;
   icalResolver?: Resolver;
   log?: (msg: string) => void;
+  mail?: MailSender;
+  chatModel?: ChatModel;
 }
 
 type Handler = (c: {
@@ -21,7 +26,7 @@ type Handler = (c: {
   url: URL;
   params: Record<string, string>;
   ip: string;
-  user: () => Promise<string>;
+  user: (opts?: { allowUnverified?: boolean }) => Promise<string>;
   body: (limit?: number) => Promise<unknown>;
 }) => Promise<[number, unknown]>;
 
@@ -34,6 +39,10 @@ export function createApp(deps: Deps) {
   const log = deps.log ?? ((m: string) => console.log(m));
   const sender = deps.pushSender ?? fn.makeWebPushSender(cfg);
   const authLimiter = new RateLimiter(cfg.authRateLimitPerMin);
+  const userLimiter = new RateLimiter(cfg.userRateLimitPerMin);
+  const mail = deps.mail ?? makeSesSender(cfg.mailFrom, log);
+  const chatModel = deps.chatModel ?? makeBedrockChat(cfg.chatModel);
+  const ad: auth.AuthDeps = { pool, secret: cfg.jwtSecret, appUrl: cfg.appUrl, mail, log };
   const routes: Route[] = [];
   const add = (method: string, path: string, handler: Handler) => {
     const keys: string[] = [];
@@ -57,9 +66,24 @@ export function createApp(deps: Deps) {
     if (!authLimiter.allow(c.ip)) throw new HttpError(429, 'muitas_tentativas', 'Muitas tentativas. Espere um minuto.');
     return h(c);
   };
-  add('POST', '/auth/signup', limited(async (c) => [201, await auth.signup(pool, cfg.jwtSecret, await c.body())]));
-  add('POST', '/auth/login', limited(async (c) => ok(await auth.login(pool, cfg.jwtSecret, await c.body()))));
-  add('GET', '/auth/me', limited(async (c) => ok(await auth.me(pool, await c.user()))));
+  add('GET', '/config', async () => ok({ minAppVersion: cfg.minAppVersion, requireEmailVerification: cfg.requireEmailVerification }));
+  add('POST', '/auth/signup', limited(async (c) => [201, await auth.signup(ad, await c.body(), c.ip)]));
+  add('POST', '/auth/login', limited(async (c) => ok(await auth.login(ad, await c.body(), c.ip))));
+  add('GET', '/auth/me', async (c) => ok(await auth.me(pool, await c.user({ allowUnverified: true }))));
+  add('POST', '/auth/refresh', async (c) => ok(await auth.refresh(ad, await c.user({ allowUnverified: true }))));
+  add('POST', '/auth/resend-verification', limited(async (c) => ok(await auth.resendVerification(ad, await c.user({ allowUnverified: true })))));
+  add('POST', '/auth/verify-email', limited(async (c) => ok(await auth.verifyEmail(ad, await c.body()))));
+  add('POST', '/auth/forgot', limited(async (c) => ok(await auth.forgot(ad, await c.body(), c.ip))));
+  add('POST', '/auth/reset', limited(async (c) => ok(await auth.resetPassword(ad, await c.body(), c.ip))));
+  add('POST', '/auth/change-password', limited(async (c) =>
+    ok(await auth.changePassword(ad, await c.user({ allowUnverified: true }), await c.body(), c.ip))));
+  add('GET', '/account/export', async (c) => ok(await account.exportData(pool, await c.user({ allowUnverified: true }))));
+  add('POST', '/account/delete', limited(async (c) =>
+    ok(await auth.deleteAccount(ad, await c.user({ allowUnverified: true }), await c.body(), c.ip))));
+  add('POST', '/fn/assistant', async (c) => {
+    const userId = await c.user();
+    return ok(await chat(pool, userId, await c.body(64 * 1024), chatModel));
+  });
 
   add('POST', '/sync/push', async (c) => {
     const userId = await c.user();
@@ -106,20 +130,27 @@ export function createApp(deps: Deps) {
         status = 204;
         return send(res, 204);
       }
-      const candidates = routes.filter((r) => r.pattern.test(url.pathname));
+      const path = url.pathname.replace(/^\/v1(?=\/)/, '');
+      const candidates = routes.filter((r) => r.pattern.test(path));
       if (!candidates.length) throw new HttpError(404, 'nao_encontrado', 'Rota não encontrada.');
       const route = candidates.find((r) => r.method === method);
       if (!route) throw new HttpError(405, 'metodo_invalido', 'Método não permitido.');
-      const m = route.pattern.exec(url.pathname)!;
+      const m = route.pattern.exec(path)!;
       const params: Record<string, string> = {};
       route.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1] ?? '')));
-      let uid: Promise<string> | undefined;
+      let session: Promise<auth.SessionUser> | undefined;
       const [st, payload] = await route.handler({
         req,
         url,
         params,
         ip: clientIp(req, cfg.trustProxy),
-        user: () => (uid ??= auth.requireUser(req.headers.authorization, cfg.jwtSecret)),
+        user: async (opts) => {
+          const u = await (session ??= auth.requireUser(req.headers.authorization, cfg.jwtSecret, pool));
+          if (!userLimiter.allow(`u:${u.userId}`)) throw new HttpError(429, 'muitas_requisicoes', 'Muitas requisições. Espere um minuto.');
+          if (cfg.requireEmailVerification && !u.verified && !opts?.allowUnverified)
+            throw new HttpError(403, 'email_nao_verificado', 'Confirme seu e-mail para continuar. Enviamos um link para a sua caixa de entrada.');
+          return u.userId;
+        },
         body: (limit = 1 * MB) => readJson(req, limit),
       });
       status = st;
