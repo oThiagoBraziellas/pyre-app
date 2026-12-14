@@ -1,0 +1,32 @@
+import React from 'react';
+import { LegalPage, type Section } from '@/ui/LegalPage';
+
+const S: Section[] = [
+  ['O que é o PYRE', [
+    'Um app gratuito para organizar treino, alimentação, sono, estudos e hábitos num único dia. Ao criar a conta você concorda com estes termos e com a política de privacidade.',
+  ]],
+  ['Não é orientação médica', [
+    'Metas de calorias, macronutrientes, água, sono e cargas de treino são estimativas automáticas a partir do que você informa. Não substituem médico, nutricionista ou educador físico.',
+    'Procure um profissional antes de mudar a dieta ou começar treinos intensos, principalmente se tiver doença, lesão, gravidez ou histórico de transtorno alimentar. Pare o exercício e procure ajuda em caso de dor no peito, tontura ou falta de ar.',
+    'O assistente e a leitura de foto podem errar. Confira porções e valores antes de salvar.',
+  ]],
+  ['Sua conta', [
+    'Você precisa ter 18 anos ou mais e usar um e-mail seu. Guarde sua senha; ela é pessoal.',
+    'Você é responsável pelo que registra. Não use o PYRE para guardar dados de outras pessoas.',
+  ]],
+  ['Uso aceitável', [
+    'Não tente acessar dados de outros usuários, sobrecarregar o serviço ou contornar limites. Contas que fizerem isso podem ser suspensas.',
+  ]],
+  ['Disponibilidade', [
+    'O PYRE funciona sem internet e sincroniza quando a conexão volta. O serviço online pode ficar fora do ar em manutenções ou falhas; mantemos backups diários, mas exporte seus dados se eles forem importantes para você.',
+    'O app é oferecido como está, sem garantia de resultado de saúde ou desempenho.',
+  ]],
+  ['Encerramento', [
+    'Você pode excluir sua conta a qualquer momento pelo Perfil. Se o PYRE for encerrado, avisamos com pelo menos 30 dias para você exportar seus dados.',
+  ]],
+  ['Contato', ['Thiago Braziellas · braziellasth@gmail.com. Lei aplicável: Brasil.']],
+];
+
+export default function Termos() {
+  return <LegalPage title="Termos de uso" updated="14/12/2026" sections={S} />;
+}

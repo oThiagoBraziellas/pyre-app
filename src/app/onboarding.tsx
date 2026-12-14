@@ -91,13 +91,13 @@ function Conversation({ initial }: { initial: Setup }) {
     { ask: 'Qual sexo devo usar no cálculo do gasto energético?', answer: sex === 'M' ? 'Masculino' : 'Feminino',
       options: choices<'M' | 'F'>([['M', 'Masculino'], ['F', 'Feminino']], update('sex')) },
     { ask: 'Quantos anos você tem?', answer: age + ' anos', field: [age, update('age'), 'Idade em anos', 'numeric'],
-      invalid: inRange(age, 14, 100) && Number.isInteger(num(age)) ? '' : 'Informe a idade em anos completos, de 14 a 100.' },
-    { ask: 'Qual é sua altura?', answer: height + ' cm', field: [height, update('height'), 'Altura em cm', 'decimal-pad'],
-      invalid: inRange(height, 120, 230) ? '' : 'Use centímetros, entre 120 e 230.' },
-    { ask: 'Quanto você pesa hoje?', answer: weight + ' kg', field: [weight, update('weight'), 'Peso em kg', 'decimal-pad'],
-      invalid: inRange(weight, 35, 250) ? '' : 'Informe um peso de 35 a 250 kg.' },
-    { kind: 'target', ask: 'Qual peso você quer alcançar?', answer: target + ' kg', field: [target, update('target'), 'Meta em kg', 'decimal-pad'],
-      invalid: inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg.' },
+      invalid: inRange(age, 18, 100) && Number.isInteger(num(age)) ? '' : 'Informe a idade em anos completos, de 18 a 100. O PYRE é para maiores de 18 anos.' },
+    { ask: 'Qual é sua altura? Se preferir, deixe em branco.', answer: height.trim() ? height + ' cm' : 'Prefiro não informar', field: [height, update('height'), 'Altura em cm (opcional)', 'decimal-pad'],
+      invalid: !height.trim() || inRange(height, 120, 230) ? '' : 'Use centímetros, entre 120 e 230, ou deixe em branco.' },
+    { ask: 'Quanto você pesa hoje? Também é opcional.', answer: weight.trim() ? weight + ' kg' : 'Prefiro não informar', field: [weight, update('weight'), 'Peso em kg (opcional)', 'decimal-pad'],
+      invalid: !weight.trim() || inRange(weight, 35, 250) ? '' : 'Informe um peso de 35 a 250 kg, ou deixe em branco.' },
+    { kind: 'target', hide: !weight.trim(), ask: 'Qual peso você quer alcançar?', answer: target.trim() ? target + ' kg' : 'Sem meta de peso', field: [target, update('target'), 'Meta em kg (opcional)', 'decimal-pad'],
+      invalid: !target.trim() || inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg, ou deixe em branco.' },
     { hide: !modules.treino, ask: 'Qual treino você prefere?', answer: TYPES.find(([t]) => t === type)![1], options: choices(TYPES, update('type')) },
     { kind: 'muscles', hide: !modules.treino || type !== 'musculacao', ask: 'Quais músculos quer priorizar?', answer: muscles.join(' · ') || 'Sem preferência' },
     { kind: 'days', hide: !modules.treino, ask: 'Em quais dias você quer treinar?', answer: DAYS.filter(([d]) => days.includes(d)).map(([, l]) => l).join(' · '),
@@ -110,7 +110,7 @@ function Conversation({ initial }: { initial: Setup }) {
   ];
   const turns = all.filter(t => !t.hide);
   const current = turns[step] ?? turns[0];
-  const projection = inRange(weight, 35, 250) && inRange(target, 35, 250) && step > turns.findIndex(t => t.kind === 'target') ? projectWeight(num(weight), num(target)).map(p => p.weightKg) : [];
+  const projection = inRange(weight, 35, 250) && inRange(target, 35, 250) && turns.some(t => t.kind === 'target') && step > turns.findIndex(t => t.kind === 'target') ? projectWeight(num(weight), num(target)).map(p => p.weightKg) : [];
   const back = () => {
     if (saving) return;
     setError('');
@@ -125,7 +125,12 @@ function Conversation({ initial }: { initial: Setup }) {
     const unfinished = turns.findIndex(t => !!t.invalid);
     if (unfinished >= 0) return update('step')(unfinished);
     const profile: Profile = {
-      id: 'me', name: name.trim(), sex, ageYears: num(age), heightCm: num(height), weightKg: num(weight), targetWeightKg: num(target),
+      id: 'me', name: name.trim(), sex, ageYears: num(age),
+      // Sem peso ou altura, as metas usam valores de referência e ficam marcadas como aproximadas.
+      heightCm: height.trim() ? num(height) : sex === 'F' ? 162 : 175,
+      weightKg: weight.trim() ? num(weight) : sex === 'F' ? 62 : 75,
+      targetWeightKg: weight.trim() && target.trim() ? num(target) : weight.trim() ? num(weight) : sex === 'F' ? 62 : 75,
+      bodyKnown: !!(height.trim() && weight.trim()),
       goal, level, trainingType: type, priorityMuscles: type === 'musculacao' ? muscles : [], trainingDays: days.length ? days : initial.days, restrictions: restr.trim() || 'Sem restrições',
       trainingTimeMin: time(trainAt) ? parseHM(trainAt)! : getState().data.profile.me?.trainingTimeMin ?? 1140,
       studyTimeMin: time(studyAt) ? parseHM(studyAt)! : getState().data.profile.me?.studyTimeMin ?? 1245,

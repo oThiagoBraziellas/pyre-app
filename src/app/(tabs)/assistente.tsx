@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { answer, permission, type Answer, type Access, type Proposal } from '@/engines/assistant';
 import { nutrientsOf } from '@/engines/dietSwap';
 import { applyProposal } from '@/integration/localAssistant';
+import { dayContext } from '@/integration/aiContext';
+import { fn } from '@/integration/api';
 import { getState, useStore } from '@/state/store';
 import type { DayPlan } from '@/state/models';
 import { nowMin, todayISO } from '@/state/time';
@@ -27,7 +29,7 @@ const levels: Record<Access, string> = {
   Autônomo: 'Autoriza apenas água sem nova confirmação, com um pedido exato como “Bebi 250 ml de água”. Outras ações exigem confirmação.',
 };
 
-type Turn = Answer & { question: string; date: string; plan?: DayPlan; result?: string };
+type Turn = Answer & { question: string; date: string; plan?: DayPlan; result?: string; online?: boolean; thinking?: boolean; key: string };
 
 function Core({ compact, saving }: { compact: boolean; saving: boolean }) {
   const turn = useTween(saving ? 1 : compact ? 0.5 : 0, 340);
@@ -89,12 +91,28 @@ function Conversation() {
     const date = todayISO();
     const data = getState().data;
     const reply = answer(question, { date, minute: nowMin(), data });
-    const turn: Turn = { ...reply, question, date, plan: reply.proposal?.kind === 'focus' ? data.blocks[date] : undefined };
+    const turn: Turn = { ...reply, key: `${Date.now()}-${Math.random()}`, text: reply.fallback && getState().auth ? 'Pensando…' : reply.text, thinking: !!reply.fallback && !!getState().auth, question, date, plan: reply.proposal?.kind === 'focus' ? data.blocks[date] : undefined };
     setGrams(reply.proposal?.kind === 'meal' ? reply.proposal.items.map(i => String(i.grams)) : []);
     setTurns(list => [...list.slice(-19).map(t => ({ ...t, plan: undefined })), turn]);
     setInput('');
     setError('');
     if (turn.proposal && permission(access, turn.proposal) === 'auto') void commit(turn.proposal, turn, false);
+    const session = getState().auth;
+    if (reply.fallback && session) {
+      if (session.emailVerified === false) setTurns(list => list.map(t => t.key === turn.key ? { ...t, thinking: false, text: 'Confirme seu e-mail para usar o assistente online.' } : t));
+      else void askOnline(turn, turns);
+    }
+  }
+
+  async function askOnline(turn: Turn, previous: Turn[]) {
+    const mark = (patch: Partial<Turn>) => setTurns(list => list.map(t => t.key === turn.key ? { ...t, ...patch } : t));
+    const history = previous.slice(-3).flatMap(t => [{ role: 'user' as const, text: t.question }, { role: 'assistant' as const, text: t.text }]);
+    try {
+      const r = await fn.assistant(turn.question, dayContext(getState().data, turn.date, nowMin()), history);
+      mark({ text: r.reply, thinking: false, online: true });
+    } catch (e) {
+      mark({ thinking: false, text: `${e instanceof Error ? e.message : 'O assistente online não respondeu.'} Aqui no aparelho consigo registrar água e refeições, mostrar sua evolução e encaixar treino, estudo ou reunião.` });
+    }
   }
 
   return (
@@ -102,7 +120,7 @@ function Conversation() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', maxWidth: 740, alignSelf: 'center' }}>
         <Row style={{ paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
           {latest && <Core compact saving={saving} />}
-          <View style={{ flex: 1 }}><Txt size={21} weight="bold">PYRE AI</Txt><Muted size={13}>Local · {access}</Muted></View>
+          <View style={{ flex: 1 }}><Txt size={21} weight="bold">Assistente</Txt><Muted size={13}>{access}</Muted></View>
           <IconButton name="options-outline" label="Autonomia e privacidade" onPress={saving ? undefined : () => setPreferences(true)} />
         </Row>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"
@@ -112,7 +130,7 @@ function Conversation() {
             <View style={{ alignItems: 'center', paddingVertical: 16, gap: 14 }}>
               <Core compact={false} saving={false} />
               <Txt center weight="bold" size={26}>O que mudou no seu dia?</Txt>
-              <Muted center size={14}>Consultas locais por regras, sem enviar a conversa.</Muted>
+              <Muted center size={14}>Registros e horários são feitos no aparelho. Outras perguntas vão ao assistente online com um resumo do dia, sem nome nem e-mail.</Muted>
             </View>
             {examples.map(example => (
               <Pressable key={example} accessibilityRole="button" accessibilityLabel={example} onPress={() => setInput(example)}
@@ -121,13 +139,13 @@ function Conversation() {
               </Pressable>
             ))}
           </>}
-          {turns.map((turn, i) => (
-            <Reveal key={i}>
+          {turns.map((turn) => (
+            <Reveal key={turn.key}>
               <View style={{ gap: 10 }}>
                 <View style={{ alignSelf: 'flex-end', maxWidth: '88%', padding: 14, backgroundColor: colors.surface3, borderRadius: 18 }}>
                   <Txt>{turn.question}</Txt>
                 </View>
-                <Txt accessibilityLiveRegion="polite" size={16}>{turn.text}</Txt>
+                <Txt accessibilityLiveRegion="polite" size={16} color={turn.thinking ? colors.textMuted : colors.text}>{turn.text}</Txt>
                 {turn.bars?.map(bar => <View key={bar.label} style={{ gap: 5 }}>
                   <Muted num>{bar.label} · {Math.round(100 * bar.value)}%</Muted><Bar value={bar.value} />
                 </View>)}
@@ -156,7 +174,7 @@ function Conversation() {
           {!!error && <Txt accessibilityRole="alert">{error}</Txt>}
         </ScrollView>
         <Row style={{ gap: 8, marginHorizontal: 14, marginBottom: 16, padding: 6, paddingLeft: 16, backgroundColor: colors.surface3, borderRadius: 28 }}>
-          <TextInput accessibilityLabel="Mensagem para PYRE AI" value={input} onChangeText={setInput} maxLength={500}
+          <TextInput accessibilityLabel="Mensagem para o assistente" value={input} onChangeText={setInput} maxLength={500}
             placeholder="Escreva seu pedido" placeholderTextColor={colors.textMuted} returnKeyType="send"
             onSubmitEditing={() => ask(input)} style={{ flex: 1, minWidth: 0, fontSize: 16, height: 44, color: colors.text, fontFamily: font.regular }} />
           <Pressable disabled={!input.trim() || saving} accessibilityRole="button" accessibilityLabel="Enviar pedido"

@@ -1,7 +1,7 @@
 // Fila offline → nuvem. A UI nunca espera a rede: escreve no SQLite, e este módulo envia quando der.
 import { ackOps, applyRemote, countPending, getMeta, pendingOps, setMeta } from '@/state/db';
 import { getState } from '@/state/store';
-import { api, apiConfigured, ApiError } from './api';
+import { api, apiConfigured, ApiError, auth } from './api';
 
 let running = false;
 let backoffMs = 5000;
@@ -11,6 +11,7 @@ export async function syncNow(): Promise<{ ok: boolean; message: string }> {
   const s = getState();
   if (!apiConfigured()) return { ok: false, message: 'Servidor não configurado. Dados só no aparelho.' };
   if (!s.auth) return { ok: false, message: 'Entre na conta para sincronizar.' };
+  if (s.auth.emailVerified === false) return { ok: false, message: 'Confirme seu e-mail para sincronizar.' };
   if (running) return { ok: true, message: 'Sincronizando.' };
   running = true;
   try {
@@ -35,6 +36,7 @@ export async function syncNow(): Promise<{ ok: boolean; message: string }> {
     const msg = e instanceof ApiError ? e.message : 'Falha ao sincronizar.';
     s.setSync({ pending: await countPending(), error: msg });
     if (e instanceof ApiError && e.status === 401) s.setAuth(null);
+    if (e instanceof ApiError && e.code === 'email_nao_verificado' && s.auth) s.setAuth({ ...s.auth, emailVerified: false });
     backoffMs = Math.min(backoffMs * 2, 5 * 60000);
     return { ok: false, message: msg };
   } finally {
@@ -52,4 +54,22 @@ export function startSyncLoop() {
 }
 export async function refreshPending() {
   getState().setSync({ pending: await countPending() });
+}
+
+const WEEK = 7 * 24 * 3600 * 1000;
+/** Renova a sessão de 30 dias quando passa de uma semana e confere se o e-mail já foi confirmado. */
+export async function refreshSession() {
+  const s = getState();
+  const a = s.auth;
+  if (!apiConfigured() || !a) return;
+  try {
+    const me = await auth.me();
+    let token = a.token;
+    let refreshedAt = a.refreshedAt ?? 0;
+    if (Date.now() - refreshedAt > WEEK) { token = (await auth.refresh()).token; refreshedAt = Date.now(); }
+    const cur = getState().auth;
+    if (cur?.userId === a.userId) s.setAuth({ ...cur, token, refreshedAt, emailVerified: me.emailVerified });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) s.setAuth(null);
+  }
 }

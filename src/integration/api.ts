@@ -32,20 +32,33 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   }
 }
 
+type Session = { token: string; userId: string; email: string; emailVerified: boolean };
+
 export const auth = {
-  signup: (email: string, password: string, name?: string) =>
-    api<{ token: string; userId: string }>('/auth/signup', { body: { email, password, name }, auth: false }),
-  login: (email: string, password: string) =>
-    api<{ token: string; userId: string }>('/auth/login', { body: { email, password }, auth: false }),
+  signup: (email: string, password: string, name: string | undefined, consent: boolean, adult: boolean) =>
+    api<Session & { emailSent: boolean }>('/auth/signup', { body: { email, password, name, consent, adult }, auth: false }),
+  login: (email: string, password: string) => api<Session>('/auth/login', { body: { email, password }, auth: false }),
+  me: () => api<{ userId: string; email: string; name: string | null; emailVerified: boolean }>('/auth/me'),
+  refresh: () => api<{ token: string }>('/auth/refresh', { method: 'POST' }),
+  resendVerification: () => api<{ sent: boolean; alreadyVerified?: boolean }>('/auth/resend-verification', { method: 'POST' }),
+  verifyEmail: (token: string) => api<{ verified: boolean }>('/auth/verify-email', { body: { token }, auth: false }),
+  forgot: (email: string) => api<{ sent: boolean }>('/auth/forgot', { body: { email }, auth: false }),
+  reset: (token: string, password: string) => api<{ token: string; userId: string }>('/auth/reset', { body: { token, password }, auth: false }),
+  changePassword: (current: string, password: string) => api<{ token: string }>('/auth/change-password', { body: { current, password } }),
+  exportData: () => api<{ exportedAt: string; account: unknown; records: unknown[]; csv: string }>('/account/export', { timeoutMs: 30000 }),
+  deleteAccount: (password: string) => api<{ deleted: boolean }>('/account/delete', { body: { password } }),
+  config: () => api<{ minAppVersion: string; requireEmailVerification: boolean }>('/config', { auth: false, timeoutMs: 6000 }),
 };
 
 export const fn = {
   mealVision: (imageBase64: string, mime: string) =>
-    api<{ items: { name: string; grams: number }[]; remainingToday: number }>('/fn/meal-vision', { body: { imageBase64, mime }, timeoutMs: 30000 }),
+    api<{ items: { id?: string; name: string; grams: number }[]; remainingToday: number }>('/fn/meal-vision', { body: { imageBase64, mime }, timeoutMs: 45000 }),
   icalProxy: (url: string) => api<{ ics: string }>('/fn/ical-proxy', { body: { url } }),
   tokenIssue: (scope: 'widget-now' | 'sleep-intake') => api<{ token: string; url: string }>('/fn/token-issue', { body: { scope } }),
   pushKey: () => api<{ publicKey: string }>('/fn/push-key', { auth: false }),
   sendPush: (title: string, body: string, subscription?: unknown) =>
     api<{ sent: boolean; remainingToday: number }>('/fn/send-push', { body: { title, body, subscription } }),
   health: () => api<{ ok: boolean; db: boolean }>('/health', { auth: false }),
+  assistant: (message: string, context: string, history: { role: 'user' | 'assistant'; text: string }[]) =>
+    api<{ reply: string; remainingToday: number }>('/fn/assistant', { body: { message, context, history }, timeoutMs: 30000 }),
 };

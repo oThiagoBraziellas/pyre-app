@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
 import { useStore } from '@/state/store';
-import { startSyncLoop } from '@/integration/sync';
+import { refreshSession, startSyncLoop } from '@/integration/sync';
 import { WebShell } from '@/ui/WebShell';
 import { ToastHost } from '@/ui/ToastHost';
 import { colors } from '@/ui/theme';
@@ -20,7 +20,7 @@ function AppRoot() {
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
   const ready = useStore((s) => s.ready);
   const init = useStore((s) => s.init);
-  useEffect(() => { void init().then(startSyncLoop); }, [init]);
+  useEffect(() => { void init().then(async () => { await refreshSession(); startSyncLoop(); }); }, [init]);
 
   return (
     <SafeAreaProvider>

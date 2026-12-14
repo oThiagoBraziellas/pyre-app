@@ -11,7 +11,7 @@ interface State {
   onboarded: boolean;
   data: Bag;
   toast: Toast | null;
-  auth: { token: string; email: string; userId: string } | null;
+  auth: { token: string; email: string; userId: string; emailVerified?: boolean; refreshedAt?: number } | null;
   syncState: { at: number | null; pending: number; error: string | null };
   init: () => Promise<void>;
   put: <K extends CollectionName>(c: K, item: Collections[K] & { id: string }) => void;

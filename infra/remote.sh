@@ -40,7 +40,7 @@ write_env() { # write_env <db_host> <public_url> <versão>
     echo "DB_HOST=$1"
     echo "DB_NAME=pyre"
     echo "DB_APP_USER=pyre_app"
-    echo "DB_SSL_CA=$ROOT/shared/rds-ca.pem"
+    [[ "$1" == 127.0.0.1 || "$1" == localhost ]] || echo "DB_SSL_CA=$ROOT/shared/rds-ca.pem"
     jq -r 'to_entries[] | select(.key != "DB_ADMIN_PASSWORD") | "\(.key)=\(.value)"' <<<"$json"
   } > "$ROOT/shared/api.env.new"
   chown root:pyre "$ROOT/shared/api.env.new"; chmod 640 "$ROOT/shared/api.env.new"
@@ -48,7 +48,7 @@ write_env() { # write_env <db_host> <public_url> <versão>
   umask 077
   {
     echo "DB_HOST=$1"; echo "DB_NAME=pyre"; echo "DB_ADMIN_USER=pyreadmin"; echo "DB_APP_USER=pyre_app"
-    echo "DB_SSL_CA=$ROOT/shared/rds-ca.pem"
+    [[ "$1" == 127.0.0.1 || "$1" == localhost ]] || echo "DB_SSL_CA=$ROOT/shared/rds-ca.pem"
     jq -r 'to_entries[] | select(.key == "DB_ADMIN_PASSWORD" or .key == "DB_APP_PASSWORD") | "\(.key)=\(.value)"' <<<"$json"
   } > "$ROOT/shared/admin.env.new"
   chmod 600 "$ROOT/shared/admin.env.new"
@@ -123,6 +123,76 @@ case "$cmd" in
     ;;
   admin)
     as_admin "$(readlink -f "$ROOT/current")/admin.mjs" "$@"
+    ;;
+  dbsetup)
+    # Postgres 17 local (só 127.0.0.1), papéis e banco; idempotente. Não imprime segredos.
+    growpart /dev/nvme0n1 1 >/dev/null 2>&1 || true; xfs_growfs / >/dev/null 2>&1 || true
+    dnf -y install postgresql17-server postgresql17 >/dev/null
+    [[ -d /var/lib/pgsql/data/base ]] || postgresql-setup --initdb
+    CONF=/var/lib/pgsql/data/postgresql.conf
+    if ! grep -q '^# pyre' "$CONF"; then
+      cat >> "$CONF" <<'PGC'
+# pyre
+listen_addresses = '127.0.0.1'
+max_connections = 40
+shared_buffers = 192MB
+effective_cache_size = 768MB
+work_mem = 4MB
+maintenance_work_mem = 64MB
+password_encryption = scram-sha-256
+log_min_duration_statement = 500
+PGC
+    fi
+    sed -i -E 's#^(host\s+all\s+all\s+(127\.0\.0\.1/32|::1/128)\s+)ident#\1scram-sha-256#' /var/lib/pgsql/data/pg_hba.conf
+    systemctl enable --now postgresql; systemctl restart postgresql
+    json="$(aws secretsmanager get-secret-value --secret-id "$SECRET" --query SecretString --output text)"
+    ADM="$(jq -r .DB_ADMIN_PASSWORD <<<"$json")"; APP="$(jq -r .DB_APP_PASSWORD <<<"$json")"
+    sudo -u postgres psql -v ON_ERROR_STOP=1 -v adm="$ADM" -v app="$APP" >/dev/null <<'SQL'
+select format('create role pyreadmin login createrole password %L', :'adm') where not exists (select from pg_roles where rolname='pyreadmin') \gexec
+select format('create role pyre_app login password %L', :'app') where not exists (select from pg_roles where rolname='pyre_app') \gexec
+select format('alter role pyreadmin password %L', :'adm') \gexec
+select format('alter role pyre_app password %L', :'app') \gexec
+select 'grant pyre_app to pyreadmin with admin option' \gexec
+select 'create database pyre owner pyreadmin' where not exists (select from pg_database where datname='pyre') \gexec
+SQL
+    # backup diário no S3 (retenção por regra do bucket)
+    cat > /usr/local/bin/pyre-backup.sh <<'BK'
+#!/bin/bash
+set -euo pipefail
+f="pyre-$(date -u +%Y%m%dT%H%M%SZ).dump"
+sudo -u postgres pg_dump -Fc pyre | aws s3 cp --only-show-errors - "s3://pyre-artifacts-899810483921/backups/$f" --region sa-east-1
+echo "backup ok: $f"
+BK
+    chmod 755 /usr/local/bin/pyre-backup.sh
+    cat > /etc/systemd/system/pyre-backup.service <<'U'
+[Unit]
+Description=Backup diario do banco PYRE
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/pyre-backup.sh
+U
+    cat > /etc/systemd/system/pyre-backup.timer <<'U'
+[Unit]
+Description=Backup diario do banco PYRE
+[Timer]
+OnCalendar=*-*-* 06:00:00
+Persistent=true
+[Install]
+WantedBy=timers.target
+U
+    systemctl daemon-reload; systemctl enable --now pyre-backup.timer
+    echo "OK: postgres local pronto ($(sudo -u postgres psql -Atc 'show server_version'))"
+    ;;
+  dbcopy)
+    # dbcopy <host_rds>: copia o banco do RDS para o Postgres local
+    SRC="$1"
+    json="$(aws secretsmanager get-secret-value --secret-id "$SECRET" --query SecretString --output text)"
+    export PGPASSWORD="$(jq -r .DB_ADMIN_PASSWORD <<<"$json")"
+    echo "origem (RDS): $(PGSSLMODE=require psql -h "$SRC" -U pyreadmin -d pyre -Atc 'select count(*) from users') usuários"
+    PGSSLMODE=require pg_dump -h "$SRC" -U pyreadmin -d pyre -Fc --no-owner --no-privileges -f /tmp/pyre-rds.dump
+    pg_restore -h 127.0.0.1 -U pyreadmin -d pyre --no-owner --clean --if-exists /tmp/pyre-rds.dump
+    rm -f /tmp/pyre-rds.dump
+    echo "destino (local): $(psql -h 127.0.0.1 -U pyreadmin -d pyre -Atc 'select count(*) from users') usuários"
     ;;
   *) echo "comando desconhecido: $cmd"; exit 2 ;;
 esac

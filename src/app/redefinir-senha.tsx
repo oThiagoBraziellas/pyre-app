@@ -1,0 +1,57 @@
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { auth } from '@/integration/api';
+import { useStore } from '@/state/store';
+import { Button, Field, Gap, LogoP, Muted, Screen, Txt } from '@/ui/components';
+
+export default function RedefinirSenha() {
+  const { token } = useLocalSearchParams<{ token?: string }>();
+  const setAuth = useStore((s) => s.setAuth);
+  const [pass, setPass] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [done, setDone] = useState(false);
+
+  const submit = async () => {
+    if (pass.length < 8 || pass.length > 200) return setErr('A senha precisa ter de 8 a 200 caracteres.');
+    if (pass !== again) return setErr('As duas senhas não são iguais.');
+    setErr(''); setBusy(true);
+    try {
+      await auth.reset(token ?? '', pass);
+      // Sessões antigas deixam de valer; quem estava logado entra de novo com a senha nova.
+      setAuth(null);
+      setDone(true);
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Falha ao trocar a senha.'); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <Screen>
+      <View style={{ alignItems: 'center', marginVertical: 30 }}><LogoP size={32} /></View>
+      {!token ? (<>
+        <Txt size={24} weight="bold">Link incompleto</Txt>
+        <Gap h={10} />
+        <Muted>Abra o link exatamente como chegou no e-mail ou peça outro.</Muted>
+        <Gap h={20} />
+        <Button title="Pedir outro link" onPress={() => router.replace({ pathname: '/login', params: { mode: 'login' } })} />
+      </>) : done ? (<>
+        <Txt size={24} weight="bold">Senha trocada</Txt>
+        <Gap h={10} />
+        <Muted>Por segurança, saímos da conta nos outros aparelhos. Entre com a senha nova.</Muted>
+        <Gap h={20} />
+        <Button title="Entrar" onPress={() => router.replace({ pathname: '/login', params: { mode: 'login' } })} />
+      </>) : (<>
+        <Txt size={24} weight="bold">Crie uma senha nova</Txt>
+        <Gap h={18} />
+        <Field label="Nova senha" value={pass} onChangeText={setPass} placeholder="Nova senha (mínimo 8 caracteres)" secure autoFocus />
+        <Gap h={10} />
+        <Field label="Repita a senha" value={again} onChangeText={setAgain} placeholder="Repita a senha" secure />
+        {err ? <Txt accessibilityRole="alert" color="#FFA6A1" style={{ marginTop: 10 }}>{err}</Txt> : null}
+        <Gap h={16} />
+        <Button title="Salvar senha" loading={busy} disabled={!pass || !again} onPress={submit} />
+      </>)}
+    </Screen>
+  );
+}

@@ -53,7 +53,7 @@ export function seedFromOnboarding(p: Profile, preferences: Pick<Settings, 'modu
     for (const m of buildMealPlan(settings.goals.kcal)) s.put('mealplan', m);
   }
   const date = todayISO();
-  if (!s.data.weight[date]) s.put('weight', { id: date, date, kg: p.weightKg });
+  if (!s.data.weight[date] && p.bodyKnown !== false) s.put('weight', { id: date, date, kg: p.weightKg });
 }
 
 export function computeSleep(settings: Settings, date = todayISO()) {

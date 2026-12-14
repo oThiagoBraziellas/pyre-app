@@ -11,7 +11,7 @@ import { fmtInt, hm, parseHM, todayISO } from '@/state/time';
 import { Button, Card, Field, Gap, Icon, IconName, Label, LogoP, Muted, Row, Screen, Sheet, Toggle, Txt } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
-const MODULES: [ModuleKey, string][] = [['treino', 'Treino'], ['dieta', 'Dieta & TACO'], ['estudos', 'Estudos SM-2'], ['sono', 'Sono & Prontidão'], ['agenda', 'Agenda iCal']];
+const MODULES: [ModuleKey, string][] = [['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda']];
 
 const Line = ({ icon, label, value, onPress, accent, sub }: { icon: IconName; label: string; value?: string; onPress?: () => void; accent?: boolean; sub?: string }) => (
   <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: 1, borderColor: colors.border }}>
@@ -20,6 +20,9 @@ const Line = ({ icon, label, value, onPress, accent, sub }: { icon: IconName; la
     {value ? <View style={accent ? { backgroundColor: colors.accentSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 } : undefined}><Txt num size={14} color={accent ? '#FF8A80' : colors.textMuted}>{value}</Txt></View> : null}
   </Pressable>
 );
+
+const confirmLoss = () =>
+  Platform.OS !== 'web' || window.confirm('Alguns registros ainda não foram enviados e serão perdidos. Sair mesmo assim?');
 
 type Editing = null | 'work' | 'training' | 'bed' | 'goals';
 
@@ -79,6 +82,10 @@ export default function Perfil() {
     catch (e) { toast(e instanceof Error ? e.message : 'Falha ao gerar token.'); }
   };
   const logout = async () => {
+    if (auth && sync.pending) {
+      const r = await syncNow();
+      if (!r.ok && !confirmLoss()) return;
+    }
     setAuth(null); setOnboarded(false); await wipe();
     useStore.setState((s) => ({ data: Object.fromEntries(Object.keys(s.data).map((k) => [k, {}])) as typeof s.data }));
     router.replace('/welcome');
@@ -103,19 +110,19 @@ export default function Perfil() {
           </View>
         ))}
       </Row>
-      <Txt size={20} weight="bold">Perfil e sistema</Txt>
+      <Txt size={20} weight="bold">Ajustes</Txt>
       <Gap h={16} />
       <Card>
-        <Row style={{ gap: 8 }}><Icon name="cloud-outline" color={colors.textMuted} /><Txt weight="semibold">Sincronização Offline</Txt></Row>
+        <Row style={{ gap: 8 }}><Icon name="cloud-outline" color={colors.textMuted} /><Txt weight="semibold">Conta e sincronização</Txt></Row>
         <Row style={{ gap: 6, marginTop: 6 }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sync.error ? colors.accent : pending ? colors.carb : colors.ok }} />
           <Muted size={13} num style={{ flex: 1 }}>
-            {!apiConfigured() ? 'Servidor não configurado' : !auth ? 'Sem conta: dados só neste aparelho' : sync.error ? sync.error : sync.at || pending === 0 ? 'Sincronizado' : 'Aguardando envio'} · {pending} pendências locais
+            {!apiConfigured() ? 'Servidor não configurado' : !auth ? 'Sem conta: dados só neste aparelho' : auth.emailVerified === false ? 'Confirme o e-mail para sincronizar' : sync.error ? sync.error : sync.at || pending === 0 ? 'Tudo salvo na nuvem' : 'Enviando'}{pending ? ` · ${pending} a enviar` : ''}
           </Muted>
         </Row>
         <Row style={{ gap: 10, marginTop: 12 }}>
-          {auth ? <Button title="Sincronizar" small flex loading={busy} onPress={doSync} /> : <Button title="Entrar / criar conta" small flex onPress={() => router.push('/login')} disabled={!apiConfigured()} />}
-          <Button title="Exportar .json" variant="outline" small flex onPress={doExport} />
+          {auth ? <Button title="Sincronizar agora" small flex loading={busy} onPress={doSync} /> : <Button title="Criar conta ou entrar" small flex onPress={() => router.push('/login')} disabled={!apiConfigured()} />}
+          {auth ? <Button title="Conta" variant="outline" small flex onPress={() => router.push('/conta')} /> : <Button title="Baixar dados" variant="outline" small flex onPress={doExport} />}
         </Row>
       </Card>
       <Gap h={18} /><Label>Módulos ativos</Label><Gap h={8} />
@@ -127,28 +134,28 @@ export default function Perfil() {
           </Row>
         ))}
       </Card>
-      <Gap h={18} /><Label>Janelas protegidas</Label><Gap h={8} />
+      <Gap h={18} /><Label>Horários</Label><Gap h={8} />
       <Card style={{ paddingVertical: 0 }}>
         <View style={{ marginTop: -1 }}>
           <Line icon="briefcase-outline" label="Trabalho / Aula" value={settings.work ? `${hm(settings.work.start)} – ${hm(settings.work.end)}` : 'Nenhuma'} onPress={() => open('work')} />
-          <Line icon="barbell-outline" label="Janela de Treino" value={`${hm(settings.training.start)} – ${hm(settings.training.end)}`} accent onPress={() => open('training')} />
-          <Line icon="moon-outline" label="Alvo de Dormir" value={hm(settings.bedtimeMin)} onPress={() => open('bed')} />
+          <Line icon="barbell-outline" label="Treino" value={`${hm(settings.training.start)} – ${hm(settings.training.end)}`} accent onPress={() => open('training')} />
+          <Line icon="moon-outline" label="Dormir" value={hm(settings.bedtimeMin)} onPress={() => open('bed')} />
         </View>
       </Card>
-      <Gap h={18} /><Label>Metas & Integrações</Label><Gap h={8} />
+      <Gap h={18} /><Label>Metas e integrações</Label><Gap h={8} />
       <Card style={{ paddingVertical: 0 }}>
         <View style={{ marginTop: -1 }}>
-          <Line icon="locate-outline" label="Metas Diárias" value={`${fmtInt(settings.goals.kcal)} kcal · ${settings.goals.proteinG}g P · ${(settings.goals.waterMl / 1000).toFixed(1).replace('.', ',')}L`} onPress={() => open('goals')} />
-          <Line icon="link-outline" label="Tokens & Atalhos" sub="widget-now · sleep-intake" value="Gerenciar" accent onPress={auth ? tokens : () => toast('Entre na conta para gerar tokens.')} />
-          <Line icon="notifications-outline" label="Notificações Push" value={`Teto ${settings.pushCap}/dia`} onPress={() => save({ ...settings, pushCap: settings.pushCap >= 6 ? 1 : settings.pushCap + 1 })} />
-          <Line icon="phone-portrait-outline" label="Widget Agora (prévia)" onPress={() => router.push('/widget')} />
+          <Line icon="locate-outline" label="Metas diárias" sub={profile.bodyKnown === false ? 'Aproximadas. Informe peso e altura para ajustar.' : undefined} value={`${fmtInt(settings.goals.kcal)} kcal · ${settings.goals.proteinG}g P · ${(settings.goals.waterMl / 1000).toFixed(1).replace('.', ',')}L`} onPress={() => open('goals')} />
+          <Line icon="link-outline" label="Link do widget" sub="Mostra o próximo bloco do dia fora do app" value="Gerar" accent onPress={auth ? tokens : () => toast('Entre na conta para gerar o link.')} />
+          <Line icon="notifications-outline" label="Notificações" value={`Até ${settings.pushCap} por dia`} onPress={() => save({ ...settings, pushCap: settings.pushCap >= 6 ? 1 : settings.pushCap + 1 })} />
+          <Line icon="phone-portrait-outline" label="Prévia do widget" onPress={() => router.push('/widget')} />
         </View>
       </Card>
       <Gap h={18} />
-      <Button title="Refazer onboarding" variant="outline" small onPress={() => router.push('/onboarding')} />
+      <Button title="Refazer a configuração inicial" variant="outline" small onPress={() => router.push('/onboarding')} />
       <Gap h={10} />
       <Button title={auth ? 'Sair da conta' : 'Apagar dados do aparelho'} variant="danger" onPress={logout} />
-      <Muted size={12} center style={{ marginTop: 8 }}>Sair apaga os dados locais. {pending ? `${pending} pendências ainda não enviadas.` : ''}</Muted>
+      <Muted size={12} center style={{ marginTop: 8 }}>{auth ? 'Sair limpa este aparelho. Seus dados continuam na conta.' : 'Sem conta, apagar remove tudo para sempre.'} {pending && auth ? `${pending} registros ainda não enviados serão perdidos.` : ''}</Muted>
 
       <Sheet visible={editing !== null} onClose={() => setEditing(null)}>
         <Txt size={20} weight="bold">{{ work: 'Trabalho / Aula', training: 'Janela de Treino', bed: 'Sono', goals: 'Metas diárias' }[editing ?? 'work']}</Txt>

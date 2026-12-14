@@ -21,6 +21,8 @@ export type Answer = {
   route?: '/treino' | '/sono' | '/agenda' | '/estudos' | '/progresso' | '/dieta/registrar' | '/replan' | '/perfil';
   label?: string;
   bars?: { label: string; value: number }[];
+  /** true quando as regras locais não entenderam o pedido e a pergunta pode ir ao assistente online. */
+  fallback?: boolean;
 };
 type Sources = 'blocks' | 'templates' | 'settings' | 'sleep' | 'sessions' | 'study_sessions' | 'meals';
 export type Context = {
@@ -144,5 +146,5 @@ export function answer(input: string, context: Context): Answer {
       route: '/treino', label: 'Abrir treino',
     };
   }
-  return { text: 'Posso consultar seu progresso, estimar uma refeição ou organizar horários de treino, estudo e reuniões. Tente “Tenho 40 minutos para treinar”.' };
+  return { fallback: true, text: 'Posso consultar seu progresso, estimar uma refeição ou organizar horários de treino, estudo e reuniões. Tente “Tenho 40 minutos para treinar”.' };
 }
