@@ -1,4 +1,8 @@
 {
+  "buildCommand": "bash scripts/build-web.sh",
+  "outputDirectory": "dist",
+  "installCommand": "npm ci --no-audit --no-fund",
+  "framework": null,
   "rewrites": [
     {
       "source": "/((?!_expo/|assets/|favicon).*)",

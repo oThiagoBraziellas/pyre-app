@@ -8,4 +8,5 @@ npx expo export -p web
 mv dist/assets/node_modules dist/assets/vendor
 grep -rl "assets/node_modules" dist/_expo dist/index.html | xargs -r sed -i 's#assets/node_modules/#assets/vendor/#g'
 ! grep -rq "assets/node_modules" dist/_expo dist/index.html
-cp vercel.json dist/
+# Na pasta publicada só vão rotas e cabeçalhos (sem comandos de build).
+node -e 'const v=require("./vercel.json");require("fs").writeFileSync("dist/vercel.json",JSON.stringify({rewrites:v.rewrites,headers:v.headers},null,2))'
