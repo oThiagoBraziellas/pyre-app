@@ -1,30 +1,50 @@
 # PYRE
 
-Sistema operacional de performance pessoal: treino, dieta (TACO), estudos (SM-2), sono/prontidão e agenda iCal em uma única linha do tempo. Offline-first, sem gamificação.
+Sistema operacional de performance pessoal: treino, dieta (TACO), estudos (SM-2), sono/prontidão e agenda iCal numa única linha do tempo. Offline-first, sem gamificação, toda mudança automática mostra `Antes → Novo` e pode ser desfeita.
 
-> Estado: **Fase 1 (specs)**. Nenhum código de app ainda. Ver `.kiro/specs/pyre-core/`.
+## Stack
+- **App:** Expo SDK 58 (React Native 0.88), Expo Router, TypeScript estrito. Roda em iOS, Android e no navegador (Expo Web, dentro de um shell de aparelho 9:16 de até 430 px).
+- **Local:** `expo-sqlite` (wasm no web) como armazenamento de documentos + fila de sincronização.
+- **Motores:** `src/engines/`, 17 funções puras com testes (Jest).
+- **Backend (AWS, sa-east-1):** EC2 `PyreApi` (Node 24 + Caddy/HTTPS) e RDS PostgreSQL 17 `pyre-db`. Ver `docs/deploy-aws.md` e `docs/api-contract.md`.
 
-## Stack planejada
-Expo (React Native) + Expo Router + TypeScript, Expo Web como preview no desktop, Expo SQLite local, Supabase (Postgres + 7 Edge Functions).
-
-## Estrutura planejada
+## Estrutura
 ```
-app/                  rotas (Expo Router)
-src/ui/               componentes e tema (tokens do brandbook)
-src/state/            estado e persistência local (SQLite, fila de sync)
-src/engines/          motores determinísticos puros + testes
-src/integration/      cliente Supabase e chamadas às Edge Functions
-supabase/functions/   meal-vision, send-push, push-key, ical-proxy, sleep-intake, widget-now, token-issue
-supabase/migrations/
-assets/mannequins/    subconjunto dos bonecos 3D usado nos exercícios
-docs/reference/       brandbook e telas de referência
-.kiro/specs/pyre-core/ requirements.md, design.md, tasks.md
+src/app/              rotas (Expo Router): welcome, onboarding, login, (tabs)/hoje|treino|dieta|estudos|perfil,
+                      replan, treino/*, dieta/*, estudos/*, sono, progresso, agenda, busca, widget
+src/ui/               tema (tokens do brandbook), componentes, gráficos, mapa muscular, shell web, bonecos 3D
+src/state/            SQLite (db.ts), store (zustand), modelos, catálogo de exercícios, TACO, plano do dia
+src/engines/          motores determinísticos + testes
+src/integration/      cliente da API e sincronização offline → nuvem
+backend/              API (TypeScript, node:http, pg) + migrações + testes de integração
+infra/                scripts AWS idempotentes: up, deploy-api (atômico com rollback), rollback-api, down
+assets/mannequins/    bonecos 3D (subconjunto WebP, M/F); a biblioteca completa fica fora do git
+assets/data/taco.json Tabela TACO 4ª ed. (NEPA/UNICAMP), 597 itens — fonte em assets/data/README.md
+docs/reference/       brandbook e as telas de referência
+.kiro/specs/pyre-core requirements.md, design.md, tasks.md
 ```
 
-## Comandos (a partir da Fase 2)
-```
+## Rodar no computador
+```bash
 npm install
-npx expo start --web      # preview no computador (shell mobile 430px)
-npx expo start            # celular via Expo Go / dev build
-npm test                  # testes dos motores
+cp .env.example .env.local   # EXPO_PUBLIC_API_URL=https://56-126-66-85.sslip.io
+npx expo start --web         # abre http://localhost:8081 com o shell mobile
 ```
+
+## Rodar no celular
+```bash
+npx expo start               # escaneie o QR com o Expo Go (Android) ou a câmera (iOS)
+# build nativo de desenvolvimento (precisa de conta Expo):
+npx eas-cli@latest build --profile development --platform android   # ou ios
+```
+
+## Testes e checagens
+```bash
+npm test                     # motores (124 testes)
+npx tsc --noEmit             # tipos do app
+cd backend && npm test       # integração da API (precisa de Docker para o Postgres local)
+curl https://56-126-66-85.sslip.io/health
+```
+
+## Deploy da API
+`infra/deploy-api.sh` empacota, publica uma release nova na EC2 por SSM, troca o symlink e faz rollback automático se o health falhar. `infra/rollback-api.sh` volta à release anterior. Detalhes em `docs/deploy-aws.md`.

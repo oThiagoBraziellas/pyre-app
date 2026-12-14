@@ -1,0 +1,13 @@
+{
+  "name": "pyre-infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scripts bash + AWS CLI da infraestrutura do PYRE (sem dependências npm).",
+  "scripts": {
+    "up": "bash up.sh",
+    "deploy": "bash deploy-api.sh",
+    "status": "bash status-api.sh",
+    "rollback": "bash rollback-api.sh",
+    "down": "bash down.sh"
+  }
+}

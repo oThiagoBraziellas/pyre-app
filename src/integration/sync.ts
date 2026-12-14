@@ -1,0 +1,55 @@
+// Fila offline → nuvem. A UI nunca espera a rede: escreve no SQLite, e este módulo envia quando der.
+import { ackOps, applyRemote, countPending, getMeta, pendingOps, setMeta } from '@/state/db';
+import { getState } from '@/state/store';
+import { api, apiConfigured, ApiError } from './api';
+
+let running = false;
+let backoffMs = 5000;
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+export async function syncNow(): Promise<{ ok: boolean; message: string }> {
+  const s = getState();
+  if (!apiConfigured()) return { ok: false, message: 'Servidor não configurado. Dados só no aparelho.' };
+  if (!s.auth) return { ok: false, message: 'Entre na conta para sincronizar.' };
+  if (running) return { ok: true, message: 'Sincronizando.' };
+  running = true;
+  try {
+    for (;;) {
+      const ops = await pendingOps(200);
+      if (!ops.length) break;
+      const res = await api<{ applied: string[] }>('/sync/push', { body: { ops } });
+      await ackOps(res.applied);
+      if (res.applied.length < ops.length) break;
+    }
+    const since = Number((await getMeta('last_pull')) ?? 0);
+    const pull = await api<{ docs: { collection: string; id: string; data: unknown; updated_at: number; deleted: boolean }[]; now: number }>(`/sync/pull?since=${since}`);
+    if (pull.docs.length) {
+      await applyRemote(pull.docs);
+      s.hydrateRemote(pull.docs);
+    }
+    await setMeta('last_pull', String(pull.now));
+    s.setSync({ at: Date.now(), pending: await countPending(), error: null });
+    backoffMs = 5000;
+    return { ok: true, message: 'Sincronizado agora.' };
+  } catch (e) {
+    const msg = e instanceof ApiError ? e.message : 'Falha ao sincronizar.';
+    s.setSync({ pending: await countPending(), error: msg });
+    if (e instanceof ApiError && e.status === 401) s.setAuth(null);
+    backoffMs = Math.min(backoffMs * 2, 5 * 60000);
+    return { ok: false, message: msg };
+  } finally {
+    running = false;
+  }
+}
+
+// Agenda tentativas periódicas com backoff exponencial.
+export function startSyncLoop() {
+  const tick = async () => {
+    await syncNow();
+    timer = setTimeout(tick, backoffMs === 5000 ? 60000 : backoffMs);
+  };
+  if (!timer) timer = setTimeout(tick, 2000);
+}
+export async function refreshPending() {
+  getState().setSync({ pending: await countPending() });
+}

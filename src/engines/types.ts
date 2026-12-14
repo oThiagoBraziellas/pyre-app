@@ -69,3 +69,16 @@ export interface SearchDoc { id: string; kind: SearchKind; title: string; subtit
 export interface SearchGroup { kind: SearchKind; items: SearchDoc[] }
 
 export interface CalEvent { uid: string; title: string; start: number /* epoch ms */; end: number; location?: string; recurring: boolean }
+
+// ---- Tipos adicionados pelos motores (não alteram os anteriores) ----
+
+export interface NextTemplateResult { template: WorkoutTemplate | null; isTrainingDay: boolean }
+export interface SessionHistoryItem { templateId: string; date: string }
+
+/** Data/hora de uma propriedade ICS. `kind`: 'utc' (sufixo Z), 'tzid' (TZID=...), 'floating' (sem fuso), 'date' (VALUE=DATE). */
+export interface IcsDate { y: number; m: number; d: number; hh: number; mi: number; ss: number; kind: 'utc' | 'tzid' | 'floating' | 'date'; tzid?: string }
+export interface IcsRRule { freq: 'DAILY' | 'WEEKLY'; interval: number; count?: number; until?: IcsDate; byDay?: Weekday[] }
+export interface RawEvent { uid: string; summary: string; location?: string; dtstart: IcsDate; dtend?: IcsDate; rrule?: IcsRRule; exdates: IcsDate[] }
+
+export interface PushCapResult { allowed: boolean; remaining: number }
+export interface AiQuotaResult { allowed: boolean; remaining: number; used: number; limit: number; label: string }
