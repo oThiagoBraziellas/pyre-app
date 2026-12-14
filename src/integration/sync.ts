@@ -14,6 +14,7 @@ export async function syncNow(): Promise<{ ok: boolean; message: string }> {
   if (s.auth.emailVerified === false) return { ok: false, message: 'Confirme seu e-mail para sincronizar.' };
   if (running) return { ok: true, message: 'Sincronizando.' };
   running = true;
+  const usedToken = s.auth.token;
   try {
     for (;;) {
       const ops = await pendingOps(200);
@@ -35,8 +36,10 @@ export async function syncNow(): Promise<{ ok: boolean; message: string }> {
   } catch (e) {
     const msg = e instanceof ApiError ? e.message : 'Falha ao sincronizar.';
     s.setSync({ pending: await countPending(), error: msg });
-    if (e instanceof ApiError && e.status === 401) s.setAuth(null);
-    if (e instanceof ApiError && e.code === 'email_nao_verificado' && s.auth) s.setAuth({ ...s.auth, emailVerified: false });
+    // Só encerra a sessão se o token recusado ainda for o atual (trocar a senha emite um novo).
+    const now = getState().auth;
+    if (e instanceof ApiError && e.status === 401 && now?.token === usedToken) s.setAuth(null);
+    if (e instanceof ApiError && e.code === 'email_nao_verificado' && now) s.setAuth({ ...now, emailVerified: false });
     backoffMs = Math.min(backoffMs * 2, 5 * 60000);
     return { ok: false, message: msg };
   } finally {
@@ -70,6 +73,6 @@ export async function refreshSession() {
     const cur = getState().auth;
     if (cur?.userId === a.userId) s.setAuth({ ...cur, token, refreshedAt, emailVerified: me.emailVerified });
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) s.setAuth(null);
+    if (e instanceof ApiError && e.status === 401 && getState().auth?.token === a.token) s.setAuth(null);
   }
 }
