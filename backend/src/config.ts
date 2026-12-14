@@ -47,10 +47,10 @@ export function loadConfig(): Config {
     vapid: {
       publicKey: process.env.VAPID_PUBLIC_KEY ?? '',
       privateKey: process.env.VAPID_PRIVATE_KEY ?? '',
-      subject: process.env.VAPID_SUBJECT ?? 'mailto:contato@bmai.space',
+      subject: process.env.VAPID_SUBJECT || (process.env.PUBLIC_URL ?? 'https://localhost'),
     },
     mealVisionApiKey: process.env.MEAL_VISION_API_KEY ?? '',
-    mealVisionProvider: process.env.MEAL_VISION_PROVIDER ?? 'gemini',
+    mealVisionProvider: process.env.MEAL_VISION_PROVIDER ?? 'bedrock',
     authRateLimitPerMin: Number(process.env.AUTH_RATE_LIMIT_PER_MIN ?? 10),
   };
 }

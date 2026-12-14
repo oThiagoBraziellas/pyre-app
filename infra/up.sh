@@ -37,7 +37,7 @@ ensure_secrets() {
       console.log("JWT_SECRET="+r(48));
       console.log("VAPID_PUBLIC_KEY="+pub);
       console.log("VAPID_PRIVATE_KEY="+sj.d);
-      console.log("VAPID_SUBJECT=mailto:contato@bmai.space");
+      console.log("VAPID_SUBJECT=https://pyre-app-pied.vercel.app");
       console.log("MEAL_VISION_API_KEY=");
     ' > "$LOCAL_SECRETS_FILE"
   fi

@@ -8,7 +8,7 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "space.bmai.pyre"
+      "bundleIdentifier": "app.pyre.mobile"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "space.bmai.pyre"
+      "package": "app.pyre.mobile"
     },
     "web": {
       "favicon": "./assets/favicon.png",
