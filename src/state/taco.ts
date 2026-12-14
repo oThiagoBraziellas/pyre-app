@@ -13,6 +13,32 @@ export function findFood(query: string): Food | undefined {
   const hits = TACO.filter((f) => { const n = norm(f.name); return words.every((w) => n.includes(w)); });
   return hits.sort((a, b) => a.name.length - b.name.length)[0];
 }
+const SYN: Record<string, string> = {
+  'carne vermelha': 'carne bovina', carne: 'carne bovina', bife: 'carne bovina', frango: 'frango peito', peixe: 'peixe',
+  ovo: 'ovo galinha', ovos: 'ovo galinha', arroz: 'arroz', feijao: 'feijao', pao: 'pao trigo frances', batata: 'batata',
+  salada: 'alface', leite: 'leite vaca', cafe: 'cafe infusao', macarrao: 'macarrao', queijo: 'queijo',
+};
+const STOP = new Set(['de', 'da', 'do', 'com', 'e', 'em', 'a', 'o']);
+
+/** Encontra o alimento da TACO mais próximo de um nome livre (vindo da foto ou do texto). */
+export function matchFood(query: string): Food | undefined {
+  const q = norm(query).trim();
+  const exact = findFood(SYN[q] ?? q);
+  if (exact) return exact;
+  const words = q.split(/[\s,]+/).filter((w) => w && !STOP.has(w)).map((w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w));
+  if (!words.length) return undefined;
+  let best: { f: Food; score: number } | undefined;
+  for (const f of TACO) {
+    const n = norm(f.name);
+    const score = words.filter((w) => n.includes(w)).length;
+    // O nome da TACO começa pelo alimento principal: acertar a primeira palavra vale mais.
+    const weighted = score + (n.startsWith(words[0]!) ? 0.5 : 0);
+    if (score > 0 && score >= Math.ceil(words.length / 2) && (!best || weighted > best.score || (weighted === best.score && f.name.length < best.f.name.length)))
+      best = { f, score: weighted };
+  }
+  return best?.f;
+}
+
 export const foodById = (id: string) => TACO.find((f) => f.id === id);
 
 function portion(query: string, grams: number): FoodPortion | null {

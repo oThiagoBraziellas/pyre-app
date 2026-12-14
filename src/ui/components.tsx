@@ -1,3 +1,6 @@
+import { Reduced, useTween } from './motion';
+import { sizes, opacity } from './tokens';
+import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef } from 'react';
 import {
   ActivityIndicator, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextProps,
@@ -5,7 +8,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Path } from 'react-native-svg';
+import { Image } from 'react-native';
+import { CardLight } from './CardLight';
 import { colors, font, radius, tabular } from './theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -33,14 +37,13 @@ export const Label = (p: TxtProps) => <Txt size={12} weight="semibold" color={co
 
 // ——— Logo (símbolo P com corte a 45°) ———
 export function LogoP({ size = 28, color = colors.text }: { size?: number; color?: string }) {
-  return (
-    <Svg width={size} height={size * 1.25} viewBox="0 0 100 125">
-      <Path fillRule="evenodd" fill={color} d="M30 0 H100 V64 L74 90 H44 V125 H0 V30 Z M44 28 V62 H70 V28 Z" />
-    </Svg>
-  );
+  const width = Math.max(24, size);
+  return <Image source={require('../../assets/symbol.png')} accessibilityLabel="PYRE"
+    style={{ width, height: width * 278 / 198, tintColor: color }} />;
 }
-export function Wordmark({ size = 32, color = colors.text }: { size?: number; color?: string }) {
-  return <Txt size={size} weight="extrabold" color={color} style={{ letterSpacing: size * 0.18, fontStyle: 'italic' }}>PYRE</Txt>;
+export function Wordmark() {
+  return <Image source={require('../../assets/wordmark.png')} accessibilityLabel="PYRE"
+    style={{ width: 100, height: 100 * 114 / 523 }} />;
 }
 
 // ——— Layout ———
@@ -65,16 +68,17 @@ export function Row({ style, ...p }: ViewProps & { style?: ViewStyle | ViewStyle
 }
 export const Gap = ({ h = 12, w }: { h?: number; w?: number }) => <View style={{ height: w ? undefined : h, width: w }} />;
 
-export function Card({ children, style, accent, highlight, onPress }: {
-  children: React.ReactNode; style?: ViewStyle; accent?: boolean; highlight?: boolean; onPress?: () => void;
+export function Card({ children, style, accent, highlight, featured, onPress }: {
+  children: React.ReactNode; style?: ViewStyle; accent?: boolean; highlight?: boolean; featured?: boolean; onPress?: () => void;
 }) {
   const body = (
-    <View style={[s.card, highlight && { borderColor: colors.accent, borderWidth: 1.5 }, style]}>
+    <View style={[s.card, highlight && { borderColor: colors.bordeaux }, style]}>
+      {highlight || featured ? <CardLight active={!!highlight} /> : null}
       {accent ? <View style={s.accentBar} /> : null}
       {children}
     </View>
   );
-  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={style?.flex ? { flex: style.flex } : undefined}>{body}</Pressable> : body;
+  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flex: style?.flex, opacity: pressed ? opacity.pressed : 1 })}>{body}</Pressable> : body;
 }
 
 export function TopBar({ title, onBack, right, left }: { title?: string; onBack?: () => void; right?: React.ReactNode; left?: React.ReactNode }) {
@@ -106,16 +110,20 @@ export function Button({ title, onPress, variant = 'primary', icon, iconRight, s
   title: string; onPress?: () => void; variant?: BtnVariant; icon?: IconName; iconRight?: IconName; small?: boolean;
   disabled?: boolean; loading?: boolean; style?: ViewStyle; flex?: boolean;
 }) {
+  const reduced = React.useContext(Reduced);
   const bg = { primary: colors.text, accent: colors.accent, ghost: colors.surface3, outline: 'transparent', danger: 'transparent' }[variant];
   const fg = { primary: colors.onPrimary, accent: colors.text, ghost: colors.text, outline: colors.text, danger: colors.accent }[variant];
   const border = variant === 'outline' ? colors.borderStrong : variant === 'danger' ? colors.bordeaux : 'transparent';
   return (
     <Pressable
-      accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled || loading} onPress={onPress}
+      accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled || loading} onPress={() => {
+        if (!reduced && Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
+        onPress?.();
+      }}
       style={({ pressed }) => [{
         backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: small ? radius.pill : radius.pill,
-        height: small ? 40 : 54, paddingHorizontal: small ? 16 : 22, alignItems: 'center', justifyContent: 'center',
-        flexDirection: 'row', gap: 8, opacity: disabled ? 0.4 : pressed ? 0.8 : 1,
+        minHeight: small ? sizes.hit : 54, paddingHorizontal: small ? 16 : 22, alignItems: 'center', justifyContent: 'center',
+        flexDirection: 'row', gap: 8, opacity: disabled ? opacity.disabled : pressed ? opacity.pressed : 1, transform: [{ scale: pressed && !reduced ? 0.97 : 1 }],
       }, flex && { flex: 1 }, style]}
     >
       {loading ? <ActivityIndicator color={fg} /> : (
@@ -159,9 +167,10 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
 }
 
 export function Bar({ value, color = colors.accent, height = 6 }: { value: number; color?: string; height?: number }) {
+  const progress = useTween(Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
   return (
     <View style={{ height, backgroundColor: colors.border, borderRadius: height, overflow: 'hidden' }}>
-      <View style={{ height, width: `${Math.max(0, Math.min(1, value)) * 100}%`, backgroundColor: color, borderRadius: height }} />
+      <Animated.View style={{ height, width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), backgroundColor: color, borderRadius: height }} />
     </View>
   );
 }
@@ -169,9 +178,9 @@ export function Bar({ value, color = colors.accent, height = 6 }: { value: numbe
 export function Segments({ value, total = 10, color = colors.accent }: { value: number; total?: number; color?: string }) {
   const filled = Math.round(Math.max(0, Math.min(1, value)) * total);
   return (
-    <Row style={{ gap: 6 }}>
+    <Row style={{ gap: 4 }}>
       {Array.from({ length: total }).map((_, i) => (
-        <View key={i} style={{ flex: 1, height: 12, borderRadius: 4, backgroundColor: i < filled ? color : colors.surface3 }} />
+        <View key={i} style={{ flex: 1, height: 7, transform: [{ skewX: '-35deg' }], borderRadius: 1, backgroundColor: i < filled ? color : colors.borderStrong }} />
       ))}
     </Row>
   );
@@ -188,15 +197,16 @@ export function Field({ value, onChangeText, placeholder, keyboardType, secure, 
       autoFocus={autoFocus} autoCapitalize="none"
       style={{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, color: colors.text,
         fontFamily: font.regular, fontSize: 16, paddingHorizontal: 16, paddingVertical: 14, minHeight: multiline ? 110 : 52, textAlignVertical: multiline ? 'top' : 'center',
-        ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) }}
+}}
     />
   );
 }
 
 // Folha inferior (sheet) — usada no replanejamento, troca e porção TACO.
 export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
+  const reduced = React.useContext(Reduced);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} onPress={onClose} accessibilityLabel="Fechar" />
       <View style={s.sheet}>
         <View style={s.grabber} />
@@ -228,10 +238,10 @@ export function Empty({ text }: { text: string }) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, padding: 18, overflow: 'hidden' },
+  card: { backgroundColor: colors.surface, borderColor: colors.border, borderTopColor: colors.borderStrong, borderWidth: 1, borderRadius: 22, padding: 18, overflow: 'hidden' },
   accentBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: colors.accent },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, borderTopColor: colors.border, borderTopWidth: 1, backgroundColor: colors.bg },
-  sheet: { backgroundColor: colors.surface2, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderColor: colors.border, borderWidth: 1, padding: 22, paddingBottom: 34, maxHeight: '88%' },
+  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.surface2, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderColor: colors.border, borderWidth: 1, padding: 22, paddingBottom: 34, maxHeight: '88%' },
   grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, marginBottom: 18 },
 });

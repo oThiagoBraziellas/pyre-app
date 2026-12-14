@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import { expandEvents, parseIcs } from '@/engines';
 import { apiConfigured, fn } from '@/integration/api';
 import type { AgendaEvent } from '@/state/models';
@@ -79,7 +80,7 @@ export default function Agenda() {
   return (
     <Screen>
       <Row style={{ paddingTop: 12, gap: 10 }}>
-        <IconButton name="chevron-back" label="Voltar" onPress={() => router.back()} />
+        <IconButton name="chevron-back" label="Voltar" onPress={() => goBack()} />
         <LogoP size={26} color={colors.accent} />
         <Txt size={28} weight="bold" style={{ flex: 1 }}>Agenda</Txt>
         <Button title="Novo" icon="add" small onPress={() => setAdding(true)} />

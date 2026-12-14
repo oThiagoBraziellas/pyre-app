@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import { apiConfigured, fn } from '@/integration/api';
 import { putWithUndo, useStore } from '@/state/store';
 import { addDays, dur, hm, parseHM, todayISO, WEEK_SHORT, weekdayOf } from '@/state/time';
@@ -37,7 +38,7 @@ export default function Sono() {
 
   return (
     <Screen>
-      <TopBar title="Sono" onBack={() => router.back()} right={<Button title="Registrar" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
+      <TopBar title="Sono" onBack={() => goBack('/hoje')} right={<Button title="Registrar" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
       <Card accent style={{ paddingLeft: 22 }}>
         <Row><Txt size={18} weight="semibold" style={{ flex: 1 }}>Dívida atual:</Txt><Txt size={32} weight="bold" num>{st.debt.debtMin ? `-${st.debt.debtMin} min` : '0 min'}</Txt></Row>
         {st.debt.debtMin ? (
@@ -49,14 +50,14 @@ export default function Sono() {
         <Muted size={13} style={{ marginTop: 6 }}>{st.readiness.message}</Muted>
       </Card>
       <Gap h={14} />
-      <Card>
+      <Card featured>
         <Txt size={19} weight="bold">Últimos 7 dias</Txt>
         <Muted num>Meta: {dur(settings.sleepGoalMin)}</Muted>
         <Gap h={8} />
         <BarChart bars={bars} goal={settings.sleepGoalMin} />
       </Card>
       <Gap h={14} />
-      <ListItem title="Atalhos do iPhone (sleep-intake)" subtitle={link ? 'URL assinada gerada · toque para ver' : apiConfigured() ? 'Gerar URL assinada' : 'Requer servidor e conta'}
+      <ListItem title="Registrar sono por automação" subtitle={link ? 'Link criado · toque para ver' : apiConfigured() ? 'Cria um link para apps de rotina e automação' : 'Precisa de conta'}
         left={<View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="layers-outline" color={colors.accent} /></View>}
         onPress={link ? () => toast(link) : connect} />
       {link ? <Muted size={12} selectable style={{ marginTop: 8 }}>No app Atalhos: obter conteúdo de URL → POST com JSON {'{ "date": "AAAA-MM-DD", "minutes": N }'} para: {link}</Muted> : null}

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import { isDue, previewIntervals, reviewCard } from '@/engines';
 import type { Sm2Grade } from '@/engines/types';
 import { useStore } from '@/state/store';
@@ -27,7 +28,7 @@ export default function Revisao() {
 
   if (!queue.length || i >= queue.length || !card) {
     return (
-      <Screen footer={<Button title="Voltar" onPress={() => router.back()} />}>
+      <Screen footer={<Button title="Voltar" onPress={() => goBack('/estudos')} />}>
         <Gap h={80} />
         <View style={{ alignItems: 'center' }}><LogoP size={36} /></View>
         <Txt size={26} weight="bold" center style={{ marginTop: 20 }}>{queue.length ? 'Revisão concluída' : 'Nada para revisar agora'}</Txt>
@@ -59,7 +60,7 @@ export default function Revisao() {
     }>
       <Gap h={6} /><ProgressTop value={i / queue.length} />
       <Row style={{ paddingVertical: 14, gap: 12 }}>
-        <Pressable onPress={() => router.back()} accessibilityLabel="Voltar"><Icon name="arrow-back" color={colors.textMuted} /></Pressable>
+        <Pressable onPress={() => goBack('/estudos')} accessibilityLabel="Voltar"><Icon name="arrow-back" color={colors.textMuted} /></Pressable>
         <LogoP size={22} /><Txt size={18} weight="semibold" style={{ flex: 1 }}>Revisão SM-2</Txt>
         <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}><Muted num>{i + 1} / {queue.length}</Muted></View>
       </Row>

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { newUser, startApi, type TestApi } from './helpers.ts';
+import { newUser, startApi, tokenFromMail, type TestApi } from './helpers.ts';
 
 let api: TestApi;
 beforeAll(async () => { api = await startApi(); });
@@ -30,7 +30,7 @@ describe('saúde e CORS', () => {
 describe('auth', () => {
   it('signup, login e me', async () => {
     const u = await newUser(api);
-    const dup = await api.call('POST', '/auth/signup', { body: { email: u.email.toUpperCase(), password: 'outra-senha-1' } });
+    const dup = await api.call('POST', '/auth/signup', { body: { email: u.email.toUpperCase(), password: 'outra-senha-1', consent: true, adult: true } });
     expect(dup.status).toBe(409);
     expect(dup.json.error).toBe('email_em_uso');
     const bad = await api.call('POST', '/auth/login', { body: { email: u.email, password: 'errada-123' } });
@@ -40,7 +40,7 @@ describe('auth', () => {
     expect(ok.status).toBe(200);
     expect(ok.json.userId).toBe(u.userId);
     const me = await api.call('GET', '/auth/me', { token: ok.json.token });
-    expect(me.json).toEqual({ userId: u.userId, email: u.email, name: 'Teste' });
+    expect(me.json).toMatchObject({ userId: u.userId, email: u.email, name: 'Teste', emailVerified: true });
   });
   it('rejeita sem token e com token adulterado', async () => {
     expect((await api.call('GET', '/sync/pull')).status).toBe(401);
@@ -50,6 +50,8 @@ describe('auth', () => {
   it('valida e-mail e senha', async () => {
     expect((await api.call('POST', '/auth/signup', { body: { email: 'x', password: '12345678' } })).json.error).toBe('email_invalido');
     expect((await api.call('POST', '/auth/signup', { body: { email: 'a@b.com', password: '123' } })).json.error).toBe('senha_invalida');
+    expect((await api.call('POST', '/auth/signup', { body: { email: 'a@b.com', password: 'boa-senha-9' } })).json.error).toBe('consentimento');
+    expect((await api.call('POST', '/auth/signup', { body: { email: 'a@b.com', password: 'boa-senha-9', consent: true } })).json.error).toBe('idade');
   });
   it('rate limit em /auth/*', async () => {
     const limited = await startApi({ authRateLimitPerMin: 3 });
@@ -193,5 +195,72 @@ describe('funções', () => {
     expect((await api.call('DELETE', `/fn/token-issue/${w.json.id}`, { token: other.token })).status).toBe(404);
     expect((await api.call('DELETE', `/fn/token-issue/${w.json.id}`, { token: u.token })).json).toEqual({ ok: true });
     expect((await api.call('GET', `/fn/widget-now?t=${w.json.token}`)).status).toBe(401);
+  });
+});
+
+describe('conta', () => {
+  it('sem verificar o e-mail, sync é bloqueado; o link libera e não serve duas vezes', async () => {
+    const u = await newUser(api, { verify: false });
+    const blocked = await api.call('GET', '/sync/pull', { token: u.token });
+    expect(blocked.status).toBe(403);
+    expect(blocked.json.error).toBe('email_nao_verificado');
+    expect((await api.call('GET', '/auth/me', { token: u.token })).json.emailVerified).toBe(false);
+    const t = tokenFromMail(api, u.email);
+    expect((await api.call('POST', '/auth/verify-email', { body: { token: t } })).status).toBe(200);
+    expect((await api.call('POST', '/auth/verify-email', { body: { token: t } })).json.error).toBe('link_expirado');
+    expect((await api.call('GET', '/sync/pull', { token: u.token })).status).toBe(200);
+  });
+  it('prefixo /v1 funciona e /config é público', async () => {
+    const r = await api.call('GET', '/v1/config');
+    expect(r.json).toMatchObject({ minAppVersion: '1.0.0', requireEmailVerification: true });
+  });
+  it('redefinir senha: resposta igual para e-mail inexistente; link de uso único; sessão antiga cai', async () => {
+    const u = await newUser(api);
+    const none = await api.call('POST', '/auth/forgot', { body: { email: 'ninguem@teste.com' } });
+    expect(none).toEqual({ status: 200, json: { sent: true } });
+    expect((await api.call('POST', '/auth/forgot', { body: { email: u.email } })).json).toEqual({ sent: true });
+    const t = tokenFromMail(api, u.email);
+    await new Promise((r) => setTimeout(r, 1100));
+    const r = await api.call('POST', '/auth/reset', { body: { token: t, password: 'nova-senha-77' } });
+    expect(r.status).toBe(200);
+    expect((await api.call('GET', '/sync/pull', { token: u.token })).status).toBe(401);
+    expect((await api.call('GET', '/sync/pull', { token: r.json.token })).status).toBe(200);
+    expect((await api.call('POST', '/auth/reset', { body: { token: t, password: 'outra-senha-88' } })).json.error).toBe('link_expirado');
+    expect((await api.call('POST', '/auth/login', { body: { email: u.email, password: 'nova-senha-77' } })).status).toBe(200);
+  });
+  it('trocar senha exige a atual', async () => {
+    const u = await newUser(api);
+    expect((await api.call('POST', '/auth/change-password', { token: u.token, body: { current: 'errada-000', password: 'nova-senha-1x' } })).status).toBe(401);
+    const r = await api.call('POST', '/auth/change-password', { token: u.token, body: { current: 'senha-forte-1', password: 'nova-senha-1x' } });
+    expect(r.status).toBe(200);
+    expect((await api.call('GET', '/auth/me', { token: r.json.token })).status).toBe(200);
+  });
+  it('exporta só os próprios dados e exclui a conta com senha', async () => {
+    const a = await newUser(api);
+    const b = await newUser(api);
+    await api.call('POST', '/sync/push', { token: a.token, body: { ops: [doc({ id: 'exp-a', data: { kcal: 1 } })] } });
+    await api.call('POST', '/sync/push', { token: b.token, body: { ops: [doc({ id: 'exp-b', data: { kcal: 2 } })] } });
+    const e = await api.call('GET', '/account/export', { token: a.token });
+    expect(e.json.account.email).toBe(a.email);
+    expect(e.json.records.map((r: any) => r.id)).toEqual(['exp-a']);
+    expect(e.json.csv).toContain('exp-a');
+    expect((await api.call('POST', '/account/delete', { token: a.token, body: { password: 'errada-000' } })).status).toBe(401);
+    expect((await api.call('POST', '/account/delete', { token: a.token, body: { password: 'senha-forte-1' } })).json).toEqual({ deleted: true });
+    expect((await api.call('GET', '/auth/me', { token: a.token })).status).toBe(401);
+    expect((await api.call('POST', '/auth/login', { body: { email: a.email, password: 'senha-forte-1' } })).status).toBe(401);
+  });
+  it('RLS: o papel da API não lê docs sem app.user_id', async () => {
+    const u = await newUser(api);
+    await api.call('POST', '/sync/push', { token: u.token, body: { ops: [doc({ id: 'rls-1' })] } });
+    const r = await api.pool.query('select count(*)::int as n from docs');
+    expect(r.rows[0].n).toBe(0);
+  });
+  it('assistente responde e conta a cota', async () => {
+    const u = await newUser(api);
+    const r = await api.call('POST', '/fn/assistant', { token: u.token, body: { message: 'como foi meu dia?', context: 'água 1,2 L' } });
+    expect(r.status).toBe(200);
+    expect(r.json.reply).toContain('como foi meu dia?');
+    expect(r.json.remainingToday).toBe(39);
+    expect((await api.call('POST', '/fn/assistant', { token: u.token, body: { message: '' } })).status).toBe(400);
   });
 });

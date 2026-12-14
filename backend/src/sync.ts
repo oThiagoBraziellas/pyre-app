@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { asUser } from './db.ts';
 import { bad, isObject } from './http.ts';
 
 const COLLECTION_RE = /^[a-z][a-z0-9_]{0,39}$/;
@@ -40,6 +41,7 @@ export async function push(pool: Pool, userId: string, body: unknown, now = Date
   const client = await pool.connect();
   try {
     await client.query('begin');
+    await client.query("select set_config('app.user_id', $1, true)", [userId]);
     for (const op of ops) {
       const fresh = await client.query(
         'insert into applied_ops (user_id, op_id) values ($1, $2) on conflict do nothing returning op_id',
@@ -75,10 +77,12 @@ export async function pull(pool: Pool, userId: string, sinceRaw: string | null, 
   // Margem de 2 s: escritas concorrentes que gravaram server_ts pouco antes de confirmar
   // aparecem no próximo pull (duplicatas são inofensivas com LWW).
   const cursor = now() - 2000;
-  const r = await pool.query<{ collection: string; id: string; data: unknown; updated_at: string; deleted: boolean; server_ts: string }>(
-    `select collection, id, data, updated_at, deleted, server_ts from docs
-     where user_id = $1 and server_ts > $2 order by server_ts limit $3`,
-    [userId, since, PULL_PAGE + 1],
+  const r = await asUser(pool, userId, (c) =>
+    c.query<{ collection: string; id: string; data: unknown; updated_at: string; deleted: boolean; server_ts: string }>(
+      `select collection, id, data, updated_at, deleted, server_ts from docs
+       where user_id = $1 and server_ts > $2 order by server_ts limit $3`,
+      [userId, since, PULL_PAGE + 1],
+    ),
   );
   const more = r.rows.length > PULL_PAGE;
   const rows = more ? r.rows.slice(0, PULL_PAGE) : r.rows;

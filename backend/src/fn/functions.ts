@@ -4,6 +4,7 @@ import webpush from 'web-push';
 import type { Config } from '../config.ts';
 import { HttpError, bad, isObject, localDay } from '../http.ts';
 import { ProviderUnavailable, analyzeMealImage } from './mealVisionProvider.ts';
+import { asUser } from '../db.ts';
 
 export const MEAL_VISION_DAILY = 5;
 const DEFAULT_PUSH_CAP = 4;
@@ -66,12 +67,12 @@ function parseSub(v: unknown): Sub {
 }
 
 async function pushCap(pool: Pool, userId: string): Promise<number> {
-  const r = await pool.query<{ cap: unknown }>(
+  const r = await asUser(pool, userId, (c) => c.query<{ cap: unknown }>(
     `select data->'push_cap' as cap from docs
      where user_id = $1 and collection = 'settings' and not deleted
      order by updated_at desc limit 1`,
     [userId],
-  );
+  ));
   const cap = r.rows[0]?.cap;
   return typeof cap === 'number' && Number.isInteger(cap) && cap >= 0 && cap <= 50 ? cap : DEFAULT_PUSH_CAP;
 }
@@ -185,11 +186,18 @@ function toMs(v: unknown): number | null {
 /** Bloco Agora: o bloco em curso (start ≤ agora < end) ou o próximo. Campos lidos de `blocks` e `settings`. */
 export async function widgetNow(pool: Pool, token: string | null, now = Date.now()) {
   const userId = await userForToken(pool, token, 'widget-now');
-  const blocks = await pool.query<{ data: Record<string, unknown> }>(
-    `select data from docs where user_id = $1 and collection = 'blocks' and not deleted
-     order by updated_at desc limit 1000`,
-    [userId],
-  );
+  const [blocks, settings] = await asUser(pool, userId, async (c) => [
+    await c.query<{ data: Record<string, unknown> }>(
+      `select data from docs where user_id = $1 and collection = 'blocks' and not deleted
+       order by updated_at desc limit 1000`,
+      [userId],
+    ),
+    await c.query<{ data: Record<string, unknown> }>(
+      `select data from docs where user_id = $1 and collection = 'settings' and not deleted
+       order by updated_at desc limit 1`,
+      [userId],
+    ),
+  ] as const);
   let current: Record<string, unknown> | null = null;
   let next: { b: Record<string, unknown>; start: number } | null = null;
   for (const { data } of blocks.rows) {
@@ -200,11 +208,6 @@ export async function widgetNow(pool: Pool, token: string | null, now = Date.now
     if (start > now && (!next || start < next.start)) next = { b: data, start };
   }
   const block = current ?? next?.b ?? null;
-  const settings = await pool.query<{ data: Record<string, unknown> }>(
-    `select data from docs where user_id = $1 and collection = 'settings' and not deleted
-     order by updated_at desc limit 1`,
-    [userId],
-  );
   const s = settings.rows[0]?.data ?? {};
   const startMs = block ? toMs(block.start) : null;
   const pick = (k: string) => (block && block[k] !== undefined ? block[k] : s[k] !== undefined ? s[k] : null);
@@ -225,13 +228,13 @@ export async function sleepIntake(pool: Pool, token: string | null, body: unknow
   if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes < 0 || minutes > 1440)
     throw bad('minutos_invalidos', 'Minutos devem estar entre 0 e 1440.');
   const t = now();
-  await pool.query(
+  await asUser(pool, userId, (c) => c.query(
     `insert into docs (user_id, collection, id, data, updated_at, deleted, server_ts)
      values ($1, 'sleep', $2, $3, $4, false, $4)
      on conflict (user_id, collection, id) do update
        set data = excluded.data, updated_at = excluded.updated_at, deleted = false, server_ts = excluded.server_ts
        where docs.updated_at < excluded.updated_at`,
     [userId, `intake-${date}`, { date, minutes: Math.round(minutes), source: 'atalhos' }, t],
-  );
+  ));
   return { ok: true };
 }

@@ -1,20 +1,59 @@
-import React from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { router, usePathname } from 'expo-router';
 import { colors } from './theme';
+import { breakpoints, sizes } from './tokens';
+import { Icon, IconButton, LogoP, Row, Txt, Wordmark, type IconName } from './components';
+import { destinations, section } from './navigation/destinations';
+import { useStore } from '@/state/store';
 
-// No navegador do computador, renderiza o app dentro de um "aparelho" 9:16 de até 430 px.
-// No celular (nativo ou navegador estreito), ocupa a tela inteira.
+const links: readonly { key: string; title: string; icon: IconName }[] = [
+  ...destinations,
+  { key: 'busca', title: 'Buscar', icon: 'search-outline' },
+  { key: 'perfil', title: 'Meu perfil', icon: 'person-circle-outline' },
+];
+
 export function WebShell({ children }: { children: React.ReactNode }) {
-  const { width, height } = useWindowDimensions();
-  if (Platform.OS !== 'web' || width <= 500) return <View style={{ flex: 1, backgroundColor: colors.bg }}>{children}</View>;
-  const h = Math.min(height - 40, 932);
-  const w = Math.min(430, Math.round((h * 9) / 16));
+  const route = usePathname().split('/')[1];
+  const { width } = useWindowDimensions();
+  const [compact, setCompact] = useState(false);
+  const onboarded = useStore(s => s.onboarded);
+  const entry = !onboarded || ['welcome','onboarding','login'].includes(route);
+  const desktop = !entry && width >= breakpoints.desktop;
+  const wide = ['hoje','performance','planejamento','evolucao','agenda'].includes(route);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || entry) return;
+    const shortcut = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      if (route !== 'busca') router.push('/busca');
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [entry, route]);
   return (
-    <View style={{ flex: 1, backgroundColor: colors.outside, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: w, height: h, backgroundColor: colors.bg, borderRadius: 36, borderWidth: 1, borderColor: colors.border, overflow: 'hidden',
-        // transform cria um bloco de contenção: modais e elementos fixos ficam dentro do aparelho
-        transform: [{ translateZ: 0 }] as never }}>
-        {children}
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
+      {desktop && <View style={{ width: compact ? sizes.narrowRail : sizes.rail, padding: 14, gap: 6, borderRightWidth: 1, borderColor: colors.border, backgroundColor: colors.outside }}>
+        <Row style={{ justifyContent: 'space-between', paddingVertical: 14, marginBottom: 24 }}>
+          {!compact && <Wordmark />}
+          <IconButton label={compact ? 'Expandir menu' : 'Recolher menu'} name="menu" onPress={() => setCompact(!compact)} />
+        </Row>
+        {links.map(({ key, title, icon }) => {
+          const active = section(route) === key;
+          return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" accessibilityState={{ selected: active }}
+            onPress={() => router.navigate(('/' + key) as never)}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 11, minHeight: 52,
+              borderRadius: 15, backgroundColor: active ? colors.surface3 : pressed ? colors.surface : 'transparent',
+              marginTop: key === 'busca' ? 30 : 0 })}>
+            {key === 'assistente' ? <LogoP size={24} color={colors.signal} /> : <Icon name={icon} size={23} color={active ? colors.signal : colors.textMuted} />}
+            {!compact && <Txt weight={active ? 'bold' : 'medium'} color={active ? colors.text : colors.textMuted}>{title}</Txt>}
+          </Pressable>;
+        })}
+      </View>}
+      <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: entry ? 580 : wide ? 1480 : 820 }}>
+          {children}
+        </View>
       </View>
     </View>
   );

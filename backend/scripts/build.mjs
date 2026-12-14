@@ -19,6 +19,7 @@ await build({
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
 });
 cpSync('db/migrations', 'dist/migrations', { recursive: true });
+cpSync('../assets/data/taco.json', 'dist/taco.json');
 let version = process.env.VERSION;
 if (!version) {
   try {

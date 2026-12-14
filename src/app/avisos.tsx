@@ -1,0 +1,26 @@
+import React from 'react';
+import { router } from 'expo-router';
+import { isDue } from '@/engines';
+import { useList, useStore } from '@/state/store';
+import { hm } from '@/state/time';
+import { Muted, Screen, TopBar } from '@/ui/components';
+import { useDayPlan, useNow } from '@/ui/hooks';
+import { LinkRow } from '@/ui/layout/Hub';
+
+export default function Avisos() {
+  const { date, min } = useNow();
+  const blocks = useDayPlan(date)?.blocks.filter(b => b.status === 'pendente') ?? [];
+  const modules = useStore(s => s.data.settings.main?.modules);
+  const pending = useList('cards').filter(c => isDue(c.sm2, Date.now())).length;
+  const due = modules?.estudos ? pending : 0;
+  const late = blocks.filter(b => b.start + b.durationMin <= min);
+  const next = blocks.find(b => b.start > min);
+  return <Screen>
+    <TopBar title="Notificações" onBack={() => router.canGoBack() ? router.back() : router.replace('/hoje')} />
+    <Muted>Avisos de hoje neste aparelho</Muted>
+    {next && <LinkRow title={next.title} note={'Próximo horário · ' + hm(next.start)} icon="time-outline" to="/hoje" />}
+    {due > 0 && <LinkRow title={due + ' cartões para revisar'} icon="book-outline" to="/estudos/revisao" />}
+    {!!late.length && <LinkRow title={'Em atraso · ' + late.length} note={late.map(b => b.title).join(', ')} icon="calendar-outline" to="/replan" />}
+    {!late.length && !due && !next && <Muted>Nenhum aviso pendente.</Muted>}
+  </Screen>;
+}

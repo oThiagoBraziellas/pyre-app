@@ -9,6 +9,7 @@ export interface TestApi {
   base: string;
   pool: pg.Pool;
   sent: { endpoint: string; payload: string }[];
+  mails: { to: string; subject: string; text: string }[];
   close: () => Promise<void>;
   call: (method: string, path: string, opts?: { token?: string; body?: unknown }) => Promise<{ status: number; json: any }>;
 }
@@ -20,6 +21,7 @@ export async function startApi(overrides: Partial<Config> = {}, deps: Partial<De
   await migrate({ appUser: 'pyre_app', appPassword: process.env.TEST_APP_PASSWORD!, log: () => {} });
   const pool = new pg.Pool({ connectionString: process.env.TEST_APP_URL });
   const sent: TestApi['sent'] = [];
+  const mails: TestApi['mails'] = [];
   const cfg: Config = {
     port: 0,
     version: 'test',
@@ -31,6 +33,12 @@ export async function startApi(overrides: Partial<Config> = {}, deps: Partial<De
     mealVisionApiKey: '',
     mealVisionProvider: 'gemini',
     authRateLimitPerMin: 1000,
+    userRateLimitPerMin: 10000,
+    appUrl: 'https://app.teste',
+    mailFrom: 'teste@teste',
+    requireEmailVerification: true,
+    chatModel: 'teste',
+    minAppVersion: '1.0.0',
     ...overrides,
   };
   const server: Server = createServer(
@@ -38,6 +46,8 @@ export async function startApi(overrides: Partial<Config> = {}, deps: Partial<De
       pool,
       cfg,
       log: () => {},
+      mail: async (m) => { mails.push({ to: m.to, subject: m.subject, text: m.text }); },
+      chatModel: async (_sys, msgs) => `eco: ${msgs[msgs.length - 1]!.text.slice(-40)}`,
       pushSender: async (s, payload) => {
         if (s.endpoint.includes('gone')) throw Object.assign(new Error('gone'), { statusCode: 410 });
         sent.push({ endpoint: s.endpoint, payload });
@@ -51,6 +61,7 @@ export async function startApi(overrides: Partial<Config> = {}, deps: Partial<De
     base,
     pool,
     sent,
+    mails,
     close: async () => {
       await new Promise<void>((r) => server.close(() => r()));
       await pool.end();
@@ -67,9 +78,20 @@ export async function startApi(overrides: Partial<Config> = {}, deps: Partial<De
 }
 
 let n = 0;
-export async function newUser(api: TestApi) {
+export function tokenFromMail(api: TestApi, to: string): string {
+  const m = [...api.mails].reverse().find((x) => x.to === to);
+  const t = m && /token=([A-Za-z0-9_-]+)/.exec(m.text)?.[1];
+  if (!t) throw new Error(`sem e-mail com link para ${to}`);
+  return t;
+}
+
+export async function newUser(api: TestApi, opts: { verify?: boolean } = {}) {
   const email = `u${Date.now()}${n++}@teste.com`;
-  const r = await api.call('POST', '/auth/signup', { body: { email, password: 'senha-forte-1', name: 'Teste' } });
+  const r = await api.call('POST', '/auth/signup', { body: { email, password: 'senha-forte-1', name: 'Teste', consent: true, adult: true } });
   if (r.status !== 201) throw new Error(JSON.stringify(r));
+  if (opts.verify !== false) {
+    const v = await api.call('POST', '/auth/verify-email', { body: { token: tokenFromMail(api, email) } });
+    if (v.status !== 200) throw new Error(JSON.stringify(v));
+  }
   return { email, token: r.json.token as string, userId: r.json.userId as string };
 }

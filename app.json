@@ -8,17 +8,17 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "space.bmai.pyre"
+      "bundleIdentifier": "app.pyre.mobile"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A0A0A",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "space.bmai.pyre"
+      "package": "app.pyre.mobile"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -40,9 +40,9 @@
       "expo-image"
     ],
     "scheme": "pyre",
-    "backgroundColor": "#0A0A0A",
+    "backgroundColor": "#000000",
     "splash": {
-      "backgroundColor": "#0A0A0A",
+      "backgroundColor": "#000000",
       "resizeMode": "contain"
     },
     "experiments": {

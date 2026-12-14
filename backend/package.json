@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
@@ -11,6 +13,8 @@
     "dev": "node --experimental-strip-types src/server.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
+    "@aws-sdk/client-sesv2": "^3.1189.0",
     "bcryptjs": "^3.0.2",
     "jose": "^6.0.0",
     "pg": "^8.13.0",

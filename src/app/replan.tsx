@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import { replan } from '@/engines';
 import { putWithUndo, useStore } from '@/state/store';
 import { addDays, hm, nowMin, todayISO } from '@/state/time';
@@ -25,8 +26,8 @@ export default function Replan() {
   }, [plan, settings, missedMeals, now]);
   const [moveTomorrow, setMoveTomorrow] = useState<Record<string, boolean>>({});
 
-  if (!plan || !settings || !result) { router.back(); return null; }
-  const close = () => router.back();
+  if (!plan || !settings || !result) { goBack(); return null; }
+  const close = () => goBack();
 
   const apply = () => {
     const s = useStore.getState();
