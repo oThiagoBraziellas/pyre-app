@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import type { PlanExercise, WorkoutTemplate } from '@/engines/types';
 import { ExerciseLibrary } from '@/ui/ExerciseLibrary';
 import { exerciseByName, estimateMinutes, toPlanExercise } from '@/state/catalog';
@@ -43,15 +44,15 @@ export default function EditarFicha() {
     const muscles = Array.from(new Set(tpl.exercises.map((e) => e.muscle)));
     put('templates', { ...tpl, title: tpl.title.trim() || muscles.join(' e '), muscles, estMin: estimateMinutes(tpl.exercises) });
     toast('Ficha salva.');
-    router.back();
+    goBack('/treino');
   };
 
   return (
     <Screen footer={<Button title="Salvar" onPress={save} disabled={!tpl.exercises.length} />}>
       <Row style={{ paddingVertical: 12 }}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button"><Row style={{ gap: 6 }}><Icon name="arrow-back" /><Txt size={17}>Cancelar</Txt></Row></Pressable>
+        <Pressable onPress={() => goBack('/treino')} accessibilityRole="button"><Row style={{ gap: 6 }}><Icon name="arrow-back" /><Txt size={17}>Cancelar</Txt></Row></Pressable>
         <Txt size={20} weight="bold" center style={{ flex: 1 }}>{existing ? 'Editar Ficha' : 'Nova Ficha'}</Txt>
-        {existing && all.length > 1 ? <IconButton name="trash-outline" label="Excluir ficha" color={colors.accent} onPress={() => { remove('templates', tpl.id); toast('Ficha excluída.', () => put('templates', existing)); router.back(); }} /> : <View style={{ width: 44 }} />}
+        {existing && all.length > 1 ? <IconButton name="trash-outline" label="Excluir ficha" color={colors.accent} onPress={() => { remove('templates', tpl.id); toast('Ficha excluída.', () => put('templates', existing)); goBack('/treino'); }} /> : <View style={{ width: 44 }} />}
       </Row>
       <Card>
         <Muted>Título do Treino</Muted>

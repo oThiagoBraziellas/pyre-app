@@ -33,7 +33,7 @@ export default function Planejamento() {
       <Button title="Adicionar" small disabled={!title.trim()} onPress={add} />
     </Row>
     <Gap />
-    {!routines.some(r => (r.kind === 'habit') === habit) && <Muted>{habit ? 'Marque cada dia em que praticar.' : 'Suas tarefas ficam salvas neste aparelho.'}</Muted>}
+    {!routines.some(r => (r.kind === 'habit') === habit) && <Muted>{habit ? 'Marque cada dia em que praticar.' : 'Adicione o que precisa fazer hoje.'}</Muted>}
     {routines.filter(r => (r.kind === 'habit') === habit).map(r => {
       const checked = habit ? r.done.includes(date) : !!r.done.length;
       return <Row key={r.id} style={{ paddingVertical: 8, gap: 8, borderBottomWidth: 1, borderColor: colors.border }}>

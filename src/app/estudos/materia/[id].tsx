@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import { isDue, newCard } from '@/engines';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { Button, Card, Field, Gap, IconButton, Label, Muted, Row, Screen, TopBar, Txt } from '@/ui/components';
@@ -15,14 +16,14 @@ export default function Materia() {
   const toast = useStore((s) => s.showToast);
   const [front, setFront] = useState('');
   const [back, setBack] = useState('');
-  if (!subject) return <Screen><TopBar onBack={() => router.back()} /><Muted>Matéria não encontrada.</Muted></Screen>;
+  if (!subject) return <Screen><TopBar onBack={() => goBack('/estudos')} /><Muted>Matéria não encontrada.</Muted></Screen>;
   return (
     <Screen>
-      <TopBar title={subject.name} onBack={() => router.back()} right={
+      <TopBar title={subject.name} onBack={() => goBack('/estudos')} right={
         <IconButton name="trash-outline" label="Excluir matéria" color={colors.accent} onPress={() => {
           remove('subjects', subject.id); cards.forEach((c) => remove('cards', c.id));
           toast('Matéria excluída.', () => { put('subjects', subject); cards.forEach((c) => put('cards', c)); });
-          router.back();
+          goBack('/estudos');
         }} />
       } />
       <Label>Novo cartão</Label>

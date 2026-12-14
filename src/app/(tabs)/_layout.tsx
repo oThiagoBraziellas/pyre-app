@@ -25,7 +25,7 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
             onPress={() => { const route = state.routes.find(r => r.name === key); if (route) navigateToTab(route.key); }} style={{ flex: ai ? 0.9 : 1, minHeight: 66, alignItems: 'center', justifyContent: 'flex-end', gap: 5, paddingBottom: 4 }}>
             {active ? <Reveal>{symbol}</Reveal> : symbol}
             <Txt size={width < 390 ? 10 : 11} weight={active ? 'bold' : 'medium'} color={active ? colors.text : colors.textMuted}>
-              {key === 'planejamento' && width < 430 ? 'Planejar' : key === 'performance' && width < 360 ? 'Corpo' : title}
+              {key === 'planejamento' && width < 430 ? 'Planejar' : title}
             </Txt>
           </Pressable>
         );

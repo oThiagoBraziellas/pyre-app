@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import { nowBlock, pushCap } from '@/engines';
 import { apiConfigured, fn } from '@/integration/api';
 import { useStore } from '@/state/store';
@@ -49,7 +50,7 @@ export default function Widget() {
 
   return (
     <Screen>
-      <TopBar title="Widget & Push" onBack={() => router.back()} />
+      <TopBar title="Widget e notificações" onBack={() => goBack()} />
       <Txt center size={18}>{WEEK[d.getDay()]}, {d.getDate()} de {MONTHS[d.getMonth()]}</Txt>
       <Txt center size={84} weight="regular" num style={{ lineHeight: 96 }}>{hm(now.min)}</Txt>
       <Gap />
@@ -65,7 +66,7 @@ export default function Widget() {
       {sleep && sleep.debt.debtMin ? <Note title={`Sono · ${hm(Math.max(0, (settings?.bedtimeMin ?? 1365) - 40))}`} time="hoje" body={`Dormir às ${hm(settings?.bedtimeMin ?? 1365).replace(':', 'h')} hoje recupera ${sleep.debt.recoveryMinIfBedAt} min da dívida.`} /> : null}
       <Gap h={20} />
       <Button title={`Enviar notificação de teste (${cap.remaining} restantes)`} variant="outline" small onPress={sendTest} disabled={!b} />
-      <Muted size={12} center style={{ marginTop: 10 }}>Superfícies externas · widget-now & send-push</Muted>
+      <Muted size={12} center style={{ marginTop: 10 }}>O widget mostra o bloco atual ou o próximo do dia.</Muted>
     </Screen>
   );
 }

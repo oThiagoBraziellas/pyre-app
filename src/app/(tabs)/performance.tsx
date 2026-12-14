@@ -18,7 +18,7 @@ export default function Performance() {
   useList('meals');
   if (!settings || !profile) return null;
   const { modules, goals } = settings;
-  return <Hub title="Performance" main={<>
+  return <Hub title="Corpo" main={<>
     {modules.treino && <Card highlight onPress={() => router.push('/treino')}>
       <Muted>Treino · esta semana</Muted>
       <Txt num weight="bold" size={36}>{training.length} <Muted>de {profile.trainingDays.length} sessões</Muted></Txt>

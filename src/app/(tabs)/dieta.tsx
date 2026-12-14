@@ -53,7 +53,7 @@ export default function Dieta() {
       <View style={{ alignItems: 'center', marginTop: 14 }}><LogoP size={28} /></View>
       <Row style={{ marginTop: 18 }}>
         <Txt size={30} weight="bold" style={{ flex: 1 }}>Dieta</Txt>
-        <Button title="Plano & Lista" icon="calendar-outline" variant="outline" small onPress={() => router.push('/dieta/plano')} />
+        <Button title="Plano e lista" icon="calendar-outline" variant="outline" small onPress={() => router.push('/dieta/plano')} />
       </Row>
       <Gap h={16} />
       <Card featured>

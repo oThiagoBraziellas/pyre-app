@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import { normalize, nutrientsOf } from '@/engines';
 import type { Food } from '@/engines/types';
 import { putWithUndo, useList, useStore } from '@/state/store';
@@ -54,7 +55,7 @@ export default function Taco() {
   return (
     <Screen scroll={false}>
       <Row style={{ paddingVertical: 12, gap: 10 }}>
-        <IconButton name="arrow-back" label="Voltar" onPress={() => router.back()} />
+        <IconButton name="arrow-back" label="Voltar" onPress={() => goBack('/dieta')} />
         <Txt size={24} weight="bold">Tabela TACO</Txt>
         <View style={{ backgroundColor: colors.surface3, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ok }} /><Txt size={13} color={colors.ok}>Offline</Txt>

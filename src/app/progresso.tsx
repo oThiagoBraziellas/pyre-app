@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import { projectWeight } from '@/engines';
 import { consumedOn } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
@@ -29,7 +30,7 @@ export default function Progresso() {
 
   return (
     <Screen>
-      <TopBar title="Progresso" onBack={() => router.back()} right={<Button title="Peso" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
+      <TopBar title="Progresso" onBack={() => goBack()} right={<Button title="Peso" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
       <Card featured>
         <Muted size={16}>Projeção de peso</Muted>
         <Row style={{ gap: 8, marginTop: 4 }}>

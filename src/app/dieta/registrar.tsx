@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import { aiQuota, nutrientsOf, parseMeal } from '@/engines';
 import type { FoodPortion } from '@/engines/types';
 import { apiConfigured, fn } from '@/integration/api';
@@ -86,7 +87,7 @@ export default function Registrar() {
     const id = planned ? `${date}-${planned.id}` : `${date}-${Date.now().toString(36)}`;
     putWithUndo('meals', { id, date, mealId: planned?.id ?? null, title: planned?.title ?? 'Refeição avulsa', items: list, at: Date.now() }, 'Refeição registrada.');
     if (planned) setBlockStatus(date, `meal-${planned.id}`, 'feito', 'Refeição registrada.');
-    router.back();
+    goBack('/dieta');
   };
 
   return (
@@ -98,7 +99,7 @@ export default function Registrar() {
     }>
       <Gap h={6} /><ProgressTop value={0.6} />
       <Row style={{ paddingVertical: 12 }}>
-        <IconButton name="chevron-back" label="Voltar" onPress={() => router.back()} />
+        <IconButton name="chevron-back" label="Voltar" onPress={() => goBack('/dieta')} />
         <View style={{ flex: 1, alignItems: 'center' }}><LogoP size={28} /></View>
         <View style={{ width: 44 }} />
       </Row>
@@ -129,7 +130,10 @@ export default function Registrar() {
         return (
           <Card key={`${it.food.id}-${i}`} style={{ marginBottom: 8, paddingVertical: 12 }}>
             <Row style={{ gap: 8 }}>
-              <Txt style={{ flex: 1 }} numberOfLines={2}>{it.food.name}</Txt>
+              <View style={{ flex: 1 }}>
+                <Txt numberOfLines={2}>{it.food.name}</Txt>
+                <Muted size={12} num>{fmtInt(n.kcal)} kcal · {Math.round(n.proteinG)} g proteína</Muted>
+              </View>
               <Row style={{ gap: 4 }}>
                 <Pressable onPress={() => editGrams(i, -10)} accessibilityRole="button" accessibilityLabel={`Menos 10 g de ${it.food.name}`} hitSlop={6}
                   style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="remove" size={16} /></Pressable>
@@ -137,7 +141,6 @@ export default function Registrar() {
                 <Pressable onPress={() => editGrams(i, 10)} accessibilityRole="button" accessibilityLabel={`Mais 10 g de ${it.food.name}`} hitSlop={6}
                   style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="add" size={16} /></Pressable>
               </Row>
-              <Muted size={13} num style={{ width: 92, textAlign: 'right' }}>{fmtInt(n.kcal)} kcal · {Math.round(n.proteinG)}g P</Muted>
               <Pressable onPress={() => removeItem(i)} accessibilityLabel={`Remover ${it.food.name}`} hitSlop={8}><Icon name="close" color={colors.textMuted} /></Pressable>
             </Row>
           </Card>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
+import { goBack } from '@/ui/nav';
 import { search } from '@/engines';
 import type { SearchDoc, SearchKind } from '@/engines/types';
 import { useStore } from '@/state/store';
@@ -10,7 +11,7 @@ import { minOfDay } from '@/state/plan';
 import { Card, Gap, Icon, Label, Muted, Row, Screen, Txt } from '@/ui/components';
 import { colors, font, radius } from '@/ui/theme';
 
-const TITLES: Record<SearchKind, string> = { treino: 'Fichas de treino', alimento: 'Refeições & Tabela TACO', estudo: 'Matérias & Cartões SM-2', evento: 'Eventos da agenda' };
+const TITLES: Record<SearchKind, string> = { treino: 'Fichas de treino', alimento: 'Refeições e alimentos', estudo: 'Matérias & Cartões SM-2', evento: 'Eventos da agenda' };
 
 export default function Busca() {
   const [q, setQ] = useState('');
@@ -47,7 +48,7 @@ export default function Busca() {
             style={{ flex: 1, color: colors.text, fontFamily: font.regular, fontSize: 17, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) }} autoCapitalize="none" />
           {q ? <Pressable onPress={() => setQ('')} accessibilityLabel="Limpar"><Icon name="close-circle" color={colors.textMuted} /></Pressable> : null}
         </View>
-        <Pressable onPress={() => router.back()} accessibilityRole="button"><Txt size={17} color={colors.accent}>Cancelar</Txt></Pressable>
+        <Pressable onPress={() => goBack()} accessibilityRole="button"><Txt size={17} color={colors.accent}>Cancelar</Txt></Pressable>
       </Row>
       <Row style={{ gap: 8, marginTop: 12, alignSelf: 'flex-start', borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} /><Muted size={13}>Busca instantânea local · offline</Muted>
