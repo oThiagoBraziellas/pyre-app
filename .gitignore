@@ -1,0 +1,14 @@
+node_modules/
+.expo/
+dist/
+web-build/
+ios/
+android/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+supabase/.temp/
+# Biblioteca completa de bonecos (128 MB) fica fora do git; só o subconjunto usado vai para assets/mannequins/
+assets/mannequins-src/
