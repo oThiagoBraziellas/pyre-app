@@ -1,22 +1,20 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { useList } from '@/state/store';
+import { useList, useStore } from '@/state/store';
 import { addDays, fmtInt } from '@/state/time';
-import { progression } from '@/engines/progression';
+import { Constancia } from '@/ui/Constancia';
 import { Hub, LinkRow } from '@/ui/layout/Hub';
 import { useNow } from '@/ui/hooks';
-import { Bar, Card, Chip, Gap, Muted, Row, Txt } from '@/ui/components';
-import { colors } from '@/ui/theme';
+import { Bar, Chip, Gap, Muted, Row, Txt } from '@/ui/components';
 
 export default function Evolucao() {
   const { date } = useNow();
   const [days, setDays] = useState(7);
+  const hasWeight = useStore(s => !!s.data.profile.me?.weightKg);
   const sessions = useList('sessions').filter(s => s.endedAt);
   const studies = useList('study_sessions').filter(s => s.minutes > 0);
   const nights = useList('sleep').filter(s => s.minutes > 0);
   const habits = useList('routines').filter(r => r.kind === 'habit').flatMap(r => r.done);
-  const areas = ['Treino', 'Estudos', 'Hábitos'];
-  const { xp, level, next, byArea } = progression([sessions.map(s => s.date), studies.map(s => s.date), habits]);
   function totals(end: string) {
     const from = addDays(end, 1 - days);
     const inside = (d: string) => d >= from && d <= end;
@@ -45,18 +43,6 @@ export default function Evolucao() {
         <Gap h={7} /><Bar value={(v ?? 0) / Math.max(1,v ?? 0,prev ?? 0)} height={5} />
       </View>;
     })}
-    <LinkRow title="Peso e balanço diário" icon="trending-up-outline" to="/progresso" />
-  </>} detail={<>
-    <Card featured>
-      <Muted>Progresso pessoal</Muted>
-      <Txt size={34} weight="bold">{level}</Txt>
-      <Txt num>{xp} XP{next ? ' · ' + (100 - xp % 100) + ' até ' + next : ''}</Txt>
-      <Gap /><Bar value={next ? xp % 100 / 100 : 1} />
-      <Gap /><Muted size={13}>10 XP por dia em cada área com registro. Dias de descanso mantêm seus pontos.</Muted>
-    </Card>
-    {areas.map((area,i) => <Row style={{ gap: 10, paddingVertical: 15, borderBottomWidth: 1, borderColor: colors.border }} key={area}>
-      <Txt style={{ flex: 1 }}>{area}</Txt>
-      <Txt num>{byArea[i] ? byArea[i] + ' XP' : 'Sem registros'}</Txt>
-    </Row>)}
-  </>} />;
+    {hasWeight && <LinkRow title="Peso e balanço diário" icon="trending-up-outline" to="/progresso" />}
+  </>} detail={<Constancia date={date} entries={[sessions.map(s => s.date), studies.map(s => s.date), habits]} />} />;
 }

@@ -16,6 +16,9 @@ export interface Profile {
 
 export interface Settings {
   id: 'main';
+  reduceMotion?: boolean;
+  highContrast?: boolean;
+  constancia?: { enabled: boolean; pauses?: { from: string; until?: string }[] };
   modules: Record<ModuleKey, boolean>;
   work: { start: number; end: number } | null;
   training: { start: number; end: number };

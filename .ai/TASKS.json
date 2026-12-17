@@ -27,11 +27,11 @@
       ".ai/reviews/design.md"
     ],
     "aceite": "Registrar evidências e limitações por série",
-    "estado": "REVIEW",
+    "estado": "VERIFIED",
     "testes": "Registrar evidências e limitações por série",
     "resultado": "Relatório recuperado após interrupção por cota. 324 HTMLs varridos, 28 renders amostrados. Primeiras recomendações integradas.",
     "bloqueios": [],
-    "proximaAcao": "Conferir os demais itens de calibração no app."
+    "proximaAcao": "Ver integração CAL-02 e validação física QA-02."
   },
   {
     "id": "REQ-01",
@@ -146,5 +146,29 @@
     "resultado": "Web local. Estudos, Agenda e Sono isolados, troca para alimentação, ativação de treino, recarga, idade inválida e regressão em sete larguras. 147 testes Jest.",
     "bloqueios": [],
     "proximaAcao": "QA-02 em aparelho físico"
+  },
+  {
+    "id": "CAL-02",
+    "nome": "Calibração visual após VIS-01",
+    "objetivo": "Aplicar seção 7 da auditoria e registrar limites",
+    "responsavel": "Codex",
+    "prioridade": "P0",
+    "dependencias": [
+      "VIS-01",
+      "CAL-01"
+    ],
+    "arquivos": [
+      "src/ui",
+      "src/app",
+      "src/state",
+      "src/engines",
+      ".ai/CURRENT_STATE.md"
+    ],
+    "aceite": "Critérios CAL-02 em DECISIONS.md",
+    "estado": "VERIFIED",
+    "testes": "TypeScript, Jest, build:web, Chrome móvel e desktop",
+    "resultado": "170 testes. Evidência por item em CURRENT_STATE.md.",
+    "bloqueios": [],
+    "proximaAcao": "QA-02 e poses sem representação validada."
   }
 ]

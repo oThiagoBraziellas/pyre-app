@@ -16,7 +16,7 @@ const sign = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}
 
 export default function Dieta() {
   const now = useNow();
-  const compact = useWindowDimensions().width < 375;
+  const compact = useWindowDimensions().width < 410;
   const openPlan = () => router.push('/dieta/plano');
   const settings = useStore((s) => s.data.settings.main);
   const plan = useList('mealplan').sort((a, b) => a.timeMin - b.timeMin);
@@ -55,9 +55,9 @@ export default function Dieta() {
 
   return (
     <Screen>
-      <View style={{ alignItems: 'center', marginTop: 14 }}><LogoP size={28} /></View>
-      <Row style={{ marginTop: 18 }}>
-        <Txt size={26} weight="bold" style={{ flex: 1 }}>Alimentação</Txt>
+      <Row style={{ paddingTop: 12, gap: 10 }}>
+        <LogoP size={26} />
+        <Txt size={compact ? 22 : 26} weight="bold" style={{ flex: 1 }}>Alimentação</Txt>
         {compact ? <IconButton label="Plano e lista" name="calendar-outline" onPress={openPlan} />
           : <Button title="Plano e lista" icon="calendar-outline" variant="outline" small onPress={openPlan} />}
       </Row>
@@ -65,7 +65,7 @@ export default function Dieta() {
       <Card featured>
         <Energy kcal={eaten.kcal} goal={g.kcal} />
         {macro('Proteína', eaten.proteinG, g.proteinG, colors.accent)}
-        {macro('Carboidrato', eaten.carbsG, g.carbsG, colors.carb)}
+        {macro('Carboidrato', eaten.carbsG, g.carbsG, colors.carbohydrate)}
         {macro('Gordura', eaten.fatG, g.fatG, colors.ok)}
       </Card>
       <Gap h={12} />

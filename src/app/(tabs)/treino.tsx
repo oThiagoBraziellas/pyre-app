@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { adjustLoad } from '@/engines';
+import { exerciseByName } from '@/state/catalog';
+import { MuscleHistory } from '@/ui/MuscleMap';
+import { lastTrained } from '@/engines/muscleHistory';
+import { Mannequin } from '@/ui/Mannequin';
 import { templateForDay } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { WEEK_SHORT, weekOf, weekdayOf } from '@/state/time';
@@ -11,6 +15,7 @@ import { fmtInt, mmss } from '@/state/time';
 import { colors, radius } from '@/ui/theme';
 
 export default function Treino() {
+  const compact = useWindowDimensions().width < 360;
   const now = useNow();
   const profile = useStore((s) => s.data.profile.me);
   const templates = useList('templates').sort((a, b) => a.letter.localeCompare(b.letter));
@@ -18,6 +23,7 @@ export default function Treino() {
   const plan = useDayPlan(now.date);
   const sleep = useSleepState();
   const [day, setDay] = useState(now.date);
+  const [showMuscles, setShowMuscles] = useState(false);
   const [showAdjust, setShowAdjust] = useState(false);
   if (!profile) return null;
 
@@ -31,6 +37,7 @@ export default function Treino() {
   const r = sleep?.readiness;
   const preview = template && r ? adjustLoad(template, r) : null;
   const shown = adjusted && preview ? preview.template : template;
+  const pose = shown?.exercises.map(e => exerciseByName(e.name)?.mannequin).find(Boolean);
   const doneToday = sessions.some((x) => x.date === day && x.endedAt && x.templateId === template?.id);
 
   const applyAdjust = () => {
@@ -50,7 +57,7 @@ export default function Treino() {
         {week.map((d) => {
           const on = d === day; const training = profile.trainingDays.includes(weekdayOf(d));
           return (
-            <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="button" accessibilityState={{ selected: on }}
+            <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="button" accessibilityState={{ selected: on }} aria-selected={on}
               style={{ flex: 1, paddingVertical: 8, borderRadius: radius.sm, alignItems: 'center', backgroundColor: on ? colors.accent : 'transparent' }}>
               <Txt size={13} color={on ? colors.text : colors.textMuted}>{WEEK_SHORT[weekdayOf(d)]}</Txt>
               <Txt size={17} weight="bold" num>{Number(d.slice(8))}</Txt>
@@ -68,13 +75,13 @@ export default function Treino() {
               <Txt size={17} weight="bold">Prontidão: aliviar {r.volumeCutPct}% hoje</Txt>
               <Muted size={14} num>{adjusted ? 'Ajuste aplicado. Desfazer pelo aviso ou reabra a ficha.' : r.message}</Muted>
             </View>
-            {!adjusted ? <Txt weight="semibold" color={colors.accent}>Aplicar ›</Txt> : <Icon name="checkmark" color={colors.ok} />}
+            {!adjusted ? <Txt weight="semibold" color={colors.text}>Aplicar ›</Txt> : <Icon name="checkmark" color={colors.ok} />}
           </Row>
         </Card>
       ) : null}
 
-      {open.map(s => (
-        <Card highlight key={s.id} style={{ marginBottom: 12 }} onPress={() => router.push(`/treino/sessao/${s.templateId}`)}>
+      {open.map((s, index) => (
+        <Card highlight={index === 0} key={s.id} style={{ marginBottom: 12 }} onPress={() => router.push(`/treino/sessao/${s.templateId}`)}>
           <Muted num>{s.date.split('-').reverse().join('/')} · {s.sets.filter(r => r.done).length}/{s.sets.length} séries</Muted>
           <Txt size={20} weight="bold">Retomar {templates.find(t => t.id === s.templateId)?.title ?? 'treino'} →</Txt>
         </Card>
@@ -93,6 +100,7 @@ export default function Treino() {
                 <Button title="Iniciar Treino" iconRight="arrow-forward" small onPress={() => router.push(`/treino/sessao/${shown.id}`)} style={{ alignSelf: 'flex-start' }} disabled={day !== now.date} />
               )}
             </View>
+            {pose && profile.sex && <View style={{ alignSelf: 'center', marginRight: 8 }}><Mannequin k={pose} size={compact ? 62 : 90} /></View>}
           </Row>
         </Card>
       ) : (
@@ -103,6 +111,16 @@ export default function Treino() {
         <View style={{ flex: 1 }}><Muted size={13}>Nesta semana</Muted><Txt num weight="bold" size={21}>{thisWeek.length} treinos</Txt></View>
         <View style={{ flex: 1 }}><Muted size={13}>Volume registrado</Muted><Txt num weight="bold" size={21}>{fmtInt(volume)} kg</Txt></View>
       </Row>
+      <Gap />
+      <Button title="Atividade muscular" variant="outline" small onPress={() => setShowMuscles(true)} />
+      <Sheet visible={showMuscles} onClose={() => setShowMuscles(false)}>
+        <ScrollView>
+          <Txt size={20} weight="bold">Atividade muscular</Txt>
+          <Gap />
+          {showMuscles && <MuscleHistory latest={lastTrained(completed, now.date)} today={now.date} />}
+        </ScrollView>
+        <Gap /><Button title="Fechar" small onPress={() => setShowMuscles(false)} />
+      </Sheet>
       <Gap />
       <Button title="Biblioteca de exercícios" variant="ghost" icon="barbell-outline" onPress={() => router.push('/treino/biblioteca')} />
       <Gap />

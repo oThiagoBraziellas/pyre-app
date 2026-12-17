@@ -47,6 +47,7 @@ export default function Hoje() {
   const eaten = consumedOn(now.date);
   const g = settings.goals;
   const trainBlock = blocks.find((b) => b.kind === 'treino');
+  const remaining = blocks.filter(b => b.status === 'pendente');
   const pendingLeft = blocks.some((b) => b.status === 'pendente' && !b.fixed && b.start + b.durationMin <= now.min);
 
   return (
@@ -157,7 +158,8 @@ export default function Hoje() {
         </>} detail={<>
         <Row style={{ marginBottom: 14 }}><Txt size={20} weight="bold" style={{ flex: 1 }}>Linha do tempo</Txt></Row>
         <Card>
-          {blocks.length === 0 ? <Muted>Sem blocos hoje.</Muted> : blocks.map((b) => {
+          {remaining.length > 0 && <Muted num size={13}>{remaining.length} {remaining.length === 1 ? 'atividade pendente' : 'atividades pendentes'} · {remaining.reduce((total,b) => total + b.durationMin, 0)} min no plano</Muted>}
+          {blocks.length === 0 ? <Muted>Sem atividades agendadas. Adicione uma tarefa em Planejamento.</Muted> : blocks.map((b) => {
             const isNow = cur?.id === b.id && nb.state === 'agora';
             return (
               <Pressable key={b.id} onPress={() => openBlock(b)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, gap: 14 }}>
@@ -173,7 +175,7 @@ export default function Hoje() {
             );
           })}
           <Gap h={10} />
-          <Button title="Replanejar o que sobrou" variant="outline" small onPress={() => router.push('/replan')} disabled={!blocks.some((b) => b.status === 'pendente' && !b.fixed)} />
+          {blocks.length > 0 && <Button title="Replanejar o que sobrou" variant="outline" small onPress={() => router.push('/replan')} disabled={!blocks.some((b) => b.status === 'pendente' && !b.fixed)} />}
           {pendingLeft ? <Muted size={12} center style={{ marginTop: 8 }}>Há blocos atrasados.</Muted> : null}
         </Card>
         </>} />

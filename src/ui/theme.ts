@@ -18,10 +18,12 @@ export const colors = {
   onPrimary: '#000000',
   ok: '#22C55E',
   okSoft: 'rgba(34,197,94,0.14)',
-  carb: '#F97316',
+  carbohydrate: '#F97316',
+  pending: '#FFB767',
+  track: '#49494D',
 } as const;
 
-export const radius = { sm: 10, md: 14, lg: 18, pill: 999 } as const;
+export const radius = { sm: 8, md: 12, lg: 16, card: 22, sheet: 24, pill: 999 } as const;
 export const space = (n: number) => n * 4;
 
 export const font = {

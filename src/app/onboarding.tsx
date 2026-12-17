@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Mascot } from '@/ui/Mascot';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from 'expo-router';
 import { projectWeight } from '@/engines';
@@ -168,9 +169,8 @@ function Conversation({ initial }: { initial: Setup }) {
         <View style={{ paddingHorizontal: 18, paddingTop: 12, gap: 12, alignItems: 'center' }}>
           <View style={{ width: '100%' }}><ProgressTop value={(step + 1) / (turns.length + 1)} /></View>
           <Reveal>
-            <View style={{ width: 64, height: 60, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-              <Image source={require('../../assets/mascot.png')} accessible={false} style={{ width: 136, height: 136 }} />
-            </View>
+            <Mascot state={error ? 'error' : saving ? 'loading' : current.kind === 'summary' ? 'confirmation'
+              : current.field?.[0] ? 'reading' : step === 0 ? 'curious' : 'listening'} />
           </Reveal>
         </View>
         <ScrollView ref={scroll} onContentSizeChange={bottom} onLayout={bottom} keyboardShouldPersistTaps="handled"
@@ -251,10 +251,10 @@ function Conversation({ initial }: { initial: Setup }) {
           {!!error && <Txt accessibilityRole="alert" size={14}>{error}</Txt>}
           <Row style={{ gap: 10 }}>
             <IconButton label="Voltar" name="chevron-back" onPress={back} />
-            {current.field && <Row style={{ flex: 1, backgroundColor: '#292929', borderRadius: 24, padding: 5 }}>
+            {current.field && <Row style={{ flex: 1, backgroundColor: colors.surface3, borderRadius: 24, padding: 5 }}>
               <TextInput key={step} maxLength={step === 0 ? 120 : 300} accessibilityLabel={current.ask} autoFocus value={current.field[0]}
                 onChangeText={v => { setError(''); current.field?.[1](v); }} placeholder={current.field[2]}
-                keyboardType={current.field[3]} placeholderTextColor="#aaa" returnKeyType="send" onSubmitEditing={send}
+                keyboardType={current.field[3]} placeholderTextColor={colors.textMuted} returnKeyType="send" onSubmitEditing={send}
                 style={{ flex: 1, minWidth: 0, paddingHorizontal: 12, color: colors.text, fontSize: 16, height: 44 }} />
               <Pressable accessibilityRole="button" accessibilityLabel="Enviar" onPress={send}
                 style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}>

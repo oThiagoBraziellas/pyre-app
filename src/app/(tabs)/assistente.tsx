@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { answer, permission, type Answer, type Access, type Proposal } from '@/engines/assistant';
 import { nutrientsOf } from '@/engines/dietSwap';
@@ -8,20 +8,22 @@ import { dayContext } from '@/integration/aiContext';
 import { fn } from '@/integration/api';
 import { getState, useStore } from '@/state/store';
 import type { DayPlan } from '@/state/models';
-import { nowMin, todayISO } from '@/state/time';
-import { Bar, Button, Card, Field, Icon, IconButton, LogoP, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
+import { nowBlock } from '@/engines';
+import { hm, nowMin, todayISO } from '@/state/time';
+import { Bar, Button, Card, Field, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
 import { useDayPlan, useNow } from '@/ui/hooks';
-import { Reveal, useTween } from '@/ui/motion';
+import { Mascot, type MascotState } from '@/ui/Mascot';
+import { Reveal } from '@/ui/motion';
 import { colors, font } from '@/ui/theme';
 
-const examples = [
-  'Como foi minha evolução nos últimos 30 dias?',
-  'Hoje só tenho 40 minutos para treinar.',
-  'Comi dois ovos, um pão francês e tomei café.',
-  'Tenho uma prova de cálculo na sexta-feira.',
-  'Dormi mal e estou muito cansado.',
-  'Reorganize meu dia porque surgiu uma reunião às 15h.',
-];
+const examples = {
+  geral: 'Como foi minha evolução nos últimos 30 dias?',
+  treino: 'Hoje só tenho 40 minutos para treinar.',
+  dieta: 'Comi dois ovos, um pão francês e tomei café.',
+  estudos: 'Tenho uma prova de cálculo na sexta-feira.',
+  sono: 'Dormi mal e estou muito cansado.',
+  agenda: 'Reorganize meu dia porque surgiu uma reunião às 15h.',
+};
 
 const levels: Record<Access, string> = {
   Analista: 'Consulta e explica os registros. Sem alterações.',
@@ -31,29 +33,16 @@ const levels: Record<Access, string> = {
 
 type Turn = Answer & { question: string; date: string; plan?: DayPlan; result?: string; online?: boolean; thinking?: boolean; key: string };
 
-function Core({ compact, saving }: { compact: boolean; saving: boolean }) {
-  const turn = useTween(saving ? 1 : compact ? 0.5 : 0, 340);
-  const size = compact ? 48 : 104;
-  return (
-    <Animated.View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center',
-      transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }] }}>
-      {[0, 1, 2].map(i => <View key={i} style={{ position: 'absolute', width: size * (1 - i * 0.15), height: size * (0.78 - i * 0.08),
-        borderRadius: size * 0.32, transform: [{ rotate: `${i * 52}deg` }], backgroundColor: [colors.bordeaux, colors.crimson, colors.accent][i] }} />)}
-      <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-90deg'] }) }] }}>
-        <LogoP size={compact ? 24 : 34} />
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
 export default function Assistant() {
   const owner = useStore(s => s.auth?.userId);
   return <Conversation key={owner ?? 'offline'} />;
 }
 
 function Conversation() {
-  const { date } = useNow();
-  useDayPlan(date);
+  const { date, min } = useNow();
+  const plan = useDayPlan(date);
+  const next = nowBlock(plan?.blocks ?? [], min, 1440);
+  const modules = useStore(s => s.data.settings.main?.modules);
   const [access, setAccess] = useState<Access>('Analista');
   const [preferences, setPreferences] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -64,6 +53,9 @@ function Conversation() {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const latest = turns[turns.length - 1];
   const pending = latest?.result ? undefined : latest?.proposal;
+  const expression: MascotState = error ? 'error' : saving ? 'loading' : latest?.thinking ? 'thinking'
+    : input.trim() ? 'reading' : pending ? 'confirmation' : latest?.result ? 'success'
+    : latest?.fallback && !latest.online ? 'offline' : latest ? 'speaking' : 'curious';
   const portions = pending?.kind === 'meal' ? pending.items.map((item, i) => ({ ...item, grams: Number(grams[i]?.replace(',', '.')) })) : [];
   const valid = portions.every(item => item.grams >= 1 && item.grams <= 5000);
   const totals = nutrientsOf(portions);
@@ -119,7 +111,7 @@ function Conversation() {
     <Screen scroll={false} padded={false}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', maxWidth: 740, alignSelf: 'center' }}>
         <Row style={{ paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
-          {latest && <Core compact saving={saving} />}
+          {latest && <Mascot state={expression} size={46} />}
           <View style={{ flex: 1 }}><Txt size={21} weight="bold">Assistente</Txt><Muted size={13}>{access}</Muted></View>
           <IconButton name="options-outline" label="Autonomia e privacidade" onPress={saving ? undefined : () => setPreferences(true)} />
         </Row>
@@ -128,11 +120,19 @@ function Conversation() {
           contentContainerStyle={{ padding: 18, gap: 14 }}>
           {!latest && <>
             <View style={{ alignItems: 'center', paddingVertical: 16, gap: 14 }}>
-              <Core compact={false} saving={false} />
+              <Mascot state={expression} size={94} />
               <Txt center weight="bold" size={26}>O que mudou no seu dia?</Txt>
               <Muted center size={14}>Registros e horários são feitos no aparelho. Outras perguntas vão ao assistente online com um resumo do dia, sem nome nem e-mail.</Muted>
             </View>
-            {examples.map(example => (
+            {next.block && <Row style={{ gap: 12, paddingVertical: 10 }}>
+              <Txt num weight="bold">{hm(next.block.start)}</Txt>
+              <View style={{ flex: 1 }}>
+                <Muted size={12}>{next.state === 'agora' ? 'Agora' : 'Próxima atividade'}</Muted>
+                <Txt weight="medium">{next.block.title}</Txt>
+              </View>
+              <Muted num>{next.block.durationMin} min</Muted>
+            </Row>}
+            {Object.entries(examples).filter(([key]) => key === 'geral' || modules?.[key as keyof typeof modules]).map(([, example]) => (
               <Pressable key={example} accessibilityRole="button" accessibilityLabel={example} onPress={() => setInput(example)}
                 style={({ pressed }) => ({ paddingVertical: 12, borderTopWidth: 1, borderColor: colors.border, opacity: pressed ? 0.65 : 1 })}>
                 <Row style={{ gap: 10 }}><Txt style={{ flex: 1 }}>{example}</Txt><Icon name="arrow-up-outline" size={18} color={colors.textMuted} /></Row>
