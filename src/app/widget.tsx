@@ -44,23 +44,28 @@ export default function Widget() {
     if (!cap.allowed) { toast('Teto diário de notificações atingido.'); return; }
     if (sending) return;
     setSending(true);
-    let delivered = false;
+    let pushed = false;
+    let local = false;
     try {
-      if (typeof Notification !== 'undefined') {
-        if (Notification.permission === 'default') await Notification.requestPermission();
-        if (Notification.permission === 'granted') {
-          new Notification('PYRE', { body });
-          delivered = true;
-        }
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        await Notification.requestPermission();
       }
-    } catch { /* O navegador pode exigir envio pela assinatura push. */ }
-    if (!delivered && apiConfigured() && auth && useStore.getState().auth === auth) {
-      try { delivered = (await fn.sendPush('PYRE', body)).sent; } catch { delivered = false; }
+    } catch { /* A permissão local não impede o teste das inscrições da conta. */ }
+    if (apiConfigured() && auth && useStore.getState().auth === auth) {
+      try { pushed = (await fn.sendPush('PYRE', body)).sent; } catch { /* Tentar apenas neste aparelho. */ }
+    }
+    if (!pushed && useStore.getState().auth === auth) {
+      try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          new Notification('PYRE', { body });
+          local = true;
+        }
+      } catch { /* O navegador pode exigir envio pela assinatura push. */ }
     }
     setSending(false);
-    if (delivered) {
+    if (pushed || local) {
       setSent(count => count + 1);
-      toast('Notificação de teste enviada.');
+      toast(pushed ? 'Notificação de teste enviada.' : 'Teste exibido apenas neste aparelho.');
     } else {
       toast('Não foi possível enviar. Confira as permissões de notificação.');
     }
