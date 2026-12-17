@@ -1,17 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { projectWeight } from '@/engines';
 import type { ActivityLevel, Goal, Weekday } from '@/engines/types';
 import { seedFromOnboarding } from '@/state/plan';
 import type { Profile, TrainingType } from '@/state/models';
 import { getMeta, setMeta } from '@/state/db';
 import { getState } from '@/state/store';
-import { DRAFT_KEY, MODULES, initialSetup, routine, validTime as time, type Setup } from '@/state/setup';
+import { DRAFT_KEY, MODULES, initialSetup, restoreSetup, routine, validTime as time, type Setup } from '@/state/setup';
 import { parseHM, fmt1, dur } from '@/state/time';
 import { LineChart } from '@/ui/charts';
-import { Button, Card, Field, Icon, IconButton, IconName, LogoP, Muted, ProgressTop, Row, Txt } from '@/ui/components';
+import { Button, Card, Field, Icon, IconButton, IconName, Muted, ProgressTop, Row, Txt } from '@/ui/components';
 import { MuscleMap } from '@/ui/MuscleMap';
 import { colors } from '@/ui/theme';
 import { Reveal } from '@/ui/motion';
@@ -25,6 +25,7 @@ const num = (s: string) => Number(s.replace(',', '.'));
 const inRange = (s: string, min: number, max: number) =>
   /^\d+([.,]\d+)?$/.test(s.trim()) && num(s) >= min && num(s) <= max;
 export default function Onboarding() {
+  const { module } = useLocalSearchParams<{ module?: string }>();
   const [initial, setInitial] = useState<Setup>();
   const [failed, setFailed] = useState(false);
   const load = async () => {
@@ -33,7 +34,12 @@ export default function Onboarding() {
       const saved = await getMeta(DRAFT_KEY);
       const { data } = getState();
       const defaults = initialSetup(data.profile.me, data.settings.main);
-      setInitial(saved ? { ...defaults, ...JSON.parse(saved) } : defaults);
+      const draft = saved ? restoreSetup(defaults, JSON.parse(saved)) : defaults;
+      if (!saved && (module === 'treino' || module === 'dieta')) {
+        draft.modules = { ...draft.modules, [module]: true };
+        draft.step = 1;
+      }
+      setInitial(draft);
     } catch {
       setFailed(true);
     }
@@ -80,6 +86,7 @@ function Conversation({ initial }: { initial: Setup }) {
     ask: string; answer: string; options?: React.ReactNode; invalid?: string;
     field?: [string, (v: string) => void, string, ('numeric' | 'decimal-pad')?];
   };
+  const physical = modules.treino || modules.dieta;
   const active = MODULES.filter(([key]) => modules[key]).map(([, title]) => title);
   const preview = routine(draft, getState().data.settings.main);
   const all: Turn[] = [
@@ -87,23 +94,23 @@ function Conversation({ initial }: { initial: Setup }) {
       invalid: name.trim() ? '' : 'Digite seu nome para começar.' },
     { kind: 'modules', ask: 'O que você quer acompanhar?', answer: active.join(' · '),
       invalid: active.length ? '' : 'Escolha ao menos um módulo.' },
-    { ask: `${name.trim()}, qual é seu principal objetivo?`, answer: GOALS.find(([g]) => g === goal)![1], options: choices(GOALS, update('goal')) },
-    { ask: 'Qual sexo devo usar no cálculo do gasto energético?', answer: sex === 'M' ? 'Masculino' : 'Feminino',
+    { hide: !physical, ask: `${name.trim()}, qual é seu principal objetivo?`, answer: GOALS.find(([g]) => g === goal)![1], options: choices(GOALS, update('goal')) },
+    { hide: !physical, ask: 'Qual sexo devo usar no cálculo do gasto energético?', answer: sex === 'M' ? 'Masculino' : 'Feminino',
       options: choices<'M' | 'F'>([['M', 'Masculino'], ['F', 'Feminino']], update('sex')) },
     { ask: 'Quantos anos você tem?', answer: age + ' anos', field: [age, update('age'), 'Idade em anos', 'numeric'],
       invalid: inRange(age, 18, 100) && Number.isInteger(num(age)) ? '' : 'Informe a idade em anos completos, de 18 a 100. O PYRE é para maiores de 18 anos.' },
-    { ask: 'Qual é sua altura? Se preferir, deixe em branco.', answer: height.trim() ? height + ' cm' : 'Prefiro não informar', field: [height, update('height'), 'Altura em cm (opcional)', 'decimal-pad'],
+    { hide: !physical, ask: 'Qual é sua altura? Se preferir, deixe em branco.', answer: height.trim() ? height + ' cm' : 'Prefiro não informar', field: [height, update('height'), 'Altura em cm (opcional)', 'decimal-pad'],
       invalid: !height.trim() || inRange(height, 120, 230) ? '' : 'Use centímetros, entre 120 e 230, ou deixe em branco.' },
-    { ask: 'Quanto você pesa hoje? Também é opcional.', answer: weight.trim() ? weight + ' kg' : 'Prefiro não informar', field: [weight, update('weight'), 'Peso em kg (opcional)', 'decimal-pad'],
+    { hide: !physical, ask: 'Quanto você pesa hoje? Também é opcional.', answer: weight.trim() ? weight + ' kg' : 'Prefiro não informar', field: [weight, update('weight'), 'Peso em kg (opcional)', 'decimal-pad'],
       invalid: !weight.trim() || inRange(weight, 35, 250) ? '' : 'Informe um peso de 35 a 250 kg, ou deixe em branco.' },
-    { kind: 'target', hide: !weight.trim(), ask: 'Qual peso você quer alcançar?', answer: target.trim() ? target + ' kg' : 'Sem meta de peso', field: [target, update('target'), 'Meta em kg (opcional)', 'decimal-pad'],
+    { kind: 'target', hide: !physical || !weight.trim(), ask: 'Qual peso você quer alcançar?', answer: target.trim() ? target + ' kg' : 'Sem meta de peso', field: [target, update('target'), 'Meta em kg (opcional)', 'decimal-pad'],
       invalid: !target.trim() || inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg, ou deixe em branco.' },
     { hide: !modules.treino, ask: 'Qual treino você prefere?', answer: TYPES.find(([t]) => t === type)![1], options: choices(TYPES, update('type')) },
     { kind: 'muscles', hide: !modules.treino || type !== 'musculacao', ask: 'Quais músculos quer priorizar?', answer: muscles.join(' · ') || 'Sem preferência' },
     { kind: 'days', hide: !modules.treino, ask: 'Em quais dias você quer treinar?', answer: DAYS.filter(([d]) => days.includes(d)).map(([, l]) => l).join(' · '),
       invalid: days.length ? '' : 'Selecione pelo menos um dia.' },
-    { ask: 'Fora dos treinos, como é seu nível de atividade?', answer: LEVELS.find(([l]) => l === level)![1], options: choices(LEVELS, update('level')) },
-    { kind: 'restr', hide: !modules.treino && !modules.dieta, ask: 'Tem alguma restrição de treino ou alimentação?', answer: restr.trim() || 'Sem restrições', field: [restr, update('restr'), 'Escreva aqui'] },
+    { hide: !physical, ask: 'Fora dos treinos, como é seu nível de atividade?', answer: LEVELS.find(([l]) => l === level)![1], options: choices(LEVELS, update('level')) },
+    { kind: 'restr', hide: !physical, ask: 'Tem alguma restrição de treino ou alimentação?', answer: restr.trim() || 'Sem restrições', field: [restr, update('restr'), 'Escreva aqui'] },
     { hide: !modules.treino, ask: 'Que horas você costuma treinar?', answer: trainAt, field: [trainAt, update('trainAt'), '19:00'], invalid: time(trainAt) ? '' : 'Use um horário de 00:00 a 23:59.' },
     { hide: !modules.estudos, ask: 'Que horas quer estudar?', answer: studyAt, field: [studyAt, update('studyAt'), '20:45'], invalid: time(studyAt) ? '' : 'Use um horário de 00:00 a 23:59.' },
     { kind: 'summary', ask: `${name.trim()}, confira sua rotina`, answer: '', invalid: preview.error },
@@ -124,16 +131,20 @@ function Conversation({ initial }: { initial: Setup }) {
     if (step < turns.length - 1) return advance();
     const unfinished = turns.findIndex(t => !!t.invalid);
     if (unfinished >= 0) return update('step')(unfinished);
+    const previous = getState().data.profile.me;
     const profile: Profile = {
-      id: 'me', name: name.trim(), sex, ageYears: num(age),
-      // Sem peso ou altura, as metas usam valores de referência e ficam marcadas como aproximadas.
-      heightCm: height.trim() ? num(height) : sex === 'F' ? 162 : 175,
-      weightKg: weight.trim() ? num(weight) : sex === 'F' ? 62 : 75,
-      targetWeightKg: weight.trim() && target.trim() ? num(target) : weight.trim() ? num(weight) : sex === 'F' ? 62 : 75,
-      bodyKnown: !!(height.trim() && weight.trim()),
-      goal, level, trainingType: type, priorityMuscles: type === 'musculacao' ? muscles : [], trainingDays: days.length ? days : initial.days, restrictions: restr.trim() || 'Sem restrições',
-      trainingTimeMin: time(trainAt) ? parseHM(trainAt)! : getState().data.profile.me?.trainingTimeMin ?? 1140,
-      studyTimeMin: time(studyAt) ? parseHM(studyAt)! : getState().data.profile.me?.studyTimeMin ?? 1245,
+      bodyKnown: false, ...previous,
+      id: 'me', name: name.trim(), ageYears: num(age),
+      ...(physical ? {
+        sex, goal, level,
+        heightCm: height.trim() ? num(height) : sex === 'F' ? 162 : 175,
+        weightKg: weight.trim() ? num(weight) : sex === 'F' ? 62 : 75,
+        targetWeightKg: weight.trim() ? num(target.trim() || weight) : sex === 'F' ? 62 : 75,
+        bodyKnown: !!(height.trim() && weight.trim()),
+      } : {}),
+      trainingType: type, priorityMuscles: type === 'musculacao' ? muscles : [], trainingDays: days.length ? days : initial.days, restrictions: restr.trim() || 'Sem restrições',
+      trainingTimeMin: time(trainAt) ? parseHM(trainAt)! : previous?.trainingTimeMin ?? 1140,
+      studyTimeMin: time(studyAt) ? parseHM(studyAt)! : previous?.studyTimeMin ?? 1245,
     };
     if (!preview.settings) return;
     setSaving(true);
@@ -156,10 +167,15 @@ function Conversation({ initial }: { initial: Setup }) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingHorizontal: 18, paddingTop: 12, gap: 12, alignItems: 'center' }}>
           <View style={{ width: '100%' }}><ProgressTop value={(step + 1) / (turns.length + 1)} /></View>
-          <LogoP size={24} />
+          <Reveal>
+            <View style={{ width: 64, height: 60, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+              <Image source={require('../../assets/mascot.png')} accessible={false} style={{ width: 136, height: 136 }} />
+            </View>
+          </Reveal>
         </View>
         <ScrollView ref={scroll} onContentSizeChange={bottom} onLayout={bottom} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 18, gap: 16 }}>
+          {step === 0 && <Muted>Vou fazer algumas perguntas para montar sua rotina. Você pode voltar e ajustar suas respostas.</Muted>}
           {turns.slice(0, step).map((turn, i) => (
             <React.Fragment key={i}>
               <Txt size={16}>{turn.ask}</Txt>
@@ -182,7 +198,7 @@ function Conversation({ initial }: { initial: Setup }) {
           {current.kind === 'modules' && <View style={{ gap: 6 }}>
             <Muted size={14}>A escolha muda sua tela Hoje. Você pode ajustar os módulos no perfil.</Muted>
             {MODULES.map(([key, title]) => (
-              <Pressable key={key} accessibilityRole="checkbox" accessibilityLabel={title} accessibilityState={{ checked: modules[key] }}
+              <Pressable key={key} accessibilityRole="checkbox" accessibilityLabel={title} aria-checked={modules[key]}
                 onPress={() => update('modules')({ ...modules, [key]: !modules[key] })}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderColor: colors.border }}>
                 <Txt weight="medium" style={{ flex: 1 }}>{title}</Txt>

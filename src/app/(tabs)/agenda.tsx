@@ -22,7 +22,7 @@ export default function Agenda() {
   const today = todayISO();
   const [day, setDay] = useState(today);
   const events = useList('events');
-  const blocks = useStore((s) => s.data.blocks[day]?.blocks ?? []);
+  const blocks = useStore((s) => s.data.blocks[day]?.blocks) ?? [];
   const settings = useStore((s) => s.data.settings.main);
   const put = useStore((s) => s.put);
   const remove = useStore((s) => s.remove);

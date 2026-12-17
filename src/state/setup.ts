@@ -8,18 +8,18 @@ export const DRAFT_KEY = 'setup.v2';
 
 export function initialSetup(p?: Profile, settings?: Settings) {
   return {
-    step: 0,
+    version: 3, step: 0,
     name: p?.name ?? '',
-    sex: p?.sex ?? 'M' as Profile['sex'],
+    sex: p?.sex ?? 'M' as NonNullable<Profile['sex']>,
     age: p ? String(p.ageYears) : '',
     height: p && p.bodyKnown !== false ? String(p.heightCm) : '',
     weight: p && p.bodyKnown !== false ? String(p.weightKg) : '',
     target: p && p.bodyKnown !== false ? String(p.targetWeightKg) : '',
-    goal: p?.goal ?? 'hipertrofia' as Profile['goal'],
+    goal: p?.goal ?? 'hipertrofia' as NonNullable<Profile['goal']>,
     type: p?.trainingType ?? 'musculacao' as Profile['trainingType'],
     muscles: p?.priorityMuscles ?? [],
     days: p?.trainingDays ?? [1, 2, 5, 6] as Profile['trainingDays'],
-    level: p?.level ?? 'moderado' as Profile['level'],
+    level: p?.level ?? 'moderado' as NonNullable<Profile['level']>,
     restr: p?.restrictions ?? '',
     trainAt: hm(p?.trainingTimeMin ?? 1140),
     studyAt: hm(p?.studyTimeMin ?? 1245),
@@ -32,6 +32,14 @@ export function initialSetup(p?: Profile, settings?: Settings) {
 }
 
 export type Setup = ReturnType<typeof initialSetup>;
+
+export function restoreSetup(defaults: Setup, saved: Partial<Setup>): Setup {
+  const draft = { ...defaults, ...saved };
+  if (saved.version !== defaults.version && !draft.modules.treino && !draft.modules.dieta && draft.step > 1) {
+    draft.step = 1;
+  }
+  return { ...draft, version: defaults.version };
+}
 
 export const validTime = (s: string) => /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(s.trim());
 

@@ -3,7 +3,7 @@ import { Platform, Pressable, Share, View } from 'react-native';
 import { router } from 'expo-router';
 import { apiConfigured, fn } from '@/integration/api';
 import { refreshPending, syncNow } from '@/integration/sync';
-import { exportAll, wipe } from '@/state/db';
+import { countPending, exportAll, wipe } from '@/state/db';
 import type { ModuleKey, Settings } from '@/state/models';
 import { buildMealPlan } from '@/state/plan';
 import { useList, useStore } from '@/state/store';
@@ -21,9 +21,6 @@ const Line = ({ icon, label, value, onPress, accent, sub }: { icon: IconName; la
   </Pressable>
 );
 
-const confirmLoss = () =>
-  Platform.OS !== 'web' || window.confirm('Alguns registros ainda não foram enviados e serão perdidos. Sair mesmo assim?');
-
 type Editing = null | 'work' | 'training' | 'bed' | 'goals';
 
 export default function Perfil() {
@@ -38,6 +35,7 @@ export default function Perfil() {
   const plans = useList('mealplan');
   const [editing, setEditing] = useState<Editing>(null);
   const [a, setA] = useState(''); const [b, setB] = useState(''); const [c, setC] = useState('');
+  const [confirmErase, setConfirmErase] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => { void refreshPending(); }, []);
   if (!settings || !profile) return null;
@@ -81,14 +79,29 @@ export default function Perfil() {
     try { const r = await fn.tokenIssue('widget-now'); toast(`URL do widget: ${r.url}`); }
     catch (e) { toast(e instanceof Error ? e.message : 'Falha ao gerar token.'); }
   };
-  const logout = async () => {
-    if (auth && sync.pending) {
-      const r = await syncNow();
-      if (!r.ok && !confirmLoss()) return;
+  const logout = async (confirmed = false) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (!confirmed) {
+        if (auth) await syncNow();
+        if (useStore.getState().auth !== auth) return;
+        if (!auth || await countPending()) {
+          setConfirmErase(true);
+          return;
+        }
+      }
+      if (useStore.getState().auth !== auth) return;
+      setAuth(null);
+      setOnboarded(false);
+      await wipe();
+      useStore.setState((s) => ({ data: Object.fromEntries(Object.keys(s.data).map((k) => [k, {}])) as typeof s.data }));
+      router.replace('/welcome');
+    } catch {
+      toast('Não foi possível concluir a limpeza do aparelho.');
+    } finally {
+      setBusy(false);
     }
-    setAuth(null); setOnboarded(false); await wipe();
-    useStore.setState((s) => ({ data: Object.fromEntries(Object.keys(s.data).map((k) => [k, {}])) as typeof s.data }));
-    router.replace('/welcome');
   };
   const pending = sync.pending;
 
@@ -103,7 +116,11 @@ export default function Perfil() {
         <Muted>{auth ? auth.email : 'Perfil offline'}</Muted>
       </View>
       <Row style={{ marginVertical: 22 }}>
-        {[[profile.trainingDays.length + '×', 'Por semana'], [hm(settings.training.start), 'Treino'], [hm(settings.bedtimeMin), 'Dormir']].map(([value, label], i) => (
+        {[
+          ...(settings.modules.treino ? [[profile.trainingDays.length + '×', 'Por semana'], [hm(settings.training.start), 'Treino']] : []),
+          ...(settings.modules.estudos ? [[hm(profile.studyTimeMin), 'Estudos']] : []),
+          ...(settings.modules.sono ? [[hm(settings.bedtimeMin), 'Dormir']] : []),
+        ].map(([value, label], i) => (
           <View key={label} style={{ flex: 1, alignItems: 'center', gap: 4, borderLeftWidth: i ? 1 : 0, borderColor: colors.border }}>
             <Txt num size={18} weight="semibold">{value}</Txt>
             <Muted size={13}>{label}</Muted>
@@ -130,7 +147,13 @@ export default function Perfil() {
         {MODULES.map(([k, l], i) => (
           <Row key={k} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: colors.border }}>
             <Txt style={{ flex: 1 }}>{l}</Txt>
-            <Toggle label={l} value={settings.modules[k]} onChange={(v) => save({ ...settings, modules: { ...settings.modules, [k]: v } })} />
+            <Toggle label={l} value={settings.modules[k]} onChange={(v) => {
+              if (v && (k === 'treino' || k === 'dieta') && !profile.goal) {
+                router.push({ pathname: '/onboarding', params: { module: k } });
+                return;
+              }
+              save({ ...settings, modules: { ...settings.modules, [k]: v } });
+            }} />
           </Row>
         ))}
       </Card>
@@ -138,14 +161,14 @@ export default function Perfil() {
       <Card style={{ paddingVertical: 0 }}>
         <View style={{ marginTop: -1 }}>
           <Line icon="briefcase-outline" label="Trabalho / Aula" value={settings.work ? `${hm(settings.work.start)} – ${hm(settings.work.end)}` : 'Nenhuma'} onPress={() => open('work')} />
-          <Line icon="barbell-outline" label="Treino" value={`${hm(settings.training.start)} – ${hm(settings.training.end)}`} accent onPress={() => open('training')} />
+          {settings.modules.treino && <Line icon="barbell-outline" label="Treino" value={`${hm(settings.training.start)} – ${hm(settings.training.end)}`} accent onPress={() => open('training')} />}
           <Line icon="moon-outline" label="Dormir" value={hm(settings.bedtimeMin)} onPress={() => open('bed')} />
         </View>
       </Card>
       <Gap h={18} /><Label>Metas e integrações</Label><Gap h={8} />
       <Card style={{ paddingVertical: 0 }}>
         <View style={{ marginTop: -1 }}>
-          <Line icon="locate-outline" label="Metas diárias" sub={profile.bodyKnown === false ? 'Aproximadas. Informe peso e altura para ajustar.' : undefined} value={`${fmtInt(settings.goals.kcal)} kcal · ${settings.goals.proteinG}g P · ${(settings.goals.waterMl / 1000).toFixed(1).replace('.', ',')}L`} onPress={() => open('goals')} />
+          {settings.modules.dieta && <Line icon="locate-outline" label="Metas diárias" sub={profile.bodyKnown === false ? 'Aproximadas. Informe peso e altura para ajustar.' : undefined} value={`${fmtInt(settings.goals.kcal)} kcal · ${settings.goals.proteinG}g P · ${(settings.goals.waterMl / 1000).toFixed(1).replace('.', ',')}L`} onPress={() => open('goals')} />}
           <Line icon="link-outline" label="Link do widget" sub="Mostra o próximo bloco do dia fora do app" value="Gerar" accent onPress={auth ? tokens : () => toast('Entre na conta para gerar o link.')} />
           <Line icon="notifications-outline" label="Notificações" value={`Até ${settings.pushCap} por dia`} onPress={() => save({ ...settings, pushCap: settings.pushCap >= 6 ? 1 : settings.pushCap + 1 })} />
           <Line icon="phone-portrait-outline" label="Prévia do widget" onPress={() => router.push('/widget')} />
@@ -154,9 +177,16 @@ export default function Perfil() {
       <Gap h={18} />
       <Button title="Refazer a configuração inicial" variant="outline" small onPress={() => router.push('/onboarding')} />
       <Gap h={10} />
-      <Button title={auth ? 'Sair da conta' : 'Apagar dados do aparelho'} variant="danger" onPress={logout} />
+      <Button title={auth ? 'Sair da conta' : 'Apagar dados do aparelho'} variant="danger" disabled={busy} onPress={() => logout()} />
       <Muted size={12} center style={{ marginTop: 8 }}>{auth ? 'Sair limpa este aparelho. Seus dados continuam na conta.' : 'Sem conta, apagar remove tudo para sempre.'} {pending && auth ? `${pending} registros ainda não enviados serão perdidos.` : ''}</Muted>
 
+      <Sheet visible={confirmErase} onClose={() => setConfirmErase(false)}>
+        <Txt size={20} weight="bold">Apagar dados deste aparelho?</Txt>
+        <Muted>{auth ? 'Os registros ainda não enviados serão perdidos.' : 'Sem conta, todos os registros serão perdidos. Essa ação é permanente.'}</Muted>
+        <Gap />
+        <Button title="Cancelar" disabled={busy} onPress={() => setConfirmErase(false)} />
+        <Button title="Apagar definitivamente" variant="danger" disabled={busy} onPress={() => logout(true)} />
+      </Sheet>
       <Sheet visible={editing !== null} onClose={() => setEditing(null)}>
         <Txt size={20} weight="bold">{{ work: 'Trabalho / Aula', training: 'Janela de Treino', bed: 'Sono', goals: 'Metas diárias' }[editing ?? 'work']}</Txt>
         <Gap />
