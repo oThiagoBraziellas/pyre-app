@@ -1,14 +1,13 @@
 // Tokens do PYRE (Brand Book + telas de referência). Tema único OLED dark.
 export const colors = {
-  bg: '#0A0A0A',
+  bg: '#000000',
   outside: '#050505',
-  surface: '#141414',
-  surface2: '#121212',
-  surface3: '#1C1C1C',
+  surface: '#121212',
+  surface2: '#1A1A1A',
+  surface3: '#242424',
   border: '#242424',
   borderStrong: '#333333',
   accent: '#B90B14',
-  signal: '#FF726D',
   accentDeep: '#B90B14',
   crimson: '#8F0912',
   bordeaux: '#680712',

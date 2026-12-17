@@ -40,7 +40,7 @@ export default function Planejamento() {
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked, disabled: r.paused }} disabled={r.paused}
           style={{ flex: 1, flexDirection: 'row', gap: 12, minHeight: 48, alignItems: 'center' }}
           onPress={() => putWithUndo('routines', { ...r, done: checked ? (habit ? r.done.filter(d => d !== date) : []) : [...r.done, date] }, checked ? 'Marcação removida.' : 'Conclusão registrada.')}>
-          <Icon name={checked ? 'checkmark-circle' : 'ellipse-outline'} color={checked ? colors.signal : colors.textMuted} />
+          <Icon name={checked ? 'checkmark-circle' : 'ellipse-outline'} color={checked ? colors.text : colors.textMuted} />
           <View style={{ flex: 1 }}><Txt style={{ textDecorationLine: checked ? 'line-through' : 'none' }}>{r.title}</Txt>
             {habit && <Muted size={12}>{r.paused ? 'Em pausa' : streak(r.done, date, d => addDays(d,-1)) + ' dias em sequência'}</Muted>}
           </View>

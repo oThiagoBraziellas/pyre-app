@@ -1,15 +1,18 @@
 import type { IconName } from '../components';
+import type { Settings } from '@/state/models';
 
 export const destinations = [
   { key: 'hoje', title: 'Hoje', icon: 'sunny-outline' },
-  { key: 'performance', title: 'Corpo', icon: 'pulse-outline' },
-  { key: 'assistente', title: 'Assistente', icon: 'chatbubble-ellipses-outline' },
-  { key: 'planejamento', title: 'Planejamento', icon: 'calendar-outline' },
-  { key: 'evolucao', title: 'Evolução', icon: 'stats-chart-outline' },
+  { key: 'agenda', title: 'Agenda', icon: 'calendar-outline' },
+  { key: 'treino', title: 'Treino', icon: 'barbell-outline' },
+  { key: 'dieta', title: 'Alimentação', icon: 'restaurant-outline' },
+  { key: 'mais', title: 'Mais', icon: 'grid-outline' },
 ] as const satisfies readonly { key: string; title: string; icon: IconName }[];
 
+export function visibleDestinations(modules?: Settings['modules']) {
+  return destinations.filter(({ key }) => key === 'hoje' || key === 'mais' || modules?.[key] !== false);
+}
+
 export function section(route: string) {
-  if (['treino', 'dieta', 'sono'].includes(route)) return 'performance';
-  if (['agenda', 'estudos'].includes(route)) return 'planejamento';
-  return route === 'progresso' ? 'evolucao' : route;
+  return ['performance', 'planejamento', 'evolucao', 'estudos', 'sono', 'progresso'].includes(route) ? 'mais' : route;
 }

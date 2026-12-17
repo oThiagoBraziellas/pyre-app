@@ -27,7 +27,7 @@ export default function Performance() {
     </Card>}
     {modules.treino && <LinkRow title="Treino" note="Fichas e sessões" icon="barbell-outline" to="/treino" />}
     {modules.sono && <LinkRow title="Sono e recuperação" note={slept ? dur(slept.minutes) + ' na última noite' : 'Registrar noite'} icon="moon-outline" to="/sono" />}
-    <LinkRow title="Evolução do peso" note="Peso atual e projeção" icon="analytics-outline" to="/progresso" />
+    {(modules.treino || modules.dieta) && <LinkRow title="Evolução do peso" note="Pesagens e projeção" icon="analytics-outline" to="/progresso" />}
   </>} detail={<>
     {modules.dieta && <>
       <Card featured onPress={() => router.push('/dieta')}><Energy kcal={consumedOn(date).kcal} goal={goals.kcal} /></Card>

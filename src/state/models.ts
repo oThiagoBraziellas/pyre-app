@@ -7,10 +7,10 @@ export type TrainingType = 'musculacao' | 'corrida' | 'esportes';
 export type ModuleKey = 'treino' | 'dieta' | 'estudos' | 'sono' | 'agenda';
 
 export interface Profile {
-  id: 'me'; name: string; sex: Sex; weightKg: number; heightCm: number; ageYears: number;
+  id: 'me'; name: string; sex?: Sex; weightKg?: number; heightCm?: number; ageYears: number;
   /** false quando o usuário não informou peso ou altura (metas aproximadas). */
   bodyKnown?: boolean;
-  targetWeightKg: number; goal: Goal; level: ActivityLevel; trainingType: TrainingType;
+  targetWeightKg?: number; goal?: Goal; level?: ActivityLevel; trainingType: TrainingType;
   priorityMuscles: string[]; trainingDays: Weekday[]; restrictions: string; trainingTimeMin: number; studyTimeMin: number;
 }
 

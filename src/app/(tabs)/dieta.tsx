@@ -1,6 +1,6 @@
 import { Energy } from '@/ui/Energy';
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { nutrientsOf, swapOptions } from '@/engines';
 import type { MealOption } from '@/engines/types';
@@ -8,7 +8,7 @@ import type { PlannedMeal } from '@/state/models';
 import { consumedOn } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmtInt, hm } from '@/state/time';
-import { Button, Card, Gap, Icon, LogoP, Muted, Row, Screen, Segments, Sheet, Txt } from '@/ui/components';
+import { Button, Card, Gap, Icon, IconButton, LogoP, Muted, Row, Screen, Segments, Sheet, Txt } from '@/ui/components';
 import { setBlockStatus, useNow } from '@/ui/hooks';
 import { colors } from '@/ui/theme';
 
@@ -16,6 +16,8 @@ const sign = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}
 
 export default function Dieta() {
   const now = useNow();
+  const compact = useWindowDimensions().width < 375;
+  const openPlan = () => router.push('/dieta/plano');
   const settings = useStore((s) => s.data.settings.main);
   const plan = useList('mealplan').sort((a, b) => a.timeMin - b.timeMin);
   const meals = useList('meals').filter((m) => m.date === now.date);
@@ -24,6 +26,9 @@ export default function Dieta() {
   const [swap, setSwap] = useState<PlannedMeal | null>(null);
   const [choice, setChoice] = useState<MealOption | null>(null);
   if (!settings) return null;
+  if (!settings.goals.kcal) return <Screen>
+    <Button title="Configurar alimentação" onPress={() => router.push({ pathname: '/onboarding', params: { module: 'dieta' } })} />
+  </Screen>;
   const g = settings.goals;
   const eaten = consumedOn(now.date);
   const ml = water?.ml ?? 0;
@@ -52,8 +57,9 @@ export default function Dieta() {
     <Screen>
       <View style={{ alignItems: 'center', marginTop: 14 }}><LogoP size={28} /></View>
       <Row style={{ marginTop: 18 }}>
-        <Txt size={30} weight="bold" style={{ flex: 1 }}>Dieta</Txt>
-        <Button title="Plano e lista" icon="calendar-outline" variant="outline" small onPress={() => router.push('/dieta/plano')} />
+        <Txt size={26} weight="bold" style={{ flex: 1 }}>Alimentação</Txt>
+        {compact ? <IconButton label="Plano e lista" name="calendar-outline" onPress={openPlan} />
+          : <Button title="Plano e lista" icon="calendar-outline" variant="outline" small onPress={openPlan} />}
       </Row>
       <Gap h={16} />
       <Card featured>
@@ -65,8 +71,11 @@ export default function Dieta() {
       <Gap h={12} />
       <Card style={{ paddingVertical: 12 }}>
         <Row style={{ gap: 8 }}>
-          <Icon name="water-outline" color={colors.textMuted} />
-          <Muted num style={{ flex: 1 }}>Água: <Txt num>{fmtInt(ml)}</Txt> / {fmtInt(g.waterMl)} ml</Muted>
+          {!compact && <Icon name="water-outline" color={colors.textMuted} />}
+          <View style={{ flex: 1 }}>
+            <Txt weight="medium">Água</Txt>
+            <Muted size={13} num>{fmtInt(ml)} / {fmtInt(g.waterMl)} ml</Muted>
+          </View>
           <Button title="+250" variant="ghost" small onPress={() => addWater(250)} />
           <Button title="+500" variant="ghost" small onPress={() => addWater(500)} />
         </Row>
@@ -84,15 +93,14 @@ export default function Dieta() {
                 <Txt numberOfLines={1}>{m.title} <Muted num>· {fmtInt(kcal)} kcal</Muted></Txt>
                 <Muted size={12} numberOfLines={1}>{m.option.title}</Muted>
               </Pressable>
-              {done ? <Icon name="checkmark-circle" size={24} color={colors.ok} /> : isNext ? (
-                <Row style={{ gap: 6 }}>
-                  <Button title="Registrar" small onPress={() => logPlanned(m)} />
-                  <Button title="Trocar" variant="outline" small onPress={() => openSwap(m)} />
-                </Row>
-              ) : (
+              {done ? <Icon name="checkmark-circle" size={24} color={colors.ok} /> : !isNext && (
                 <Pressable onPress={() => openSwap(m)} accessibilityLabel={`Trocar ${m.title}`} hitSlop={8}><Icon name="swap-horizontal" color={colors.textMuted} /></Pressable>
               )}
             </Row>
+            {isNext && <Row style={{ gap: 8, marginTop: 12 }}>
+              <Button title="Registrar" flex small onPress={() => logPlanned(m)} />
+              <Button title="Trocar" flex variant="outline" small onPress={() => openSwap(m)} />
+            </Row>}
           </Card>
         );
       })}
@@ -123,7 +131,7 @@ export default function Dieta() {
                       <Row style={{ gap: 8, marginTop: 6 }}>
                         <Txt num>{fmtInt(o.totals.kcal)} kcal</Txt>
                         <View style={{ backgroundColor: on ? colors.accentSoft : colors.surface3, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
-                          <Txt size={12} num color={on ? '#FF8A80' : colors.textMuted}>{sign(o.delta.kcal, ' kcal')} · {sign(o.delta.proteinG, 'g P')} · {sign(o.delta.carbsG, 'g C')}</Txt>
+                          <Txt size={12} num color={on ? colors.text : colors.textMuted}>{sign(o.delta.kcal, ' kcal')} · {sign(o.delta.proteinG, 'g P')} · {sign(o.delta.carbsG, 'g C')}</Txt>
                         </View>
                       </Row>
                     </View>

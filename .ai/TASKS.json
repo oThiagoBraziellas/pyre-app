@@ -1,0 +1,150 @@
+[
+  {
+    "id": "INV-01",
+    "nome": "Inventário",
+    "objetivo": "Mapear seis séries",
+    "responsavel": "Codex",
+    "prioridade": "P0",
+    "dependencias": [],
+    "arquivos": [
+      "docs/product/stitch.csv"
+    ],
+    "aceite": "Conferir intervalos, hashes e 324 IDs únicos",
+    "estado": "VERIFIED",
+    "testes": "Conferir intervalos, hashes e 324 IDs únicos",
+    "resultado": "324 entradas",
+    "bloqueios": [],
+    "proximaAcao": "Validar equivalências por fluxo"
+  },
+  {
+    "id": "VIS-01",
+    "nome": "Revisão visual",
+    "objetivo": "Comparar marca, variantes e interface",
+    "responsavel": "Gemini",
+    "prioridade": "P0",
+    "dependencias": [],
+    "arquivos": [
+      ".ai/reviews/design.md"
+    ],
+    "aceite": "Registrar evidências e limitações por série",
+    "estado": "REVIEW",
+    "testes": "Registrar evidências e limitações por série",
+    "resultado": "Relatório recuperado após interrupção por cota. 324 HTMLs varridos, 28 renders amostrados. Primeiras recomendações integradas.",
+    "bloqueios": [],
+    "proximaAcao": "Conferir os demais itens de calibração no app."
+  },
+  {
+    "id": "REQ-01",
+    "nome": "Cobertura",
+    "objetivo": "Cobrir §17",
+    "responsavel": "Kiro",
+    "prioridade": "P0",
+    "dependencias": [],
+    "arquivos": [
+      ".kiro/specs",
+      ".ai/reviews/requirements.md"
+    ],
+    "aceite": "Dez domínios com três documentos, critérios e testes propostos",
+    "estado": "VERIFIED",
+    "testes": "Dez domínios com três documentos, critérios e testes propostos",
+    "resultado": "30 arquivos e auditoria",
+    "bloqueios": [],
+    "proximaAcao": "Validar execução individual das tarefas"
+  },
+  {
+    "id": "NAV-01",
+    "nome": "Navegação",
+    "objetivo": "Expor módulos ativos sem quebrar rotas",
+    "responsavel": "Codex",
+    "prioridade": "P0",
+    "dependencias": [
+      "INV-01"
+    ],
+    "arquivos": [
+      "src/app/(tabs)",
+      "src/ui/navigation",
+      "src/ui/WebShell.tsx",
+      "src/engines/navigation.test.ts"
+    ],
+    "aceite": "Jest e seleção das abas em sete larguras",
+    "estado": "VERIFIED",
+    "testes": "Jest e seleção das abas em sete larguras",
+    "resultado": "Fluxo web local verificado",
+    "bloqueios": [],
+    "proximaAcao": "Testar retorno e teclado em aparelhos"
+  },
+  {
+    "id": "CAL-01",
+    "nome": "Calibração",
+    "objetivo": "Reusar mascote C03 e paleta",
+    "responsavel": "Codex",
+    "prioridade": "P0",
+    "dependencias": [
+      "INV-01"
+    ],
+    "arquivos": [
+      "src/app/onboarding.tsx",
+      "assets/mascot.png",
+      "src/ui/theme.ts",
+      "src/app/welcome.tsx"
+    ],
+    "aceite": "Conferir hash e render da conversa",
+    "estado": "REVIEW",
+    "testes": "Conferir hash e render da conversa",
+    "resultado": "PNG original e conversa renderizada",
+    "bloqueios": [],
+    "proximaAcao": "Validar transição e movimento reduzido"
+  },
+  {
+    "id": "QA-02",
+    "nome": "Regressão nativa",
+    "objetivo": "Cobrir retomada e privacidade",
+    "responsavel": "Codex",
+    "prioridade": "P0",
+    "dependencias": [
+      "NAV-01"
+    ],
+    "arquivos": [
+      "src/app",
+      "src/state"
+    ],
+    "aceite": "iOS e Android com fila interrompida, fonte ampliada e conta trocada",
+    "estado": "BLOCKED",
+    "testes": "iOS e Android com fila interrompida, fonte ampliada e conta trocada",
+    "resultado": "Testes de sincronização simulados e exclusão em Chrome passaram. Validação nativa pendente.",
+    "bloqueios": [
+      "Sem dispositivo iOS ou Android disponível nesta sessão"
+    ],
+    "proximaAcao": "Preparar builds isolados"
+  },
+  {
+    "id": "ONB-02",
+    "nome": "Personalização",
+    "objetivo": "Evitar perguntas físicas em perfil só de estudos",
+    "responsavel": "Codex",
+    "prioridade": "P0",
+    "dependencias": [
+      "REQ-01"
+    ],
+    "arquivos": [
+      "src/app/onboarding.tsx",
+      "src/state/setup.ts",
+      "src/state/models.ts",
+      "src/state/plan.ts",
+      "src/integration/aiContext.ts",
+      "src/app/(tabs)/perfil.tsx",
+      "src/app/(tabs)/mais.tsx",
+      "src/app/(tabs)/performance.tsx",
+      "src/app/(tabs)/dieta.tsx",
+      "src/app/progresso.tsx",
+      "src/app/treino/sessao/[id].tsx",
+      "src/engines/setup.test.ts"
+    ],
+    "aceite": "Testar mudança de módulos, migração de rascunho e metas ausentes",
+    "estado": "VERIFIED",
+    "testes": "Testar mudança de módulos, migração de rascunho e metas ausentes",
+    "resultado": "Web local. Estudos, Agenda e Sono isolados, troca para alimentação, ativação de treino, recarga, idade inválida e regressão em sete larguras. 147 testes Jest.",
+    "bloqueios": [],
+    "proximaAcao": "QA-02 em aparelho físico"
+  }
+]

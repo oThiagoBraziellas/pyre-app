@@ -1,0 +1,6 @@
+{
+  "Codex": ["AGENTS.md", ".ai/*.md", ".ai/*.json", ".ai/reviews/foundation.md", "docs/product/**", "src/**", "assets/**"],
+  "Gemini": [".ai/reviews/design.md"],
+  "Kiro": [".ai/reviews/requirements.md", ".kiro/specs/*/** exceto pyre-core"],
+  "Claude": []
+}

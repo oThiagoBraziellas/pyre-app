@@ -1,0 +1,22 @@
+# Administração — Tarefas
+
+## Convenções de execução
+
+Nenhuma tarefa foi executada no REQ-01. Todas começam em **BACKLOG** para a Fase 12, sem resultado/evidência. Codex confirma propriedade/integração e readiness de segurança; executor futuro por autorização dele. Kiro faz QA; Gemini revisa UI quando disponível. Sem subagentes, modelos adicionais, custos, criação de infraestrutura, permissões ou deploy nesta rodada.
+
+**Prioridade:** P0 = autenticação/autorização/auditoria/idempotência; P1 = operação essencial; P2 = custos/suporte complementar. **Bloqueio:** dependências, arquitetura do console, telemetria/custos reais e readiness pendentes. **Próxima ação:** indicada por tarefa; DoD do brief §28 e evidências reais são obrigatórios.
+
+| ID | Objetivo e resultado esperado | Pri. | Dependências | Escopo de arquivos proposto | Aceite e testes | Estado / próxima ação |
+|---|---|---|---|---|---|---|
+| ADM-T01 | Definir arquitetura do console separado, RBAC/escopos, schemas de comandos/auditoria e threat model. Resultado: deny by default e nenhum wildcard. | P0 | CTA-T01; arquitetura/segurança aprovadas | paths do console a confirmar, `src/validation/admin/**`, docs de segurança autorizados, testes | ADM-RN-01/02; ADM-UT-01; ADM-IT-01 | BACKLOG · confirmar local do app admin e provedor de identidade |
+| ADM-T02 | Implementar autenticação/sessão administrativa, audience, expiração/revogação e MFA somente quando real. Resultado: sessão revogada não executa mutação. | P0 | ADM-T01 | API/admin auth, console login/sessão, testes | ADM-010/190/200; ADM-AC-01/11; ADM-IT-01; ADM-E-02 | BACKLOG · não reutilizar sessão comum sem audience/escopo |
+| ADM-T03 | Implementar visão geral/estados e contas pseudônimas com ações de ressincronizar, revogar sessões e suspender/reativar. Resultado: motivo/confirmação/auditoria e nenhum diário exposto. | P1 | ADM-T02; CTA-T06/T07 | console `overview/users`, API admin de contas, testes | ADM-030…060/200; ADM-AC-02/03; ADM-IT-02/06; ADM-E2E-01/02 | BACKLOG · validar allowlist de campos com segurança |
+| ADM-T04 | Implementar metadados de filas e retry idempotente por comando/fila/worker. Resultado: mesma chave/intenção sem duplicidade e conflito para payload diferente. | P0 | ADM-T02; contratos de sync verificados | API/worker `sync-admin`, console de lotes, testes | ADM-070/080/090; ADM-AC-04/05/06; ADM-UT-02/03; ADM-IT-03; ADM-E2E-03 | BACKLOG · proibir SQL/payload arbitrário |
+| ADM-T05 | Implementar incidentes, histórico, responsáveis e integração com telemetria real/health checks. Resultado: alertas/estado com fonte/ambiente e falha de coleta visível. | P1 | ADM-T02/T04; telemetria real disponível | API/worker `incidents`, console de incidentes/integrações, testes | ADM-090…110/140/150; ADM-AC-06/07/09; ADM-IT-04; ADM-E2E-04 | BACKLOG · sem telemetria, manter indisponível, não simular saudável |
+| ADM-T06 | Implementar trilha append-only, consulta/filtros e exportação controlada por allowlist/expiração. Resultado: ações e exports auditados, sem dados pessoais/saúde. | P0 | ADM-T02/T03/T04; retenção integrada | storage/API de auditoria, console de auditoria/exports, testes | ADM-120/130; ADM-AC-07/08; ADM-UT-04/06; ADM-IT-02/05; ADM-E2E-05 | BACKLOG · pacote parcial nunca fica disponível como completo |
+| ADM-T07 | Implementar métricas com definições/cobertura, custos por fonte real e notas mínimas de suporte. Resultado: indisponível/atraso explícitos e nenhum custo zero fictício. | P2 | ADM-T05/T06; fontes reais verificadas | API/console `metrics/costs/support`, testes | ADM-140/160/180; ADM-AC-09/10; ADM-UT-05; ADM-E2E-07 | BACKLOG · estimativas não substituem billing/preços oficiais |
+| ADM-T08 | Executar testes de autorização/IDOR/escalada/replay, acessibilidade, carga, responsividade e evidências E2E. Resultado: relatório de segurança e readiness real. | P0 | ADM-T02…T07 | testes de segurança/E2E/performance/acessibilidade, evidências autorizadas | ADM-NFR-01…07; ADM-AC-12; ADM-NFT-01…05 | BACKLOG · anexar resultados; não ativar produção sem readiness |
+
+## Evidência de conclusão esperada
+
+Matriz RBAC e testes com múltiplos papéis/usuários, revogação de sessão, idempotência/conflito, auditoria/exportação, incidentes com telemetria real, custos com cobertura, acessibilidade e revisão visual de P81–P85. Nada está `DONE`, `VERIFIED` ou autorizado para produção nesta rodada.

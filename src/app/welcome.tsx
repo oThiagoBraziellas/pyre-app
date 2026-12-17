@@ -3,11 +3,12 @@ import { ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors } from '@/ui/theme';
 import { Button, Txt, Wordmark } from '@/ui/components';
 
 export default function Welcome() {
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#090909' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingVertical: 24 }}>
         <View style={{ marginVertical: 10 }}><Wordmark /></View>
         <Image source={require('../../assets/welcome.webp')} contentFit="contain"

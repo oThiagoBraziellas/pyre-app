@@ -10,7 +10,7 @@ export function dayContext(data: Data, date: string, minute: number): string {
   const p = data.profile.me;
   if (!s) return '';
   const lines: string[] = [`Hora agora: ${hm(minute)}.`];
-  if (p) lines.push(`Objetivo: ${p.goal}. Nível de atividade: ${p.level}.${p.bodyKnown === false ? ' Peso e altura não informados.' : ''}`);
+  if (p?.goal && p.level && (s.modules.treino || s.modules.dieta)) lines.push(`Objetivo: ${p.goal}. Nível de atividade: ${p.level}.${p.bodyKnown === false ? ' Peso e altura não informados.' : ''}`);
   const on = s.modules;
   if (on.dieta) {
     const water = Object.values(data.water).filter((w) => w.date === date).reduce((a, w) => a + w.ml, 0);

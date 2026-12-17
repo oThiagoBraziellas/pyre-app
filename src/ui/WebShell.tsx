@@ -4,11 +4,11 @@ import { router, usePathname } from 'expo-router';
 import { colors } from './theme';
 import { breakpoints, sizes } from './tokens';
 import { Icon, IconButton, LogoP, Row, Txt, Wordmark, type IconName } from './components';
-import { destinations, section } from './navigation/destinations';
+import { visibleDestinations, section } from './navigation/destinations';
 import { useStore } from '@/state/store';
 
-const links: readonly { key: string; title: string; icon: IconName }[] = [
-  ...destinations,
+const shortcuts: readonly { key: string; title: string; icon: IconName }[] = [
+  { key: 'assistente', title: 'Assistente', icon: 'chatbubble-ellipses-outline' },
   { key: 'busca', title: 'Buscar', icon: 'search-outline' },
   { key: 'perfil', title: 'Meu perfil', icon: 'person-circle-outline' },
 ];
@@ -18,6 +18,8 @@ export function WebShell({ children }: { children: React.ReactNode }) {
   const { width } = useWindowDimensions();
   const [compact, setCompact] = useState(false);
   const onboarded = useStore(s => s.onboarded);
+  const modules = useStore(s => s.data.settings.main?.modules);
+  const links = [...visibleDestinations(modules), ...shortcuts];
   const entry = !onboarded || ['welcome','onboarding','login'].includes(route);
   const desktop = !entry && width >= breakpoints.desktop;
   const wide = ['hoje','performance','planejamento','evolucao','agenda'].includes(route);
@@ -40,12 +42,12 @@ export function WebShell({ children }: { children: React.ReactNode }) {
         </Row>
         {links.map(({ key, title, icon }) => {
           const active = section(route) === key;
-          return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" accessibilityState={{ selected: active }}
+          return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" aria-current={active ? "page" : undefined}
             onPress={() => router.navigate(('/' + key) as never)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 11, minHeight: 52,
-              borderRadius: 15, backgroundColor: active ? colors.surface3 : pressed ? colors.surface : 'transparent',
+              borderLeftWidth: 3, borderLeftColor: active ? colors.accent : 'transparent', borderRadius: 15, backgroundColor: active ? colors.surface3 : pressed ? colors.surface : 'transparent',
               marginTop: key === 'busca' ? 30 : 0 })}>
-            {key === 'assistente' ? <LogoP size={24} color={colors.signal} /> : <Icon name={icon} size={23} color={active ? colors.signal : colors.textMuted} />}
+            {key === 'assistente' ? <LogoP size={24} color={colors.text} /> : <Icon name={icon} size={23} color={active ? colors.text : colors.textMuted} />}
             {!compact && <Txt weight={active ? 'bold' : 'medium'} color={active ? colors.text : colors.textMuted}>{title}</Txt>}
           </Pressable>;
         })}

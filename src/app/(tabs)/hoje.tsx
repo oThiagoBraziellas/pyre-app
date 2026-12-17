@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { nowBlock } from '@/engines';
 import { consumedOn } from '@/state/plan';
@@ -22,6 +22,7 @@ const Shortcut = ({ icon, label, to }: { icon: IconName; label: string; to: stri
 
 export default function Hoje() {
   const now = useNow();
+  const compact = useWindowDimensions().width < 390;
   const profile = useStore((s) => s.data.profile.me);
   const settings = useStore((s) => s.data.settings.main);
   const plan = useDayPlan(now.date);
@@ -51,18 +52,21 @@ export default function Hoje() {
   return (
     <Screen padded={false}>
       <View style={{ paddingHorizontal: 20 }}>
-        <Row style={{ paddingTop: 12, gap: 12 }}>
-          <LogoP size={30} color={colors.accent} />
+        <Row style={{ paddingTop: 12, gap: compact ? 4 : 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Abrir assistente" onPress={() => router.push('/assistente')}
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <LogoP size={30} color={colors.accent} />
+          </Pressable>
           <View style={{ flex: 1 }}>
-            <Txt size={21} weight="bold">{greeting(now.min)}, {profile.name.split(' ')[0]}</Txt>
+            <Txt size={compact ? 18 : 21} numberOfLines={2} weight="bold">{greeting(now.min)}, {profile.name.split(' ')[0]}</Txt>
             <Muted size={15}>{longDate(now.date)}</Muted>
           </View>
           <IconButton name="notifications-outline" label="Notificações" onPress={() => router.push('/avisos')} />
           <IconButton name="search-outline" label="Busca global" onPress={() => router.push('/busca')} />
-          <Pressable onPress={() => router.push('/perfil')} accessibilityRole="button" accessibilityLabel="Meu perfil"
+          {!compact && <Pressable onPress={() => router.push('/perfil')} accessibilityRole="button" accessibilityLabel="Meu perfil"
             style={{ width: 44, height: 44, backgroundColor: colors.surface3, borderRadius: 22, justifyContent: 'center' }}>
             <Txt center weight="bold">{profile.name.slice(0,1).toUpperCase()}</Txt>
-          </Pressable>
+          </Pressable>}
         </Row>
       </View>
       <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>
@@ -84,8 +88,12 @@ export default function Hoje() {
             </Row>
           </Card>
         ) : (
-          <Card featured><Txt size={20} weight="semibold">Sem próximo bloco</Txt>
-            <Muted>{pendingLeft ? 'Há atividades atrasadas. Revise os horários abaixo.' : 'Seu dia está livre até o fim da agenda.'}</Muted>
+          <Card featured>
+            <Txt size={20} weight="semibold">{pendingLeft ? 'Ainda há atividades pendentes' : 'O resto do dia está livre'}</Txt>
+            <Gap h={12} />
+            {pendingLeft
+              ? <Button title="Rever horários" variant="accent" small onPress={() => router.push('/replan')} />
+              : <Button title="Planejar uma tarefa" small onPress={() => router.push('/planejamento')} />}
           </Card>
         )}
           </View></Reveal>
@@ -110,7 +118,7 @@ export default function Hoje() {
               <Row style={{ gap: 6 }}>
                 {week.map((date,i) => {
                   const trained = sessions.some(x => x.date === date && x.endedAt);
-                  return <View key={date} style={{ flex: 1, gap: 6, alignItems: 'center', paddingVertical: 6, borderBottomWidth: 2, borderColor: date === now.date ? colors.signal : colors.borderStrong }}>
+                  return <View key={date} style={{ flex: 1, gap: 6, alignItems: 'center', paddingVertical: 6, borderBottomWidth: 2, borderColor: date === now.date ? colors.text : colors.borderStrong }}>
                     <Muted size={12}>{['S','T','Q','Q','S','S','D'][i]}</Muted>
                     {trained ? <Icon name="checkmark" size={18} color={colors.ok} /> : <Txt size={14} num>{date.slice(-2)}</Txt>}
                   </View>;
@@ -156,7 +164,7 @@ export default function Hoje() {
                 <Muted num style={{ width: 48 }}>{hm(b.start)}</Muted>
                 <View style={{ flex: 1, gap: 4 }}>
                   <Txt weight="medium">{b.title}</Txt>
-                  <Txt size={13} color={isNow ? colors.signal : colors.textMuted}>
+                  <Txt size={13} color={isNow ? colors.text : colors.textMuted}>
                     {b.status === 'feito' ? 'Concluído' : b.status === 'pulado' ? 'Ignorado' : b.status === 'em_andamento' ? 'Em andamento' : isNow ? 'Agora' : b.start + b.durationMin <= now.min ? 'Atrasado' : cur?.id === b.id ? 'Próximo' : b.fixed ? 'Fixo' : 'Planejado'} · {b.durationMin} min
                   </Txt>
                 </View>

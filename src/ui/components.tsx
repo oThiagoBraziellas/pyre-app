@@ -1,7 +1,7 @@
 import { Reduced, useTween } from './motion';
 import { sizes, opacity } from './tokens';
 import * as Haptics from 'expo-haptics';
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import {
   ActivityIndicator, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextProps,
   TextStyle, View, ViewProps, ViewStyle,
@@ -156,10 +156,9 @@ export function Chip({ label, active, onPress, tone }: { label: string; active?:
 }
 
 export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
-  const x = useRef(new Animated.Value(value ? 1 : 0)).current;
-  useEffect(() => { Animated.timing(x, { toValue: value ? 1 : 0, duration: 150, useNativeDriver: false }).start(); }, [value, x]);
+  const x = useTween(value ? 1 : 0, 150);
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }} onPress={() => onChange(!value)}
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={value} hitSlop={7} onPress={() => onChange(!value)}
       style={{ width: 52, height: 30, borderRadius: 15, backgroundColor: value ? colors.accent : colors.borderStrong, padding: 3 }}>
       <Animated.View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.text, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 22] }) }] }} />
     </Pressable>

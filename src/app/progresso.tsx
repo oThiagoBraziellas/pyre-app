@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { goBack } from '@/ui/nav';
 import { projectWeight } from '@/engines';
 import { consumedOn } from '@/state/plan';
@@ -20,6 +20,9 @@ export default function Progresso() {
   const [kg, setKg] = useState('');
   useStore((s) => s.data.meals);
   if (!profile) return null;
+  if (!profile.weightKg || !profile.targetWeightKg) {
+    return <Redirect href="/evolucao" />;
+  }
   const current = weights[weights.length - 1]?.kg ?? profile.weightKg;
   const rate = profile.targetWeightKg < current ? 0.5 : 0.25;
   const proj = projectWeight(current, profile.targetWeightKg, rate).map((p) => p.weightKg);
@@ -31,7 +34,10 @@ export default function Progresso() {
   return (
     <Screen>
       <TopBar title="Progresso" onBack={() => goBack()} right={<Button title="Peso" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
-      <Card featured>
+      {profile.bodyKnown === false ? <Card featured>
+        <Muted>Última pesagem</Muted>
+        <Txt size={22} weight="bold">{weights.length ? fmt1(current) + ' kg' : 'Nenhum peso registrado'}</Txt>
+      </Card> : <Card featured>
         <Muted size={16}>Projeção de peso</Muted>
         <Row style={{ gap: 8, marginTop: 4 }}>
           <Txt size={24} weight="bold" num>{fmt1(current)} kg</Txt><Icon name="arrow-forward" color={colors.accent} /><Txt size={24} weight="bold" num>{fmt1(profile.targetWeightKg)} kg</Txt>
@@ -40,7 +46,7 @@ export default function Progresso() {
         <Gap h={8} />
         <LineChart values={proj} height={170} yLabels={[fmt1(hi), fmt1((hi + lo) / 2), fmt1(lo)]} endLabel={`${fmt1(profile.targetWeightKg)} kg`} />
         <Muted size={13} style={{ marginTop: 8 }} num>{proj.length - 1} semanas · Simulação semanal — não é previsão clínica</Muted>
-      </Card>
+      </Card>}
       <Gap h={14} />
       <Card>
         <Txt size={19} weight="bold">Balanço diário</Txt>

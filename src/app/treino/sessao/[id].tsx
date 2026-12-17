@@ -37,7 +37,7 @@ export default function Player() {
     .filter(x => x.templateId === id && !x.endedAt).sort((a, b) => b.startedAt - a.startedAt)[0], [sessions, id]);
 
   useEffect(() => {
-    if (finishing || !base || session || !profile || !settings) return;
+    if (finishing || !base || session || !profile?.weightKg || !settings) return;
     const store = useStore.getState();
     if (Object.values(store.data.sessions).some(s => s.templateId === id && !s.endedAt)) return;
     const tpl = plan?.loadAdjusted ? adjustLoad(base, computeSleep(settings).readiness).template : base;
@@ -53,7 +53,7 @@ export default function Player() {
     return () => clearInterval(timer);
   }, []);
 
-  if (!profile || !settings || (!session && !base) || (session ? !session.sets.length : !base.exercises.some(e => e.sets.length))) {
+  if (!profile?.weightKg || !settings || (!session && !base) || (session ? !session.sets.length : !base.exercises.some(e => e.sets.length))) {
     return <Screen><Gap /><Muted>Esta ficha não está disponível.</Muted><Button title="Ver treinos" onPress={() => router.replace('/treino')} /></Screen>;
   }
   if (!session) return <Screen><Muted>Preparando treino…</Muted></Screen>;
@@ -89,7 +89,7 @@ export default function Player() {
   const kg = Number(weight.replace(',', '.'));
   const valid = /^\d{1,4}([.,]\d{1,2})?$/.test(weight) && /^\d{1,4}$/.test(reps) && Number(reps) > 0;
   const finish = () => {
-    if (!done) return;
+    if (!done || !profile.weightKg) return;
     const prior = history.filter(h => h.templateId === id).pop();
     const previousTops: Record<string, number> = {};
     for (const s of prior?.sets ?? []) if (s.done) {

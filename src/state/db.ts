@@ -70,16 +70,19 @@ async function writeDocNow(collection: string, id: string, data: unknown, delete
 // Aplica documentos vindos da nuvem (last-write-wins), sem reenfileirar.
 export function applyRemote(docs: StoredDoc[]) {
   return serial(async () => {
-  const db = await getDb();
-  await inTx(db, async () => {
-    for (const d of docs) {
-      await db.runAsync(
-        `INSERT INTO docs (collection, id, data, updated_at, deleted) VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT(collection, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, deleted = excluded.deleted
-         WHERE excluded.updated_at > docs.updated_at`,
-        d.collection, d.id, JSON.stringify(d.data ?? null), d.updated_at, d.deleted ? 1 : 0);
-    }
-  });
+    const applied: StoredDoc[] = [];
+    const db = await getDb();
+    await inTx(db, async () => {
+      for (const d of docs) {
+        const result = await db.runAsync(
+          `INSERT INTO docs (collection, id, data, updated_at, deleted) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(collection, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, deleted = excluded.deleted
+           WHERE excluded.updated_at > docs.updated_at`,
+          d.collection, d.id, JSON.stringify(d.data ?? null), d.updated_at, d.deleted ? 1 : 0);
+        if (result.changes) applied.push(d);
+      }
+    });
+    return applied;
   });
 }
 
@@ -90,6 +93,7 @@ export async function pendingOps(limit = 200): Promise<QueuedOp[]> {
   return rows.map((r) => ({ ...r, data: JSON.parse(r.data), deleted: !!r.deleted }));
 }
 export async function countPending() {
+  await chain;
   const db = await getDb();
   const r = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM sync_queue');
   return r?.n ?? 0;

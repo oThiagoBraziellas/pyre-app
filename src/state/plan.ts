@@ -15,7 +15,9 @@ export const DEFAULT_SETTINGS = (p: Profile): Settings => ({
   work: { start: 9 * 60, end: 18 * 60 },
   training: { start: p.trainingTimeMin, end: p.trainingTimeMin + 120 },
   bedtimeMin: 22 * 60 + 45, wakeMin: 6 * 60 + 45, sleepGoalMin: 8 * 60,
-  goals: macroTargets({ sex: p.sex, weightKg: p.weightKg, heightCm: p.heightCm, ageYears: p.ageYears }, p.level, p.goal),
+  goals: p.sex && p.weightKg && p.heightCm && p.level && p.goal
+    ? macroTargets({ sex: p.sex, weightKg: p.weightKg, heightCm: p.heightCm, ageYears: p.ageYears }, p.level, p.goal)
+    : { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, waterMl: 0 },
   pushCap: 4, aiDailyLimit: 5, icalUrl: null, icalEnabled: false, icalLastSync: null,
 });
 
@@ -42,18 +44,18 @@ export function seedFromOnboarding(p: Profile, preferences: Pick<Settings, 'modu
   const previous = s.data.settings.main;
   const duration = previous ? previous.training.end - previous.training.start : 120;
   const training = { start: p.trainingTimeMin, end: p.trainingTimeMin + duration };
-  const settings = { ...defaults, ...previous, ...preferences, training };
+  const settings = { ...defaults, ...previous, ...preferences, training, goals: previous?.goals.kcal ? previous.goals : defaults.goals };
   s.put('profile', p);
   s.put('settings', settings);
   // Reconfigurar horários não substitui fichas, refeições, pesagens ou blocos já editados.
-  if (!Object.keys(s.data.templates).length) {
+  if (p.goal && !Object.keys(s.data.templates).length) {
     for (const t of defaultTemplates(p.trainingType, p.priorityMuscles)) s.put('templates', t);
   }
-  if (!Object.keys(s.data.mealplan).length) {
+  if (settings.goals.kcal && !Object.keys(s.data.mealplan).length) {
     for (const m of buildMealPlan(settings.goals.kcal)) s.put('mealplan', m);
   }
   const date = todayISO();
-  if (!s.data.weight[date] && p.bodyKnown !== false) s.put('weight', { id: date, date, kg: p.weightKg });
+  if ((preferences.modules.treino || preferences.modules.dieta) && p.weightKg && !s.data.weight[date] && p.bodyKnown !== false) s.put('weight', { id: date, date, kg: p.weightKg });
 }
 
 export function computeSleep(settings: Settings, date = todayISO()) {
