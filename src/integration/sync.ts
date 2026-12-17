@@ -89,3 +89,12 @@ export async function refreshSession() {
     if (e instanceof ApiError && e.status === 401 && getState().auth === a) s.setAuth(null);
   }
 }
+
+/** Uma expiração durante o envio ainda permite sair. Outra sessão nunca herda a confirmação. */
+export async function prepareLogout(session: ReturnType<typeof getState>['auth']) {
+  if (session) await syncNow();
+  const pending = await countPending();
+  const current = getState().auth;
+  if (current && current !== session) return 'cancel';
+  return !session || pending ? 'confirm' : 'clear';
+}

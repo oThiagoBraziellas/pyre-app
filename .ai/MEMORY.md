@@ -5,3 +5,4 @@
 - 16/12/2026 · Pendências duráveis. Validar fidelidade das variantes, consentimento e retomada offline, fluxos sem métricas corporais e aparelhos reais. Conferir os resultados das revisões independentes antes de declarar aceite. Não há deploy nesta rodada.
 - 16/12/2026 · ONB-02 conferida na web. Validar perfil sem campos físicos na sincronização e em dispositivos. VIS-01 sem entrega na consulta.
 - 17/12/2026 · Verificar QA-02 em aparelho, inclusive saída com registros pendentes. A cobertura de sincronização usa dependências simuladas.
+- 17/12/2026 · [Auditoria Gemini recuperada](reviews/design.md). Execução interrompida por cota após gravar o documento. Priorizar os itens restantes da seção 7 e QA-02.

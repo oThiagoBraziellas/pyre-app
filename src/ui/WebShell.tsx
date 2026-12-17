@@ -45,9 +45,9 @@ export function WebShell({ children }: { children: React.ReactNode }) {
           return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" aria-current={active ? "page" : undefined}
             onPress={() => router.navigate(('/' + key) as never)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 11, minHeight: 52,
-              borderRadius: 15, backgroundColor: active ? colors.surface3 : pressed ? colors.surface : 'transparent',
+              borderLeftWidth: 3, borderLeftColor: active ? colors.accent : 'transparent', borderRadius: 15, backgroundColor: active ? colors.surface3 : pressed ? colors.surface : 'transparent',
               marginTop: key === 'busca' ? 30 : 0 })}>
-            {key === 'assistente' ? <LogoP size={24} color={colors.signal} /> : <Icon name={icon} size={23} color={active ? colors.signal : colors.textMuted} />}
+            {key === 'assistente' ? <LogoP size={24} color={colors.text} /> : <Icon name={icon} size={23} color={active ? colors.text : colors.textMuted} />}
             {!compact && <Txt weight={active ? 'bold' : 'medium'} color={active ? colors.text : colors.textMuted}>{title}</Txt>}
           </Pressable>;
         })}

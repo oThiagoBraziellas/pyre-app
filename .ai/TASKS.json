@@ -27,11 +27,11 @@
       ".ai/reviews/design.md"
     ],
     "aceite": "Registrar evidências e limitações por série",
-    "estado": "IN_PROGRESS",
+    "estado": "REVIEW",
     "testes": "Registrar evidências e limitações por série",
-    "resultado": "Nova consulta ao T3 em 16/12 às 23h58. Em execução, sem relatório disponível.",
+    "resultado": "Relatório recuperado após interrupção por cota. 324 HTMLs varridos, 28 renders amostrados. Primeiras recomendações integradas.",
     "bloqueios": [],
-    "proximaAcao": "Integrar revisão ao receber"
+    "proximaAcao": "Conferir os demais itens de calibração no app."
   },
   {
     "id": "REQ-01",

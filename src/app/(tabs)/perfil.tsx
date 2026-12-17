@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
 import { router } from 'expo-router';
 import { apiConfigured, fn } from '@/integration/api';
-import { refreshPending, syncNow } from '@/integration/sync';
-import { countPending, exportAll, wipe } from '@/state/db';
+import { prepareLogout, refreshPending, syncNow } from '@/integration/sync';
+import { exportAll, wipe } from '@/state/db';
 import type { ModuleKey, Settings } from '@/state/models';
 import { buildMealPlan } from '@/state/plan';
 import { useList, useStore } from '@/state/store';
@@ -17,7 +17,7 @@ const Line = ({ icon, label, value, onPress, accent, sub }: { icon: IconName; la
   <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: 1, borderColor: colors.border }}>
     <Icon name={icon} size={18} color={colors.textMuted} />
     <View style={{ flex: 1 }}><Txt>{label}</Txt>{sub ? <Muted size={12}>{sub}</Muted> : null}</View>
-    {value ? <View style={accent ? { backgroundColor: colors.accentSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 } : undefined}><Txt num size={14} color={accent ? '#FF8A80' : colors.textMuted}>{value}</Txt></View> : null}
+    {value ? <View style={accent ? { backgroundColor: colors.accentSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 } : undefined}><Txt num size={14} color={accent ? colors.text : colors.textMuted}>{value}</Txt></View> : null}
   </Pressable>
 );
 
@@ -35,7 +35,7 @@ export default function Perfil() {
   const plans = useList('mealplan');
   const [editing, setEditing] = useState<Editing>(null);
   const [a, setA] = useState(''); const [b, setB] = useState(''); const [c, setC] = useState('');
-  const [confirmErase, setConfirmErase] = useState(false);
+  const [eraseSession, setEraseSession] = useState<typeof auth | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   useEffect(() => { void refreshPending(); }, []);
   if (!settings || !profile) return null;
@@ -83,15 +83,18 @@ export default function Perfil() {
     if (busy) return;
     setBusy(true);
     try {
-      if (!confirmed) {
-        if (auth) await syncNow();
-        if (useStore.getState().auth !== auth) return;
-        if (!auth || await countPending()) {
-          setConfirmErase(true);
+      if (confirmed) {
+        if (eraseSession !== useStore.getState().auth) return;
+      } else {
+        const action = await prepareLogout(auth);
+        const current = useStore.getState().auth;
+        if (action === 'cancel' || (current && current !== auth)) return;
+        if (action === 'confirm') {
+          setEraseSession(current);
           return;
         }
       }
-      if (useStore.getState().auth !== auth) return;
+      setEraseSession(undefined);
       setAuth(null);
       setOnboarded(false);
       await wipe();
@@ -180,11 +183,11 @@ export default function Perfil() {
       <Button title={auth ? 'Sair da conta' : 'Apagar dados do aparelho'} variant="danger" disabled={busy} onPress={() => logout()} />
       <Muted size={12} center style={{ marginTop: 8 }}>{auth ? 'Sair limpa este aparelho. Seus dados continuam na conta.' : 'Sem conta, apagar remove tudo para sempre.'} {pending && auth ? `${pending} registros ainda não enviados serão perdidos.` : ''}</Muted>
 
-      <Sheet visible={confirmErase} onClose={() => setConfirmErase(false)}>
+      <Sheet visible={eraseSession === auth} onClose={() => setEraseSession(undefined)}>
         <Txt size={20} weight="bold">Apagar dados deste aparelho?</Txt>
         <Muted>{auth ? 'Os registros ainda não enviados serão perdidos.' : 'Sem conta, todos os registros serão perdidos. Essa ação é permanente.'}</Muted>
         <Gap />
-        <Button title="Cancelar" disabled={busy} onPress={() => setConfirmErase(false)} />
+        <Button title="Cancelar" disabled={busy} onPress={() => setEraseSession(undefined)} />
         <Button title="Apagar definitivamente" variant="danger" disabled={busy} onPress={() => logout(true)} />
       </Sheet>
       <Sheet visible={editing !== null} onClose={() => setEditing(null)}>

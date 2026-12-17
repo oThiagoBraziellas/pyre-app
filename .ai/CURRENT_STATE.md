@@ -40,3 +40,8 @@ VIS-01 ainda aparecia em execução no T3 sem design.md. Aguardar conclusão ass
 
 ## 17/12/2026 · Sincronização e proteção de dados locais
 Em Chrome isolado, cancelar exclusão preservou o perfil após recarregar. Confirmar exclusão voltou às boas-vindas, inclusive após nova abertura. Fluxo completo passou em 320, 360, 375, 390, 393, 412 e 430 px. 150 testes de app, 55 de API em PostgreSQL descartável, tipos e builds locais passaram. Três testes de sincronização simulam troca de sessão, interrupção/reenvio e rejeição de versão antiga. Esses testes não comprovam isolamento de todas as contas em dispositivos reais. QA-02 nativo segue pendente. A consulta ao T3 indicou Gemini em execução sem entrega disponível para revisão.
+
+## 17/12/2026 · Integração da auditoria e revisão do PR 3
+Gemini gravou reviews/design.md antes de a execução encerrar por cota. O relatório descreve varredura estrutural dos 324 HTMLs e inspeção visual de 28 renders, 15 referências e nove pranchas. Não é aceite final de todas as telas. A amostra e os limites constam na seção 8. A menção a 266 refere-se à categoria DOM da tabela, não ao total de HTMLs fora da amostra.
+Codex aplicou o indicador vermelho com ícone ativo branco, superfícies em escala tonal, remoção de salmão e movimento reduzido nos interruptores. Conferência em Chrome e testes locais, sem validação nativa. Pendentes a convergência do mascote no assistente, tipografia e os demais itens do relatório.
+A saída após expiração agora prossegue sem apagar outra sessão. Há testes de 401 com e sem pendências e troca de usuário. 153 testes Jest passaram e o fluxo de cancelamento e exclusão foi conferido em Chrome.

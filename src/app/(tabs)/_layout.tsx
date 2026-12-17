@@ -20,10 +20,11 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', paddingBottom: Math.max(bottom, 8), backgroundColor: colors.surface, borderTopColor: colors.border, borderTopWidth: 1 }}>
       {visibleDestinations(modules).map(({ key, title, icon }) => {
         const active = current === key;
-        const symbol = <Icon name={icon} size={23} color={active ? colors.signal : colors.textMuted} />;
+        const symbol = <Icon name={icon} size={23} color={active ? colors.text : colors.textMuted} />;
         return (
           <Pressable key={key} accessibilityRole="tab" aria-selected={active} accessibilityLabel={title}
             onPress={() => { const route = state.routes.find(r => r.name === key); if (route) navigateToTab(route.key); }} style={{ flex: 1, minHeight: 66, alignItems: 'center', justifyContent: 'flex-end', gap: 5, paddingBottom: 4 }}>
+            {active && <View style={{ position: 'absolute', top: 0, height: 3, width: 28, backgroundColor: colors.accent }} />}
             {active ? <Reveal>{symbol}</Reveal> : symbol}
             <Txt size={width < 390 ? 10 : 11} weight={active ? 'bold' : 'medium'} color={active ? colors.text : colors.textMuted}>
               {key === 'dieta' && width < 390 ? 'Dieta' : title}

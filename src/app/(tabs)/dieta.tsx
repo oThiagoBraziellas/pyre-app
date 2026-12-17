@@ -131,7 +131,7 @@ export default function Dieta() {
                       <Row style={{ gap: 8, marginTop: 6 }}>
                         <Txt num>{fmtInt(o.totals.kcal)} kcal</Txt>
                         <View style={{ backgroundColor: on ? colors.accentSoft : colors.surface3, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
-                          <Txt size={12} num color={on ? '#FF8A80' : colors.textMuted}>{sign(o.delta.kcal, ' kcal')} · {sign(o.delta.proteinG, 'g P')} · {sign(o.delta.carbsG, 'g C')}</Txt>
+                          <Txt size={12} num color={on ? colors.text : colors.textMuted}>{sign(o.delta.kcal, ' kcal')} · {sign(o.delta.proteinG, 'g P')} · {sign(o.delta.carbsG, 'g C')}</Txt>
                         </View>
                       </Row>
                     </View>

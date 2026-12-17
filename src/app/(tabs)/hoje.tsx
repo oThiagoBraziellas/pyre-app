@@ -118,7 +118,7 @@ export default function Hoje() {
               <Row style={{ gap: 6 }}>
                 {week.map((date,i) => {
                   const trained = sessions.some(x => x.date === date && x.endedAt);
-                  return <View key={date} style={{ flex: 1, gap: 6, alignItems: 'center', paddingVertical: 6, borderBottomWidth: 2, borderColor: date === now.date ? colors.signal : colors.borderStrong }}>
+                  return <View key={date} style={{ flex: 1, gap: 6, alignItems: 'center', paddingVertical: 6, borderBottomWidth: 2, borderColor: date === now.date ? colors.text : colors.borderStrong }}>
                     <Muted size={12}>{['S','T','Q','Q','S','S','D'][i]}</Muted>
                     {trained ? <Icon name="checkmark" size={18} color={colors.ok} /> : <Txt size={14} num>{date.slice(-2)}</Txt>}
                   </View>;
@@ -164,7 +164,7 @@ export default function Hoje() {
                 <Muted num style={{ width: 48 }}>{hm(b.start)}</Muted>
                 <View style={{ flex: 1, gap: 4 }}>
                   <Txt weight="medium">{b.title}</Txt>
-                  <Txt size={13} color={isNow ? colors.signal : colors.textMuted}>
+                  <Txt size={13} color={isNow ? colors.text : colors.textMuted}>
                     {b.status === 'feito' ? 'Concluído' : b.status === 'pulado' ? 'Ignorado' : b.status === 'em_andamento' ? 'Em andamento' : isNow ? 'Agora' : b.start + b.durationMin <= now.min ? 'Atrasado' : cur?.id === b.id ? 'Próximo' : b.fixed ? 'Fixo' : 'Planejado'} · {b.durationMin} min
                   </Txt>
                 </View>

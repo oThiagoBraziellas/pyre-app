@@ -1,13 +1,13 @@
-import { syncNow } from '../integration/sync';
-import { api } from '../integration/api';
-import { ackOps, applyRemote, pendingOps, setMeta } from '../state/db';
+import { prepareLogout, syncNow } from '../integration/sync';
+import { api, ApiError } from '../integration/api';
+import { ackOps, applyRemote, countPending, pendingOps, setMeta } from '../state/db';
 import { getState } from '../state/store';
 
-jest.mock('../integration/api', () => ({ api: jest.fn(), apiConfigured: () => true, ApiError: class extends Error {} }));
+jest.mock('../integration/api', () => ({ api: jest.fn(), apiConfigured: () => true, ApiError: jest.requireActual('../integration/api').ApiError }));
 jest.mock('../state/store', () => ({ getState: jest.fn() }));
 jest.mock('../state/db', () => ({
   pendingOps: jest.fn(), ackOps: jest.fn(), applyRemote: jest.fn(),
-  countPending: async () => 0, getMeta: async () => null, setMeta: jest.fn(),
+  countPending: jest.fn(), getMeta: async () => null, setMeta: jest.fn(),
 }));
 
 const state = { auth: { userId: 'A' }, setSync: jest.fn(), hydrateRemote: jest.fn() };
@@ -16,6 +16,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   jest.mocked(getState).mockReturnValue(state as unknown as ReturnType<typeof getState>);
   jest.mocked(pendingOps).mockResolvedValue([]);
+  jest.mocked(countPending).mockResolvedValue(0);
 });
 
 test('uma troca de conta descarta a resposta sem avançar o cursor', async () => {
@@ -46,4 +47,23 @@ test('a interface mantém a versão local quando SQLite recusa uma atualização
   expect((await syncNow()).ok).toBe(true);
   expect(state.hydrateRemote).not.toHaveBeenCalled();
   expect(setMeta).toHaveBeenCalledWith('last_pull', '2');
+});
+
+test.each([[0, 'clear'], [1, 'confirm']] as const)('saída após expiração com %i pendências', async (pending, action) => {
+  const session = getState().auth;
+  const setAuth = jest.fn(() => jest.mocked(getState).mockReturnValue({ ...getState(), auth: null }));
+  jest.mocked(getState).mockReturnValue({ ...getState(), setAuth });
+  jest.mocked(countPending).mockResolvedValue(pending);
+  jest.mocked(api).mockRejectedValueOnce(new ApiError(401, 'expired', 'Sessão expirada'));
+  expect(await prepareLogout(session)).toBe(action);
+  expect(setAuth).toHaveBeenCalledWith(null);
+});
+
+test('a saída não apaga dados de uma conta que entrou durante o envio', async () => {
+  const session = getState().auth!;
+  jest.mocked(api).mockImplementationOnce(async () => {
+    jest.mocked(getState).mockReturnValue({ ...getState(), auth: { ...session, userId: 'B' } });
+    return { docs: [], now: 2 };
+  });
+  expect(await prepareLogout(session)).toBe('cancel');
 });
