@@ -36,10 +36,22 @@ export default function Perfil() {
   const [editing, setEditing] = useState<Editing>(null);
   const [a, setA] = useState(''); const [b, setB] = useState(''); const [c, setC] = useState('');
   const [eraseSession, setEraseSession] = useState<typeof auth | undefined>(undefined);
+  const [saving, setSaving] = useState('');
+  const latest = React.useRef(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => { void refreshPending(); }, []);
   if (!settings || !profile) return null;
 
+  const display = async (patch: Partial<Settings>) => {
+    const revision = ++latest.current;
+    setSaving('Salvando…');
+    try {
+      await put('settings', { ...useStore.getState().data.settings.main, ...patch });
+      if (revision === latest.current) setSaving('Preferências salvas neste aparelho.');
+    } catch {
+      if (revision === latest.current) setSaving('Falha ao salvar. Tente novamente.');
+    }
+  };
   const save = (s: Settings) => { put('settings', s); useStore.getState().remove('blocks', todayISO()); };
   const open = (e: Editing) => {
     setEditing(e);
@@ -135,7 +147,7 @@ export default function Perfil() {
       <Card>
         <Row style={{ gap: 8 }}><Icon name="cloud-outline" color={colors.textMuted} /><Txt weight="semibold">Conta e sincronização</Txt></Row>
         <Row style={{ gap: 6, marginTop: 6 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sync.error ? colors.accent : pending ? colors.carb : colors.ok }} />
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sync.error ? colors.accent : pending ? colors.pending : colors.ok }} />
           <Muted size={13} num style={{ flex: 1 }}>
             {!apiConfigured() ? 'Servidor não configurado' : !auth ? 'Sem conta: dados só neste aparelho' : auth.emailVerified === false ? 'Confirme o e-mail para sincronizar' : sync.error ? sync.error : sync.at || pending === 0 ? 'Tudo salvo na nuvem' : 'Enviando'}{pending ? ` · ${pending} a enviar` : ''}
           </Muted>
@@ -159,6 +171,23 @@ export default function Perfil() {
             }} />
           </Row>
         ))}
+      </Card>
+      <Gap h={18} /><Label>Exibição e acessibilidade</Label><Gap h={8} />
+      <Card style={{ gap: 18 }}>
+        <Row style={{ gap: 14 }}>
+          <View style={{ flex: 1 }}><Txt>Alto contraste</Txt><Muted size={13}>Textos secundários em branco</Muted></View>
+          <Toggle label="Alto contraste" value={!!settings.highContrast} onChange={highContrast => display({ highContrast })} />
+        </Row>
+        <Row style={{ gap: 14 }}>
+          <View style={{ flex: 1 }}><Txt>Reduzir movimento</Txt><Muted size={13}>A preferência do aparelho também é respeitada.</Muted></View>
+          <Toggle label="Reduzir movimento" value={!!settings.reduceMotion} onChange={reduceMotion => display({ reduceMotion })} />
+        </Row>
+        <Row style={{ gap: 14 }}>
+          <View style={{ flex: 1 }}><Txt>Constância</Txt><Muted size={13}>Sequências, pontos e níveis em Evolução</Muted></View>
+          <Toggle label="Mostrar sequências e pontos" value={!!settings.constancia?.enabled}
+            onChange={enabled => display({ constancia: { ...settings.constancia, enabled } })} />
+        </Row>
+        {!!saving && <View accessibilityLiveRegion="polite"><Muted size={13}>{saving}</Muted></View>}
       </Card>
       <Gap h={18} /><Label>Horários</Label><Gap h={8} />
       <Card style={{ paddingVertical: 0 }}>

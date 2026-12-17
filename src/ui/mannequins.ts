@@ -3,6 +3,8 @@ export const MANNEQUINS = {
   '024': { M: require('../../assets/mannequins/024-M.webp'), F: require('../../assets/mannequins/024-F.webp') },
   '037': { M: require('../../assets/mannequins/037-M.webp'), F: require('../../assets/mannequins/037-F.webp') },
   '049': { M: require('../../assets/mannequins/049-M.webp'), F: require('../../assets/mannequins/049-F.webp') },
+  '058': { M: require('../../assets/mannequins/058-M.webp'), F: require('../../assets/mannequins/058-F.webp') },
+  '062': { M: require('../../assets/mannequins/062-M.webp'), F: require('../../assets/mannequins/062-F.webp') },
   '069': { M: require('../../assets/mannequins/069-M.webp'), F: require('../../assets/mannequins/069-F.webp') },
   '075': { M: require('../../assets/mannequins/075-M.webp'), F: require('../../assets/mannequins/075-F.webp') },
   '079': { M: require('../../assets/mannequins/079-M.webp'), F: require('../../assets/mannequins/079-F.webp') },

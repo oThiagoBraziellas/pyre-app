@@ -1,5 +1,7 @@
+import { useStore } from '@/state/store';
 import { Reduced, useTween } from './motion';
-import { sizes, opacity } from './tokens';
+import { hasPyreIcon, PyreIcon } from './PyreIcon';
+import { sizes, opacity, typeScale } from './tokens';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
 import {
@@ -14,6 +16,7 @@ import { colors, font, radius, tabular } from './theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: string }) {
+  if (hasPyreIcon(name)) return <PyreIcon name={name} size={size} color={color} />;
   return <Ionicons name={name} size={size} color={color} />;
 }
 
@@ -22,10 +25,13 @@ type TxtProps = TextProps & {
   size?: number; weight?: keyof typeof font; color?: string; num?: boolean; center?: boolean; style?: TextStyle | TextStyle[];
 };
 export function Txt({ size = 15, weight = 'regular', color = colors.text, num, center, style, ...rest }: TxtProps) {
+  const contrast = useStore(s => s.data.settings.main?.highContrast);
+  const foreground = contrast && (color === colors.textMuted || color === colors.textDim) ? colors.text : color;
   return (
     <Text
       {...rest}
-      style={[{ fontSize: size, fontFamily: font[weight], color, lineHeight: Math.round(size * 1.3) },
+      style={[{ fontSize: size, fontFamily: font[weight], color: foreground, lineHeight: Math.round(size * 1.3) },
+        size >= typeScale.title && !num ? { letterSpacing: -0.02 * size } : null,
         num ? tabular : null, center ? { textAlign: 'center' } : null, style as TextStyle]}
     />
   );
@@ -71,6 +77,7 @@ export const Gap = ({ h = 12, w }: { h?: number; w?: number }) => <View style={{
 export function Card({ children, style, accent, highlight, featured, onPress }: {
   children: React.ReactNode; style?: ViewStyle; accent?: boolean; highlight?: boolean; featured?: boolean; onPress?: () => void;
 }) {
+  const reduced = React.useContext(Reduced);
   const body = (
     <View style={[s.card, highlight && { borderColor: colors.bordeaux }, style]}>
       {highlight || featured ? <CardLight active={!!highlight} /> : null}
@@ -78,7 +85,7 @@ export function Card({ children, style, accent, highlight, featured, onPress }: 
       {children}
     </View>
   );
-  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flex: style?.flex, opacity: pressed ? opacity.pressed : 1 })}>{body}</Pressable> : body;
+  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flex: style?.flex, opacity: pressed ? opacity.pressed : 1, transform: [{ scale: pressed && !reduced ? 0.985 : 1 }] })}>{body}</Pressable> : body;
 }
 
 export function TopBar({ title, onBack, right, left }: { title?: string; onBack?: () => void; right?: React.ReactNode; left?: React.ReactNode }) {
@@ -111,8 +118,8 @@ export function Button({ title, onPress, variant = 'primary', icon, iconRight, s
   disabled?: boolean; loading?: boolean; style?: ViewStyle; flex?: boolean;
 }) {
   const reduced = React.useContext(Reduced);
-  const bg = { primary: colors.text, accent: colors.accent, ghost: colors.surface3, outline: 'transparent', danger: 'transparent' }[variant];
-  const fg = { primary: colors.onPrimary, accent: colors.text, ghost: colors.text, outline: colors.text, danger: colors.accent }[variant];
+  const bg = { primary: colors.text, accent: colors.accent, ghost: colors.surface3, outline: 'transparent', danger: colors.bordeaux }[variant];
+  const fg = { primary: colors.onPrimary, accent: colors.text, ghost: colors.text, outline: colors.text, danger: colors.text }[variant];
   const border = variant === 'outline' ? colors.borderStrong : variant === 'danger' ? colors.bordeaux : 'transparent';
   return (
     <Pressable
@@ -121,7 +128,7 @@ export function Button({ title, onPress, variant = 'primary', icon, iconRight, s
         onPress?.();
       }}
       style={({ pressed }) => [{
-        backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: small ? radius.pill : radius.pill,
+        backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: radius.pill,
         minHeight: small ? sizes.hit : 54, paddingHorizontal: small ? 16 : 22, alignItems: 'center', justifyContent: 'center',
         flexDirection: 'row', gap: 8, opacity: disabled ? opacity.disabled : pressed ? opacity.pressed : 1, transform: [{ scale: pressed && !reduced ? 0.97 : 1 }],
       }, flex && { flex: 1 }, style]}
@@ -148,8 +155,8 @@ export function Chip({ label, active, onPress, tone }: { label: string; active?:
   const bg = active ? colors.text : tone === 'accent' ? colors.accent : tone === 'ok' ? colors.okSoft : colors.surface3;
   const fg = active ? colors.onPrimary : tone === 'ok' ? colors.ok : tone === 'muted' ? colors.textMuted : colors.text;
   return (
-    <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined}
-      style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: 14, height: 34, justifyContent: 'center', borderWidth: 1, borderColor: active ? colors.text : colors.border }}>
+    <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} aria-pressed={onPress ? active : undefined}
+      style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: sizes.hit, justifyContent: 'center', borderWidth: 1, borderColor: active ? colors.text : colors.border }}>
       <Txt size={13} weight="medium" color={fg} num>{label}</Txt>
     </Pressable>
   );
@@ -237,10 +244,10 @@ export function Empty({ text }: { text: string }) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderColor: colors.border, borderTopColor: colors.borderStrong, borderWidth: 1, borderRadius: 22, padding: 18, overflow: 'hidden' },
+  card: { backgroundColor: colors.surface, borderColor: colors.border, borderTopColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.card, padding: 18, overflow: 'hidden' },
   accentBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: colors.accent },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, borderTopColor: colors.border, borderTopWidth: 1, backgroundColor: colors.bg },
-  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.surface2, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderColor: colors.border, borderWidth: 1, padding: 22, paddingBottom: 34, maxHeight: '88%' },
+  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.surface2, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, borderColor: colors.border, borderWidth: 1, padding: 22, paddingBottom: 34, maxHeight: '88%' },
   grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, marginBottom: 18 },
 });

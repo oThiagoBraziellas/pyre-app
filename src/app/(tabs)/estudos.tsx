@@ -53,8 +53,8 @@ export default function Estudos() {
 
   return (
     <Screen>
-      <View style={{ marginTop: 14 }}><LogoP size={28} /></View>
-      <Row style={{ marginTop: 18 }}>
+      <Row style={{ paddingTop: 12, gap: 10 }}>
+        <LogoP size={26} />
         <Txt size={30} weight="bold" style={{ flex: 1 }}>Estudos</Txt>
         <Button title="Matéria" icon="add" variant="outline" small onPress={() => setAdding(true)} />
       </Row>

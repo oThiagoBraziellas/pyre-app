@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { goBack } from '@/ui/nav';
 import { expandEvents, parseIcs } from '@/engines';
 import { apiConfigured, fn } from '@/integration/api';
 import type { AgendaEvent } from '@/state/models';
@@ -80,8 +79,7 @@ export default function Agenda() {
   return (
     <Screen>
       <Row style={{ paddingTop: 12, gap: 10 }}>
-        <IconButton name="chevron-back" label="Voltar" onPress={() => goBack()} />
-        <LogoP size={26} color={colors.accent} />
+        <LogoP size={26} />
         <Txt size={28} weight="bold" style={{ flex: 1 }}>Agenda</Txt>
         <Button title="Novo" icon="add" small onPress={() => setAdding(true)} />
         <IconButton name="settings-outline" label="Configurar iCal" onPress={() => setCfg(true)} />
@@ -90,7 +88,7 @@ export default function Agenda() {
         {weekOf(today).map((d) => {
           const on = d === day;
           return (
-            <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="button" style={{ width: 44, paddingVertical: 8, borderRadius: radius.sm, alignItems: 'center', backgroundColor: on ? colors.accent : 'transparent' }}>
+            <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="button" aria-selected={on} style={{ flex: 1, paddingVertical: 8, borderRadius: radius.sm, alignItems: 'center', backgroundColor: on ? colors.accent : 'transparent' }}>
               <Txt size={12} weight="semibold" color={on ? colors.text : colors.textMuted}>{WEEK_SHORT[weekdayOf(d)].toUpperCase()}</Txt>
               <Txt size={18} weight="bold" num>{Number(d.slice(8))}</Txt>
             </Pressable>

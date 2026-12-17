@@ -14,7 +14,7 @@ interface State {
   auth: { token: string; email: string; userId: string; emailVerified?: boolean; refreshedAt?: number } | null;
   syncState: { at: number | null; pending: number; error: string | null };
   init: () => Promise<void>;
-  put: <K extends CollectionName>(c: K, item: Collections[K] & { id: string }) => void;
+  put: <K extends CollectionName>(c: K, item: Collections[K] & { id: string }) => Promise<void>;
   remove: <K extends CollectionName>(c: K, id: string) => void;
   setOnboarded: (v: boolean) => void;
   showToast: (text: string, undo?: () => void) => void;
@@ -52,7 +52,7 @@ export const useStore = create<State>((set, get) => ({
 
   put: (c, item) => {
     set((s) => ({ data: { ...s.data, [c]: { ...s.data[c], [item.id]: item } } }));
-    void writeDoc(c, item.id, item);
+    return writeDoc(c, item.id, item);
   },
   remove: (c, id) => {
     set((s) => {

@@ -13,14 +13,15 @@ export function Mannequin({ k, size = 64 }: { k?: MannequinKey; size?: number })
   const source = k && sex ? MANNEQUINS[k]?.[sex] : undefined;
   if (!source) return (
     <View accessible accessibilityLabel="Demonstração indisponível" style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name="image-outline" color={colors.textMuted} />
+      <Icon name="barbell-outline" color={colors.textMuted} />
     </View>
   );
   return <Image source={source} cachePolicy="memory-disk" style={{ width: size, height: size }} contentFit="contain" accessibilityLabel="Posição do exercício" />;
 }
 
 export function ExerciseDemonstration({ name }: { name: string }) {
-  const pose = exerciseByName(name)?.mannequin;
+  const sex = useStore(s => s.data.profile.me?.sex);
+  const pose = sex && exerciseByName(name)?.mannequin;
   const frames = pose && sequences[pose];
   const count = frames?.length ?? 1;
   const [index, setIndex] = useState(0);

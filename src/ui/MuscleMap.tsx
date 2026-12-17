@@ -1,7 +1,8 @@
 import React from 'react';
 import { Platform, View } from 'react-native';
-import { Chip } from './components';
+import { Chip, Muted, Row, Txt } from './components';
 import Svg, { G, Path } from 'react-native-svg';
+import { addDays } from '@/state/time';
 import { colors } from './theme';
 
 
@@ -27,17 +28,17 @@ const back: Region[] = [
   ['Panturrilha', 'M56 186 Q49 208 61 220 L60 194 L65 211 Q69 199 56 186Z'],
 ];
 
-function Body({ regions, selected, onToggle }: { regions: Region[]; selected: string[]; onToggle: (m: Muscle) => void }) {
+function Body({ regions, selected, onToggle, fills }: { regions: Region[]; selected?: string[]; onToggle?: (m: Muscle) => void; fills?: Record<string, string> }) {
   return (
-    <Svg width={138} height={240} viewBox="0 0 140 260">
+    <Svg width="48%" height={232} viewBox="0 0 140 260">
       {[false, true].map(mirror => (
         <G key={String(mirror)} transform={mirror ? 'translate(140 0) scale(-1 1)' : undefined}>
           <Path fill="#242426" stroke="#555559" strokeWidth={0.8}
             d="M70 6 Q52 6 59 28 L62 32 L61 39 L40 48 Q30 51 31 68 L26 91 Q19 100 17 121 L10 132 L12 144 L20 138 L23 123 L35 105 L39 91 L46 75 Q54 93 46 111 Q39 131 51 171 L52 185 Q48 201 57 224 L57 236 L48 247 Q48 252 65 249 L65 230 L67 201 L65 181 L70 137" />
           <Path stroke="#48484b" strokeWidth={1} fill="none" d="M30 95 L21 119 M50 81 L56 94 L54 106 M54 180 L61 183 M62 33 L70 38" />
           {regions.map(([name, path]) => (
-            <Path key={name} d={path} {...(Platform.OS === 'web' ? { onClick: () => onToggle(name) } : { onPress: () => onToggle(name) })}
-              fill={selected.includes(name) ? colors.accent : '#45454a'} stroke="#151515" strokeWidth={0.7} />
+            <Path key={name} d={path} {...(!onToggle ? {} : Platform.OS === 'web' ? { onClick: () => onToggle(name) } : { onPress: () => onToggle(name) })}
+              fill={fills?.[name] ?? (selected?.includes(name) ? colors.accent : colors.track)} stroke="#151515" strokeWidth={0.7} />
           ))}
         </G>
       ))}
@@ -58,4 +59,23 @@ export function MuscleMap({ selected, onToggle }: { selected: string[]; onToggle
       </View>
     </View>
   );
+}
+
+
+export function MuscleHistory({ latest, today }: { latest: Record<string, string>; today: string }) {
+  const groups = MUSCLES.filter(m => latest[m]).sort((a,b) => latest[b].localeCompare(latest[a]));
+  if (!groups.length) return <Muted>Conclua séries de musculação para ver os grupos trabalhados.</Muted>;
+  const yesterday = addDays(today, -1);
+  const fills = Object.fromEntries(groups.map(m => [m, latest[m] === today ? colors.accent : latest[m] === yesterday ? colors.text : colors.textDim]));
+  return <>
+    <Row style={{ justifyContent: 'space-around' }} accessible={false}>
+      <Body regions={front} fills={fills} /><Body regions={back} fills={fills} />
+    </Row>
+    {groups.map(m => <Row key={m} style={{ gap: 10, paddingVertical: 6 }}>
+      <View style={{ width: 10, height: 10, backgroundColor: fills[m], borderRadius: 5 }} />
+      <Txt style={{ flex: 1 }}>{m}</Txt>
+      <Muted num>{latest[m] === today ? 'Hoje' : latest[m] === yesterday ? 'Ontem' : latest[m].split('-').reverse().join('/')}</Muted>
+    </Row>)}
+    <Muted size={13}>O mapa mostra a última sessão registrada por grupo. A recuperação varia de pessoa para pessoa.</Muted>
+  </>;
 }

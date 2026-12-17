@@ -45,3 +45,24 @@ Em Chrome isolado, cancelar exclusão preservou o perfil após recarregar. Confi
 Gemini gravou reviews/design.md antes de a execução encerrar por cota. O relatório descreve varredura estrutural dos 324 HTMLs e inspeção visual de 28 renders, 15 referências e nove pranchas. Não é aceite final de todas as telas. A amostra e os limites constam na seção 8. A menção a 266 refere-se à categoria DOM da tabela, não ao total de HTMLs fora da amostra.
 Codex aplicou o indicador vermelho com ícone ativo branco, superfícies em escala tonal, remoção de salmão e movimento reduzido nos interruptores. Conferência em Chrome e testes locais, sem validação nativa. Pendentes a convergência do mascote no assistente, tipografia e os demais itens do relatório.
 A saída após expiração agora prossegue sem apagar outra sessão. Há testes de 401 com e sem pendências e troca de usuário. 153 testes Jest passaram e o fluxo de cancelamento e exclusão foi conferido em Chrome.
+
+## 17/12/2026 · CAL-02 · Integração da seção 7 de VIS-01
+
+O relatório do Gemini foi recuperado após a interrupção por cota. A conferência da implementação é do Codex. A numeração abaixo segue [a auditoria](reviews/design.md).
+
+| Item | Estado | Evidência e limite |
+|---|---|---|
+| 1 | Conferido no código e na web | Escala de superfícies e raios, números tabulares, tracking de títulos e cores semânticas de macros. |
+| 2 | Conferido na web | Seleção branca com marcador vermelho, sem botão sobreposto. Reuso de TabBar e WebShell. |
+| 3 | Conferido na web | SVG com recorte justo no onboarding e no Assistente. PNG original preservado. 26 expressões definidas, apenas estados com eventos disponíveis conectados. |
+| 4 | Conferido na web | Preferência do sistema combinada com a do Perfil. Toggle usa a transição compartilhada. Falta medir em aparelhos. |
+| 5 | Conferido nas telas revisadas | Cabeçalhos com P oficial, marcação concluída e ação de desfazer brancas, destaque único em Treino. |
+| 6 | Conferido no código | Ícones SVG dos oito núcleos e navegação. Ícones utilitários restantes continuam na biblioteca atual. |
+| 7 | Conferido no motor e por amostra na web | 32 contextos em quatro grupos, escolha automática ou manual e ausência de dados explícita. Prévia interna, sem validação de push real. |
+| 8 | Conferido no código e por amostra na web | Mapa anatômico com séries concluídas, radial e barras preservados, player mantido. 64 mapeamentos de pose. Cinco exercícios sem arte correspondente usam indicação de indisponibilidade. |
+| 9 | Conferido no motor e na web | Nove marcos opcionais, pausa e retomada, descanso segundo a agenda vigente. Sem reconstrução de agendas históricas. |
+| 10 | Conferido na web | X02 resumo diário, X15 contexto e exemplos, X33 histórico muscular, X86 preferências com confirmação de gravação local. |
+| 11 | Conferido na web | Em 1366 × 860, toast com largura 460 e margem inferior 24. Desfazer removeu a tarefa. |
+| 12 | Avaliação concluída | Manter SVG e Animated conforme DECISIONS.md. Desempenho a 60/120 Hz depende de QA-02. |
+
+Verificação local em cópia Linux do código. TypeScript, 170 testes em 29 suítes e exportação web. Chrome com dados sintéticos em 320, 360, 375, 390, 393, 412 e 430 px e desktop. Recarga imediatamente após confirmação de três alterações de preferência. Sem deploy ou alteração de backend. Estes resultados cobrem a calibração, sem declarar implementadas as demais specs de produto.

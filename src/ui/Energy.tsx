@@ -11,14 +11,14 @@ export function Energy({ kcal, goal }: { kcal: number; goal: number }) {
   return (
     <Row style={{ gap: 10 }}>
       <View style={{ flex: 1 }}>
-        <Muted size={13}>Dieta · hoje</Muted>
+        <Muted size={13}>Alimentação · hoje</Muted>
         <Txt size={30} weight="bold" num>{fmtInt(kcal)}<Muted size={15}> / {fmtInt(goal)} kcal</Muted></Txt>
         <Muted size={13} num>{kcal <= goal ? `Restam ${fmtInt(goal - kcal)} kcal` : `${fmtInt(kcal - goal)} kcal acima`}</Muted>
       </View>
       <View style={{ width: 84, height: 84, justifyContent: 'center', alignItems: 'center' }}>
         <Svg width={84} height={84} style={{ position: 'absolute' }}>
           {[1, Math.min(1, ratio)].map((value, i) => value > 0 ? (
-            <Circle key={i} cx={42} cy={42} r={35} fill="none" stroke={i ? colors.accent : '#49494D'}
+            <Circle key={i} cx={42} cy={42} r={35} fill="none" stroke={i ? colors.accent : colors.track}
               strokeWidth={7} strokeDasharray={[length * 0.75 * value, length]} transform="rotate(135 42 42)" />
           ) : null)}
         </Svg>
