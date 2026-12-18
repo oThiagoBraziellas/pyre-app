@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, Txt } from '@/ui/components';
+import { Icon, Txt, useTapFeedback } from '@/ui/components';
 import { colors } from '@/ui/theme';
 import { destinations, section, visibleDestinations } from '@/ui/navigation/destinations';
 import { breakpoints } from '@/ui/tokens';
@@ -10,6 +10,7 @@ import { useStore } from '@/state/store';
 import { Reveal } from '@/ui/motion';
 
 function TabBar({ state, navigateToTab }: BottomTabBarProps) {
+  const tap = useTapFeedback();
   const { bottom } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const modules = useStore(s => s.data.settings.main?.modules);
@@ -23,7 +24,7 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         const symbol = <Icon name={icon} size={23} color={active ? colors.text : colors.textMuted} />;
         return (
           <Pressable key={key} accessibilityRole="tab" aria-selected={active} accessibilityLabel={title}
-            onPress={() => { const route = state.routes.find(r => r.name === key); if (route) navigateToTab(route.key); }} style={{ flex: 1, minHeight: 66, alignItems: 'center', justifyContent: 'flex-end', gap: 5, paddingBottom: 4 }}>
+            onPress={() => { const route = state.routes.find(r => r.name === key); if (route) { if (!active) tap(); navigateToTab(route.key); } }} style={{ flex: 1, minHeight: 66, alignItems: 'center', justifyContent: 'flex-end', gap: 5, paddingBottom: 4 }}>
             {active && <View style={{ position: 'absolute', top: 0, height: 3, width: 28, backgroundColor: colors.accent }} />}
             {active ? <Reveal>{symbol}</Reveal> : symbol}
             <Txt size={width < 390 ? 10 : 11} weight={active ? 'bold' : 'medium'} color={active ? colors.text : colors.textMuted}>

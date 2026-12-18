@@ -1,0 +1,12 @@
+{
+  "name": "PYRE",
+  "short_name": "PYRE",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#000000",
+  "background_color": "#000000",
+  "icons": [{ "src": "/pyre.png", "sizes": "1024x1024", "type": "image/png" }]
+}

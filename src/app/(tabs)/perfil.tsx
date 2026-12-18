@@ -187,6 +187,10 @@ export default function Perfil() {
           <Toggle label="Mostrar sequências e pontos" value={!!settings.constancia?.enabled}
             onChange={enabled => display({ constancia: { ...settings.constancia, enabled } })} />
         </Row>
+        <Row style={{ gap: 14 }}>
+          <View style={{ flex: 1 }}><Txt>Vibração ao tocar</Txt><Muted size={13}>Em aparelhos compatíveis, com movimento reduzido desligado.</Muted></View>
+          <Toggle label="Vibração ao tocar" value={settings.haptics !== false} onChange={haptics => display({ haptics })} />
+        </Row>
         {!!saving && <View accessibilityLiveRegion="polite"><Muted size={13}>{saving}</Muted></View>}
       </Card>
       <Gap h={18} /><Label>Horários</Label><Gap h={8} />

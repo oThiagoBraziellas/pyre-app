@@ -12,7 +12,7 @@ import { getState } from '@/state/store';
 import { DRAFT_KEY, MODULES, initialSetup, restoreSetup, routine, validTime as time, type Setup } from '@/state/setup';
 import { parseHM, fmt1, dur } from '@/state/time';
 import { LineChart } from '@/ui/charts';
-import { Button, Card, Field, Icon, IconButton, IconName, Muted, ProgressTop, Row, Txt } from '@/ui/components';
+import { Button, Card, Field, Icon, IconButton, IconName, Muted, ProgressTop, Row, Txt, useTapFeedback } from '@/ui/components';
 import { MuscleMap } from '@/ui/MuscleMap';
 import { colors } from '@/ui/theme';
 import { Reveal } from '@/ui/motion';
@@ -54,6 +54,7 @@ export default function Onboarding() {
 }
 
 function Conversation({ initial }: { initial: Setup }) {
+  const tap = useTapFeedback();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
@@ -71,7 +72,7 @@ function Conversation({ initial }: { initial: Setup }) {
   const advance = () => update('step')(step + 1);
   function choices<T extends string>(items: [T, string, IconName?][], select: (v: T) => void) {
     return items.map(([id, label, icon]) => (
-      <Pressable key={id} accessibilityLabel={label} accessibilityRole="button" onPress={() => { select(id); advance(); }}
+      <Pressable key={id} accessibilityLabel={label} accessibilityRole="button" onPress={() => { tap(); select(id); advance(); }}
         style={({ pressed }) => ({ backgroundColor: pressed ? colors.borderStrong : colors.surface3,
           borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 })}>
         {icon && <Icon name={icon} />}
@@ -173,7 +174,7 @@ function Conversation({ initial }: { initial: Setup }) {
               : current.field?.[0] ? 'reading' : step === 0 ? 'curious' : 'listening'} />
           </Reveal>
         </View>
-        <ScrollView ref={scroll} onContentSizeChange={bottom} onLayout={bottom} keyboardShouldPersistTaps="handled"
+        <ScrollView style={step === 0 ? { flexGrow: 0 } : undefined} ref={scroll} onContentSizeChange={bottom} onLayout={bottom} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 18, gap: 16 }}>
           {step === 0 && <Muted>Vou fazer algumas perguntas para montar sua rotina. Você pode voltar e ajustar suas respostas.</Muted>}
           {turns.slice(0, step).map((turn, i) => (
@@ -199,7 +200,7 @@ function Conversation({ initial }: { initial: Setup }) {
             <Muted size={14}>A escolha muda sua tela Hoje. Você pode ajustar os módulos no perfil.</Muted>
             {MODULES.map(([key, title]) => (
               <Pressable key={key} accessibilityRole="checkbox" accessibilityLabel={title} aria-checked={modules[key]}
-                onPress={() => update('modules')({ ...modules, [key]: !modules[key] })}
+                onPress={() => { tap(); update('modules')({ ...modules, [key]: !modules[key] }); }}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderColor: colors.border }}>
                 <Txt weight="medium" style={{ flex: 1 }}>{title}</Txt>
                 <Icon name={modules[key] ? 'checkmark-circle' : 'ellipse-outline'} color={modules[key] ? colors.text : colors.textMuted} />
@@ -239,7 +240,7 @@ function Conversation({ initial }: { initial: Setup }) {
             {DAYS.map(([d, label]) => {
               const on = days.includes(d);
               return <Pressable key={d} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-                onPress={() => { setError(''); update('days')(on ? days.filter(x => x !== d) : [...days, d]); }}
+                onPress={() => { tap(); setError(''); update('days')(on ? days.filter(x => x !== d) : [...days, d]); }}
                 style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 14, backgroundColor: on ? colors.accent : colors.surface3 }}>
                 <Txt size={13} weight="semibold">{label}</Txt>
               </Pressable>;
@@ -251,13 +252,13 @@ function Conversation({ initial }: { initial: Setup }) {
           {!!error && <Txt accessibilityRole="alert" size={14}>{error}</Txt>}
           <Row style={{ gap: 10 }}>
             <IconButton label="Voltar" name="chevron-back" onPress={back} />
-            {current.field && <Row style={{ flex: 1, backgroundColor: colors.surface3, borderRadius: 24, padding: 5 }}>
-              <TextInput key={step} maxLength={step === 0 ? 120 : 300} accessibilityLabel={current.ask} autoFocus value={current.field[0]}
+            {current.field && <Row nativeID="pyre-composer" style={{ flex: 1, backgroundColor: colors.surface3, borderRadius: 27, padding: 5 }}>
+              <TextInput nativeID="pyre-answer" key={step} autoComplete={step === 0 ? "name" : "off"} maxLength={step === 0 ? 120 : 300} accessibilityLabel={current.ask} autoFocus value={current.field[0]}
                 onChangeText={v => { setError(''); current.field?.[1](v); }} placeholder={current.field[2]}
-                keyboardType={current.field[3]} placeholderTextColor={colors.textMuted} returnKeyType="send" onSubmitEditing={send}
+                keyboardType={current.field[3]} placeholderTextColor={colors.textMuted} returnKeyType="send" onSubmitEditing={() => { tap(); void send(); }}
                 style={{ flex: 1, minWidth: 0, paddingHorizontal: 12, color: colors.text, fontSize: 16, height: 44 }} />
-              <Pressable accessibilityRole="button" accessibilityLabel="Enviar" onPress={send}
-                style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Enviar" onPress={() => { tap(); void send(); }}
+                style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, opacity: pressed ? 0.75 : 1, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' })}>
                 <Icon name="arrow-up" color={colors.bg} />
               </Pressable>
             </Row>}

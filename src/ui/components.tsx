@@ -5,7 +5,7 @@ import { sizes, opacity, typeScale } from './tokens';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
 import {
-  ActivityIndicator, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextProps,
+  ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TextProps,
   TextStyle, View, ViewProps, ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -113,18 +113,28 @@ export function ProgressTop({ value }: { value: number }) {
 
 // ——— Botões ———
 type BtnVariant = 'primary' | 'accent' | 'ghost' | 'outline' | 'danger';
+export function useTapFeedback() {
+  const reduced = React.useContext(Reduced);
+  return () => {
+    if (!reduced && useStore.getState().data.settings.main?.haptics !== false) {
+      void Haptics.selectionAsync().catch(() => {});
+    }
+  };
+}
+
 export function Button({ title, onPress, variant = 'primary', icon, iconRight, small, disabled, loading, style, flex }: {
   title: string; onPress?: () => void; variant?: BtnVariant; icon?: IconName; iconRight?: IconName; small?: boolean;
   disabled?: boolean; loading?: boolean; style?: ViewStyle; flex?: boolean;
 }) {
   const reduced = React.useContext(Reduced);
+  const tap = useTapFeedback();
   const bg = { primary: colors.text, accent: colors.accent, ghost: colors.surface3, outline: 'transparent', danger: colors.bordeaux }[variant];
   const fg = { primary: colors.onPrimary, accent: colors.text, ghost: colors.text, outline: colors.text, danger: colors.text }[variant];
   const border = variant === 'outline' ? colors.borderStrong : variant === 'danger' ? colors.bordeaux : 'transparent';
   return (
     <Pressable
       accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled || loading} onPress={() => {
-        if (!reduced && Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
+        tap();
         onPress?.();
       }}
       style={({ pressed }) => [{
@@ -163,9 +173,10 @@ export function Chip({ label, active, onPress, tone }: { label: string; active?:
 }
 
 export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+  const tap = useTapFeedback();
   const x = useTween(value ? 1 : 0, 150);
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={value} hitSlop={7} onPress={() => onChange(!value)}
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={value} hitSlop={7} onPress={() => { onChange(!value); tap(); }}
       style={{ width: 52, height: 30, borderRadius: 15, backgroundColor: value ? colors.accent : colors.borderStrong, padding: 3 }}>
       <Animated.View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.text, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 22] }) }] }} />
     </Pressable>
