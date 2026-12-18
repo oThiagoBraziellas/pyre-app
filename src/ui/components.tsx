@@ -104,11 +104,7 @@ export function TopBar({ title, onBack, right, left }: { title?: string; onBack?
 }
 
 export function ProgressTop({ value }: { value: number }) {
-  return (
-    <View style={{ height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: 4, backgroundColor: colors.accent }} />
-    </View>
-  );
+  return <Bar value={value} height={4} />;
 }
 
 // ——— Botões ———
@@ -203,19 +199,53 @@ export function Segments({ value, total = 10, color = colors.accent }: { value: 
   );
 }
 
-export function Field({ value, onChangeText, placeholder, keyboardType, secure, multiline, autoFocus, label }: {
-  value: string; onChangeText: (t: string) => void; placeholder?: string; keyboardType?: 'default' | 'numeric' | 'email-address' | 'decimal-pad';
-  secure?: boolean; multiline?: boolean; autoFocus?: boolean; label?: string;
-}) {
+type FieldProps = Pick<React.ComponentProps<typeof TextInput>,
+  'value' | 'onChangeText' | 'placeholder' | 'keyboardType' | 'multiline' | 'autoFocus' | 'maxLength' | 'autoComplete'> & {
+  secure?: boolean;
+  label?: string;
+  variant?: 'form' | 'message' | 'search' | 'title';
+  onSend?: () => void;
+  sendLabel?: string;
+  disabled?: boolean;
+};
+
+export function Field({ label, secure, variant = 'form', onSend, sendLabel = 'Enviar', disabled, ...input }: FieldProps) {
+  const [focused, setFocused] = React.useState(false);
+  const tap = useTapFeedback();
+  const focus = useTween(focused ? 1 : 0, 150);
+  const ready = !!input.value?.trim() && !disabled;
+  const action = useTween(ready ? 1 : 0, 160);
+  const message = variant === 'message';
+  const search = variant === 'search';
+  const title = variant === 'title';
+  const submit = () => {
+    if (!disabled && onSend) { tap(); onSend(); }
+  };
   return (
-    <TextInput
-      accessibilityLabel={label ?? placeholder} value={value} onChangeText={onChangeText} placeholder={placeholder}
-      placeholderTextColor={colors.textDim} keyboardType={keyboardType} secureTextEntry={secure} multiline={multiline}
-      autoFocus={autoFocus} autoCapitalize="none"
-      style={{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, color: colors.text,
-        fontFamily: font.regular, fontSize: 16, paddingHorizontal: 16, paddingVertical: 14, minHeight: multiline ? 110 : 52, textAlignVertical: multiline ? 'top' : 'center',
-}}
-    />
+    <Animated.View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0,
+      flex: variant === 'form' ? undefined : 1, gap: 8, paddingLeft: title ? 4 : 16, paddingRight: message ? 4 : 12,
+      minHeight: title ? sizes.hit : 52, borderRadius: message ? radius.pill : radius.lg,
+      backgroundColor: focus.interpolate({ inputRange: [0, 1], outputRange: [title ? colors.bg : colors.surface2, colors.surface3] }) }}>
+      {search && <Icon name="search" color={colors.textMuted} />}
+      <TextInput {...input} accessibilityLabel={label ?? input.placeholder} secureTextEntry={secure}
+        placeholderTextColor={colors.textDim} selectionColor={colors.accent} cursorColor={colors.accent}
+        autoCapitalize={input.autoComplete === 'name' ? 'words' : message ? 'sentences' : 'none'}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+        returnKeyType={message ? 'send' : search ? 'search' : undefined} onSubmitEditing={message ? submit : undefined}
+        style={{ flex: 1, minWidth: 0, color: colors.text, fontFamily: title ? font.bold : font.regular,
+          fontSize: title ? 24 : 16, padding: 0, paddingVertical: input.multiline ? 14 : 0,
+          minHeight: input.multiline ? 110 : sizes.hit, textAlignVertical: input.multiline ? 'top' : 'center' }} />
+      {search && !!input.value && <Pressable accessibilityRole="button" accessibilityLabel="Limpar" hitSlop={10}
+        onPress={() => input.onChangeText?.('')}><Icon name="close-circle" color={colors.textMuted} /></Pressable>}
+      {message && <Pressable accessibilityRole="button" accessibilityLabel={sendLabel} disabled={disabled}
+        onPress={submit} style={({ pressed }) => ({ opacity: pressed ? opacity.pressed : 1 })}>
+        <Animated.View style={{ width: sizes.hit, height: sizes.hit, borderRadius: radius.pill, alignItems: 'center',
+          justifyContent: 'center', backgroundColor: action.interpolate({ inputRange: [0, 1], outputRange: [colors.borderStrong, colors.text] }),
+          transform: [{ scale: action.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
+          <Icon name="arrow-up" color={ready ? colors.onPrimary : colors.textMuted} />
+        </Animated.View>
+      </Pressable>}
+    </Animated.View>
   );
 }
 

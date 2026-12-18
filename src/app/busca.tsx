@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, Pressable, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { goBack } from '@/ui/nav';
 import { search } from '@/engines';
@@ -8,8 +8,8 @@ import { useStore } from '@/state/store';
 import { TACO } from '@/state/taco';
 import { hm } from '@/state/time';
 import { minOfDay } from '@/state/plan';
-import { Card, Gap, Icon, Label, Muted, Row, Screen, Txt } from '@/ui/components';
-import { colors, font, radius } from '@/ui/theme';
+import { Card, Field, Gap, Icon, Label, Muted, Row, Screen, Txt } from '@/ui/components';
+import { colors } from '@/ui/theme';
 
 const TITLES: Record<SearchKind, string> = { treino: 'Fichas de treino', alimento: 'Refeições e alimentos', estudo: 'Matérias & Cartões SM-2', evento: 'Eventos da agenda' };
 
@@ -42,13 +42,8 @@ export default function Busca() {
     <Screen>
       <Txt size={30} weight="bold" style={{ marginTop: 24 }}>Busca Global</Txt>
       <Row style={{ gap: 12, marginTop: 14 }}>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: q ? colors.accent : colors.border, borderRadius: radius.md, paddingHorizontal: 14, height: 52, backgroundColor: colors.surface }}>
-          <Icon name="search" color={colors.textMuted} />
-          <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Treino, alimento, matéria, evento" placeholderTextColor={colors.textDim} accessibilityLabel="Buscar"
-            style={{ flex: 1, color: colors.text, fontFamily: font.regular, fontSize: 17, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) }} autoCapitalize="none" />
-          {q ? <Pressable onPress={() => setQ('')} accessibilityLabel="Limpar"><Icon name="close-circle" color={colors.textMuted} /></Pressable> : null}
-        </View>
-        <Pressable onPress={() => goBack()} accessibilityRole="button"><Txt size={17} color={colors.accent}>Cancelar</Txt></Pressable>
+        <Field variant="search" value={q} onChangeText={setQ} autoFocus placeholder="Treino, alimento, matéria, evento" label="Buscar" />
+        <Pressable onPress={() => goBack()} accessibilityRole="button"><Txt size={17} color={colors.text}>Cancelar</Txt></Pressable>
       </Row>
       <Row style={{ gap: 8, marginTop: 12, alignSelf: 'flex-start', borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} /><Muted size={13}>Busca instantânea local · offline</Muted>

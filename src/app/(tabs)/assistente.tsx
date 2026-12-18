@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { answer, permission, type Answer, type Access, type Proposal } from '@/engines/assistant';
 import { nutrientsOf } from '@/engines/dietSwap';
@@ -14,7 +14,7 @@ import { Bar, Button, Card, Field, Icon, IconButton, Muted, Row, Screen, Sheet, 
 import { useDayPlan, useNow } from '@/ui/hooks';
 import { Mascot, type MascotState } from '@/ui/Mascot';
 import { Reveal } from '@/ui/motion';
-import { colors, font } from '@/ui/theme';
+import { colors } from '@/ui/theme';
 
 const examples = {
   geral: 'Como foi minha evolução nos últimos 30 dias?',
@@ -173,14 +173,10 @@ function Conversation() {
           </Card>}
           {!!error && <Txt accessibilityRole="alert">{error}</Txt>}
         </ScrollView>
-        <Row style={{ gap: 8, marginHorizontal: 14, marginBottom: 16, padding: 6, paddingLeft: 16, backgroundColor: colors.surface3, borderRadius: 28 }}>
-          <TextInput accessibilityLabel="Mensagem para o assistente" value={input} onChangeText={setInput} maxLength={500}
-            placeholder="Escreva seu pedido" placeholderTextColor={colors.textMuted} returnKeyType="send"
-            onSubmitEditing={() => ask(input)} style={{ flex: 1, minWidth: 0, fontSize: 16, height: 44, color: colors.text, fontFamily: font.regular }} />
-          <Pressable disabled={!input.trim() || saving} accessibilityRole="button" accessibilityLabel="Enviar pedido"
-            onPress={() => ask(input)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: input.trim() ? colors.accent : colors.borderStrong, borderRadius: 22 }}>
-            <Icon name="arrow-up" />
-          </Pressable>
+        <Row style={{ marginHorizontal: 14, marginBottom: 16 }}>
+          <Field variant="message" label="Mensagem para o assistente" value={input} onChangeText={setInput}
+            maxLength={500} placeholder="Escreva seu pedido" sendLabel="Enviar pedido"
+            disabled={!input.trim() || saving} onSend={() => ask(input)} />
         </Row>
       </KeyboardAvoidingView>
       <Sheet visible={preferences} onClose={() => setPreferences(false)}>
