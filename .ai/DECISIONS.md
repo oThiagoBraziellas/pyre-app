@@ -25,3 +25,9 @@ D5 · QA-02. Se a sessão mudar durante uma requisição, descartar a resposta a
 - Preservar a arte original e recortar pela área de desenho do SVG. A interface usa o vetor. Expressões sem evento real ficam disponíveis no componente, sem simular voz ou sensores.
 - Usar cor semântica em proteína, carboidrato e gordura, com rótulos e valores. O mapa mostra datas de séries concluídas. Não inferir recuperação clínica.
 - Manter Animated e SVG nesta rodada. Os estados são transições finitas sem gesto contínuo, não há arquivo Rive e a exportação web funciona com as dependências existentes. Comparar Reanimated e Gesture Handler em arraste de folha se o perfil em aparelho mostrar perda de quadros. Medir o orçamento de 16,7 ms a 60 Hz e 8,3 ms a 120 Hz antes de migrar. Avaliar Rive quando houver arte animada aprovada.
+
+## 17/12/2026 · WEB-01 · Tela de Início
+Aceite: exportação com manifesto standalone, ícone oficial e áreas seguras. Campo de nome próximo à pergunta, foco visível e envio acima do teclado, sem impedir zoom. Toque háptico opcional em ações e abas, sem bloquear a interação onde indisponível. Conferir no navegador e separar a validação física do iPhone.
+
+### WEB-01 · revisão de campos e movimento
+Usar uma implementação de texto em formulário, conversa, busca e título de ficha. Sem moldura permanente ou halo no toque. Foco por superfície e cursor, indicação adicional para teclado físico. Conferir animação de progresso, respostas, ações e mascote, incluindo redução de movimento.

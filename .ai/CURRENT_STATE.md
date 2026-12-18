@@ -66,3 +66,10 @@ O relatório do Gemini foi recuperado após a interrupção por cota. A conferê
 | 12 | Avaliação concluída | Manter SVG e Animated conforme DECISIONS.md. Desempenho a 60/120 Hz depende de QA-02. |
 
 Verificação local em cópia Linux do código. TypeScript, 170 testes em 29 suítes e exportação web. Chrome com dados sintéticos em 320, 360, 375, 390, 393, 412 e 430 px e desktop. Recarga imediatamente após confirmação de três alterações de preferência. Sem deploy ou alteração de backend. Estes resultados cobrem a calibração, sem declarar implementadas as demais specs de produto.
+
+## 17/12/2026 · WEB-01
+Manifesto standalone com início em /, ícone oficial, viewport com áreas seguras e ajuste de altura do teclado. Nome junto à pergunta e foco no contorno do grupo. Expo Haptics nos botões principais, abas, escolhas e interruptores. Perfil permite desativar e movimento reduzido impede os pulsos.
+TypeScript, 170 testes e build:web passaram em cópia Linux. Chrome com toque em 320, 368, 390 e 430 px, teclado simulado com 342 px visíveis, envio e avanço para módulos. Verificadas as chamadas com vibração simulada, alternativa do Expo sem navigator.vibrate e silêncio com movimento reduzido. Conferidos manifesto, ícone e exclusão do rewrite. Falta validar no iPhone físico a abertura pelo ícone, áreas seguras, teclado, persistência e toque real. Sem cache offline novo.
+
+### WEB-01 · segunda conferência
+Field unificado em todos os usos de TextInput. Chrome móvel confirmou ausência de contorno, borda e sombra ao focar cadastro, busca e Assistente. Em 320, 368, 390 e 430 px, o campo se reposicionou ao simular teclado e o envio abriu os módulos. Seis transformações distintas na piscada. Progresso, foco, envio e respostas usam transições com redução de movimento. A validação física do Safari e do modo instalado segue pendente.

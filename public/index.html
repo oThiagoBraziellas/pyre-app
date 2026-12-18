@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="PYRE" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/pyre.png" />
+    <title>%WEB_TITLE%</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color-scheme: dark; }
+      #root { display: flex; height: 100%; height: 100dvh; position: relative; }
+      #root :is(input, textarea) { appearance: none; -webkit-appearance: none; box-shadow: none; }
+      #root :is(input, textarea):focus { outline: none; }
+      #root :is(input, textarea):autofill { -webkit-text-fill-color: white; }
+      @media (pointer: fine) {
+        #root :is(input, textarea):focus-visible { box-shadow: inset 0 -2px #b8b8bc; }
+      }
+      @media (pointer: coarse) {
+        #root { -webkit-tap-highlight-color: transparent; }
+        #root [role="button"], #root [role="tab"] { touch-action: manipulation; }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Ative o JavaScript para abrir o PYRE.</noscript>
+    <div id="root"></div>
+    <script>
+      // O teclado do Safari pode deslocar e encurtar a área visível sem redimensionar a página.
+      const viewport = window.visualViewport;
+      if (viewport) {
+        const root = document.getElementById('root');
+        function fitScreen() {
+          if (viewport.scale !== 1) return;
+          root.style.height = viewport.height + 'px';
+          root.style.top = viewport.offsetTop + 'px';
+        }
+        viewport.addEventListener('resize', fitScreen);
+        viewport.addEventListener('scroll', fitScreen);
+        window.addEventListener('pageshow', fitScreen);
+        fitScreen();
+      }
+    </script>
+  </body>
+</html>

@@ -17,6 +17,7 @@ export interface Profile {
 export interface Settings {
   id: 'main';
   reduceMotion?: boolean;
+  haptics?: boolean;
   highContrast?: boolean;
   constancia?: { enabled: boolean; pauses?: { from: string; until?: string }[] };
   modules: Record<ModuleKey, boolean>;

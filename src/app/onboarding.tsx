@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Mascot } from '@/ui/Mascot';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from 'expo-router';
 import { projectWeight } from '@/engines';
@@ -12,7 +12,7 @@ import { getState } from '@/state/store';
 import { DRAFT_KEY, MODULES, initialSetup, restoreSetup, routine, validTime as time, type Setup } from '@/state/setup';
 import { parseHM, fmt1, dur } from '@/state/time';
 import { LineChart } from '@/ui/charts';
-import { Button, Card, Field, Icon, IconButton, IconName, Muted, ProgressTop, Row, Txt } from '@/ui/components';
+import { Button, Card, Field, Icon, IconButton, IconName, Muted, ProgressTop, Row, Txt, useTapFeedback } from '@/ui/components';
 import { MuscleMap } from '@/ui/MuscleMap';
 import { colors } from '@/ui/theme';
 import { Reveal } from '@/ui/motion';
@@ -54,6 +54,7 @@ export default function Onboarding() {
 }
 
 function Conversation({ initial }: { initial: Setup }) {
+  const tap = useTapFeedback();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
@@ -71,7 +72,7 @@ function Conversation({ initial }: { initial: Setup }) {
   const advance = () => update('step')(step + 1);
   function choices<T extends string>(items: [T, string, IconName?][], select: (v: T) => void) {
     return items.map(([id, label, icon]) => (
-      <Pressable key={id} accessibilityLabel={label} accessibilityRole="button" onPress={() => { select(id); advance(); }}
+      <Pressable key={id} accessibilityLabel={label} accessibilityRole="button" onPress={() => { tap(); select(id); advance(); }}
         style={({ pressed }) => ({ backgroundColor: pressed ? colors.borderStrong : colors.surface3,
           borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 })}>
         {icon && <Icon name={icon} />}
@@ -166,23 +167,24 @@ function Conversation({ initial }: { initial: Setup }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={{ paddingHorizontal: 18, paddingTop: 12, gap: 12, alignItems: 'center' }}>
-          <View style={{ width: '100%' }}><ProgressTop value={(step + 1) / (turns.length + 1)} /></View>
+        <View style={{ paddingHorizontal: 18, paddingTop: 12 }}><ProgressTop value={(step + 1) / (turns.length + 1)} /></View>
+        {step === 0 && <View style={{ flex: 1 }} />}
+        <View style={{ paddingTop: 12, alignItems: 'center' }}>
           <Reveal>
             <Mascot state={error ? 'error' : saving ? 'loading' : current.kind === 'summary' ? 'confirmation'
               : current.field?.[0] ? 'reading' : step === 0 ? 'curious' : 'listening'} />
           </Reveal>
         </View>
-        <ScrollView ref={scroll} onContentSizeChange={bottom} onLayout={bottom} keyboardShouldPersistTaps="handled"
+        <ScrollView style={step === 0 ? { flexGrow: 0 } : undefined} ref={scroll} onContentSizeChange={bottom} onLayout={bottom} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 18, gap: 16 }}>
-          {step === 0 && <Muted>Vou fazer algumas perguntas para montar sua rotina. Você pode voltar e ajustar suas respostas.</Muted>}
+          {step === 0 && <Muted>Vamos montar sua rotina. Você pode mudar suas respostas depois.</Muted>}
           {turns.slice(0, step).map((turn, i) => (
             <React.Fragment key={i}>
               <Txt size={16}>{turn.ask}</Txt>
-              <View style={{ alignSelf: 'flex-end', backgroundColor: colors.text, borderRadius: 17, borderBottomRightRadius: 5,
+              <Reveal><View style={{ alignSelf: 'flex-end', backgroundColor: colors.text, borderRadius: 17, borderBottomRightRadius: 5,
                 maxWidth: '86%', paddingHorizontal: 14, paddingVertical: 10 }}>
                 <Txt color={colors.onPrimary} weight="semibold">{turn.answer}</Txt>
-              </View>
+              </View></Reveal>
               {turn.kind === 'target' && projection.length > 1 && (
                 <Card>
                   <Txt weight="semibold">Projeção estimada</Txt>
@@ -193,13 +195,13 @@ function Conversation({ initial }: { initial: Setup }) {
             </React.Fragment>
           ))}
           <Reveal key={step}>
-            <Txt accessibilityLiveRegion="polite" size={17} weight="medium">{current.ask}</Txt>
+            <Txt accessibilityLiveRegion="polite" size={step === 0 ? 23 : 17} weight={step === 0 ? "bold" : "medium"}>{current.ask}</Txt>
           </Reveal>
           {current.kind === 'modules' && <View style={{ gap: 6 }}>
             <Muted size={14}>A escolha muda sua tela Hoje. Você pode ajustar os módulos no perfil.</Muted>
             {MODULES.map(([key, title]) => (
               <Pressable key={key} accessibilityRole="checkbox" accessibilityLabel={title} aria-checked={modules[key]}
-                onPress={() => update('modules')({ ...modules, [key]: !modules[key] })}
+                onPress={() => { tap(); update('modules')({ ...modules, [key]: !modules[key] }); }}
                 style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderColor: colors.border }}>
                 <Txt weight="medium" style={{ flex: 1 }}>{title}</Txt>
                 <Icon name={modules[key] ? 'checkmark-circle' : 'ellipse-outline'} color={modules[key] ? colors.text : colors.textMuted} />
@@ -230,7 +232,7 @@ function Conversation({ initial }: { initial: Setup }) {
             </>}
             <Button title="Editar escolhas" variant="outline" onPress={() => update('step')(1)} disabled={saving} />
           </>}
-          {current.options && <View style={{ gap: 8 }}>{current.options}</View>}
+          {current.options && <Reveal key={step}><View style={{ gap: 8 }}>{current.options}</View></Reveal>}
           {current.kind === 'muscles' && <>
             <Muted>Escolha até três ou continue sem preferência.</Muted>
             <MuscleMap selected={muscles} onToggle={m => update('muscles')(muscles.includes(m) ? muscles.filter(x => x !== m) : muscles.length < 3 ? [...muscles, m] : muscles)} />
@@ -239,7 +241,7 @@ function Conversation({ initial }: { initial: Setup }) {
             {DAYS.map(([d, label]) => {
               const on = days.includes(d);
               return <Pressable key={d} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-                onPress={() => { setError(''); update('days')(on ? days.filter(x => x !== d) : [...days, d]); }}
+                onPress={() => { tap(); setError(''); update('days')(on ? days.filter(x => x !== d) : [...days, d]); }}
                 style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 14, backgroundColor: on ? colors.accent : colors.surface3 }}>
                 <Txt size={13} weight="semibold">{label}</Txt>
               </Pressable>;
@@ -251,19 +253,14 @@ function Conversation({ initial }: { initial: Setup }) {
           {!!error && <Txt accessibilityRole="alert" size={14}>{error}</Txt>}
           <Row style={{ gap: 10 }}>
             <IconButton label="Voltar" name="chevron-back" onPress={back} />
-            {current.field && <Row style={{ flex: 1, backgroundColor: colors.surface3, borderRadius: 24, padding: 5 }}>
-              <TextInput key={step} maxLength={step === 0 ? 120 : 300} accessibilityLabel={current.ask} autoFocus value={current.field[0]}
-                onChangeText={v => { setError(''); current.field?.[1](v); }} placeholder={current.field[2]}
-                keyboardType={current.field[3]} placeholderTextColor={colors.textMuted} returnKeyType="send" onSubmitEditing={send}
-                style={{ flex: 1, minWidth: 0, paddingHorizontal: 12, color: colors.text, fontSize: 16, height: 44 }} />
-              <Pressable accessibilityRole="button" accessibilityLabel="Enviar" onPress={send}
-                style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="arrow-up" color={colors.bg} />
-              </Pressable>
-            </Row>}
+            {current.field && <Field key={step} variant="message" autoComplete={step === 0 ? 'name' : 'off'}
+              maxLength={step === 0 ? 120 : 300} label={current.ask} autoFocus value={current.field[0]}
+              onChangeText={v => { setError(''); current.field?.[1](v); }} placeholder={current.field[2]}
+              keyboardType={current.field[3]} onSend={send} disabled={saving} />}
             {!current.options && !current.field && <Button title={current.kind === 'summary' ? 'Confirmar rotina' : 'Continuar'} loading={saving} onPress={send} flex />}
           </Row>
         </View>
+        {step === 0 && <View style={{ flex: 1.5 }} />}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

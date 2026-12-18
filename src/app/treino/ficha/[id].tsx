@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { goBack } from '@/ui/nav';
 import type { PlanExercise, WorkoutTemplate } from '@/engines/types';
 import { ExerciseLibrary } from '@/ui/ExerciseLibrary';
 import { exerciseByName, estimateMinutes, toPlanExercise } from '@/state/catalog';
 import { useList, useStore } from '@/state/store';
-import { Button, Card, Chip, Gap, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
+import { Button, Card, Chip, Field, Gap, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
 import { Mannequin } from '@/ui/Mannequin';
-import { colors, font, radius } from '@/ui/theme';
+import { colors, radius } from '@/ui/theme';
 
 function Stepper({ label, value, onChange, step = 1, min = 0, unit = '' }: { label: string; value: number; onChange: (v: number) => void; step?: number; min?: number; unit?: string }) {
   return (
@@ -58,8 +58,7 @@ export default function EditarFicha() {
         <Muted>Título do Treino</Muted>
         <Row style={{ gap: 8, marginTop: 6 }}>
           <Txt size={24} weight="bold">Treino {tpl.letter} —</Txt>
-          <TextInput value={tpl.title} onChangeText={(t) => setTpl({ ...tpl, title: t })} placeholder="Nome" placeholderTextColor={colors.textDim} accessibilityLabel="Título"
-            style={{ flex: 1, color: colors.text, fontFamily: font.bold, fontSize: 24 }} />
+          <Field variant="title" value={tpl.title} onChangeText={title => setTpl({ ...tpl, title })} placeholder="Nome" label="Título" />
         </Row>
         <Row style={{ gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
           {Array.from(new Set(tpl.exercises.map((e) => e.muscle))).map((m) => <Chip key={m} label={m} tone="accent" />)}
