@@ -8,7 +8,7 @@ import { exerciseByKey } from '@/state/catalog';
 import { useStore } from '@/state/store';
 import { mmss, todayISO } from '@/state/time';
 import { Button, Chip, Gap, IconButton, Muted, Row, Screen, Section, TopBar, Txt } from '@/ui/components';
-import { Figure, FigureHero } from '@/ui/figure';
+import { Figure } from '@/ui/figure';
 import { PyreFace } from '@/ui/mascot';
 import { goBack } from '@/ui/nav';
 import { Ring } from '@/ui/Ring';
@@ -51,9 +51,9 @@ export default function Intervalo() {
       <Awake />
       <TopBar title={at.phase === 'fim' ? 'Acabou!' : at.phase === 'forca' ? e.name : 'Respire'} note={`Volta ${at.round} de ${p.rounds}`} />
       <View style={{ alignItems: 'center', paddingVertical: 24 }}>
-        <Ring live size={size} stroke={16} value={at.value} color={at.phase === 'descanso' ? colors.ember : colors.accent} to={at.phase === 'descanso' ? colors.accent : colors.ember}>
-          {at.phase === 'forca' ? <Figure move={move} live={!pausedAt} size={size * 0.56} /> : <PyreFace mood={at.phase === 'fim' ? 'feliz' : 'pensando'} live={!pausedAt} size={size * 0.44} />}
-          <Txt size={64} weight="bold" num accessibilityRole="timer">{mmss(at.left)}</Txt>
+        <Ring size={size} stroke={16} value={at.value} color={at.phase === 'descanso' ? colors.accentSoft : colors.accent}>
+          {at.phase === 'forca' ? <Figure move={move} speed={pausedAt ? 0 : 1} size={size * 0.56} /> : <PyreFace mood={at.phase === 'fim' ? 'feliz' : 'pensando'} live={!pausedAt} size={size * 0.44} />}
+          <Txt size={60} num accessibilityRole="timer">{mmss(at.left)}</Txt>
         </Ring>
         <Gap h={24} />
         {at.phase !== 'fim' ? <IconButton name={pausedAt ? 'play' : 'pause'} label={pausedAt ? 'Continuar' : 'Pausar'} onPress={() => {
@@ -72,7 +72,7 @@ export default function Intervalo() {
   return (
     <Screen footer={<Button title={`Começar · ${mmss(intervalTotal(p))}`} icon="play" onPress={() => { const t = Date.now(); setNow(t); setStart(t); }} />}>
       <TopBar title="Intervalado" onBack={() => goBack('/treino')} />
-      <FigureHero move={move} size={220} style={{ alignSelf: 'center' }} />
+      <Figure move={move} size={240} style={{ alignSelf: 'center' }} />
       <Row style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 16 }}>{MOVES.map((m) => <Chip key={m} label={exerciseByKey(m)!.name} active={m === move} onPress={() => setMove(m)} />)}</Row>
       <Section title="Tempos" />
       <Row style={{ gap: 8, marginBottom: 8 }}>{PRESETS.map(([l, v]) => <Chip key={l} label={l} active={v.work === p.work && v.rest === p.rest && v.rounds === p.rounds} onPress={() => setP(v)} />)}</Row>

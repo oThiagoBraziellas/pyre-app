@@ -6,23 +6,30 @@ import { colors } from '../theme';
 import { Reveal } from '../motion';
 import { Columns } from './Columns';
 import { useStore } from '@/state/store';
+import { useNow } from '../hooks';
+import { streakLabel, useTraining } from '../training';
 
-// Busca, assistente e perfil, iguais em todo destino principal.
-export function HubActions() {
-  const name = useStore(s => s.data.profile.me?.name);
-  return <>
+/** Topo igual em todo destino principal: perfil e sequência de um lado, busca e assistente do outro. */
+export function HubBar({ title, note }: { title: string; note?: string }) {
+  const me = useStore((s) => s.data.profile.me);
+  const on = useStore((s) => s.data.settings.main?.modules.treino);
+  const { weeks } = useTraining(useNow().date).streak;
+  return <TopBar title={title} note={note} left={<>
+    <Pressable accessibilityLabel="Meu perfil" accessibilityRole="button" onPress={() => router.push('/perfil')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <Txt center size={13} weight="semibold" style={{ width: 32, lineHeight: 32, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.surface3 }}>{me?.name.slice(0, 1).toUpperCase() || 'P'}</Txt>
+    </Pressable>
+    {on ? <Pressable accessibilityRole="button" accessibilityLabel={`Sequência: ${streakLabel({ weeks }).toLowerCase()}`} onPress={() => router.push('/evolucao')} style={{ height: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+      <Icon name={weeks ? 'flame' : 'flame-outline'} size={20} color={weeks ? colors.accent : colors.textMuted} /><Txt size={15} weight="semibold" num>{weeks}</Txt>
+    </Pressable> : null}
+  </>} right={<>
     <IconButton name="search-outline" label="Buscar" onPress={() => router.push('/busca')} />
     <IconButton name="chatbubble-ellipses-outline" label="Assistente" onPress={() => router.push('/assistente')} />
-    <Pressable accessibilityLabel="Meu perfil" accessibilityRole="button" onPress={() => router.push('/perfil')}
-      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt center size={13} weight="semibold" style={{ width: 30, lineHeight: 30, borderRadius: 15, overflow: 'hidden', backgroundColor: colors.surface3 }}>{name?.slice(0, 1).toUpperCase() || 'P'}</Txt>
-    </Pressable>
-  </>;
+  </>} />;
 }
 
 export function Hub({ title, main, detail }: { title: string; main: React.ReactNode; detail: React.ReactNode }) {
   return <Screen>
-    <TopBar title={title} right={<HubActions />} />
+    <HubBar title={title} />
     <Reveal><Columns main={main} detail={detail} /></Reveal>
   </Screen>;
 }

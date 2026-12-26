@@ -1,29 +1,33 @@
 # PYRE: regras visuais
 
-Referências do Thiago: corrida com mapa escuro e limão; treino em blocos com laranja-fogo, brilho e calendário.
-Decisões de 26/12/2026: laranja-fogo como cor principal, movimento esportivo e forte, e o Pyre como único mascote. O mascote não tem corpo.
+Decisões do Thiago em 26/12/2026: linguagem de app de treino brasileiro (referência de estudo: FitFolio, sem copiar marca, mascote ou textos), azul no lugar do vermelho, sem bonecos cinza, Pyre só com a cabeça.
 
 ## Cor (`src/ui/theme.ts`)
-- `accent` laranja-fogo: ação principal, agora, progresso. Texto em cima usa `onPrimary` (escuro), nunca branco em texto pequeno.
-- `ember` âmbar: descanso, pausa e fim dos degradês.
-- `run` limão: só corrida (rota, botões, números da corrida, dia de corrida no calendário).
-- `power` roxo: só força no calendário e luz da noite no sono.
+- Preto puro, branco e um azul só. Sem brilho, sem degradê, sem segunda cor de destaque.
+- `accent` azul: ação principal, agora e progresso. Texto em cima usa `onPrimary` (branco).
+- `accentSoft`: o mesmo azul, claro. Descanso, pausa e texto pequeno azul sobre preto.
+- Sobre branco use `onLight` (preto), nunca `onPrimary`.
+- `danger` só em apagar e erro.
 
-## Pyre (`src/ui/mascot`)
-- Só a cabeça, nunca com corpo: felino grafite, três listras vermelhas, dois olhos claros verticais. Sem boca, pelo ou focinho.
-- Reage pelo olhar (`Mood`). `PyreHero` em destaque; `PyreSays` para recados; `PyreEmpty` em tela vazia.
+## Texto
+- Figtree. Título de tela com 17, no centro. Números grandes em Oxanium (`num` com 20 ou mais).
 
 ## Exercícios (`src/ui/figure`)
-- Pessoa cinza desenhada em código faz o movimento, com o músculo aceso em laranja. Não é o mascote.
-- `rig.ts` (esqueleto), `moves.ts` (um movimento por exercício). Exercício novo exige movimento; `strength.test.ts` cobra.
+- Desenho de linha de ilustrador: `Figure` alterna as posições; `ExerciseThumb` é linha preta em círculo branco; `ThumbStack` empilha.
+- Arquivos em `assets/exercicios`, licença CC BY-SA 4.0 com crédito em Termos de uso. Exercício novo: entra em `scripts/exercise-art.json` e roda `scripts/exercise-art.py`; `strength.test.ts` cobra.
+- `MuscleMap` segue a mesma linha branca, com o músculo em azul.
+
+## Pyre (`src/ui/mascot`)
+- Só a cabeça: felino grafite, três listras azuis, dois olhos claros verticais. Sem boca, pelo ou focinho.
+- Aparece para falar: cadastro, assistente, avisos, descanso, fim de treino e tela vazia.
 
 ## Peças
-- `HotCard`: borda em brasa que pulsa. Um por tela, no que importa agora.
-- `Flames` e `StreakCard`: fogo em movimento, para sequência e conquista.
-- `Embers`: brasas que sobem uma vez, ao concluir treino ou corrida.
-- `Tile`: bloco do painel com rótulo e número grande.
-- `Ring`: segmentos por série; `live` liga o pulso.
+- `RingRow`: até quatro anéis pequenos ligados por uma linha, no topo de Hoje, Treino e Comida.
+- `HubBar`: perfil e sequência de um lado, busca e assistente do outro.
+- Barra em pílula só com ícones (com nome acessível) e o botão de mais ao lado.
+- Séries em pílulas de carga e repetição. A série da vez tem contorno azul.
+- Bloco azul chapado: só boas-vindas, sequência e treino concluído.
 
 ## Movimento (`src/ui/motion`)
-- `Reveal` escalona a entrada dos blocos; `Press` dá mola ao toque; `useCount` sobe os números; `useLoop` só roda com a tela aberta.
+- `Reveal` escalona a entrada dos blocos; `Press` dá mola ao toque; `useCount` sobe os números.
 - Quem pede menos movimento no aparelho recebe tudo parado.

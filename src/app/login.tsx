@@ -16,7 +16,7 @@ function Check({ value, onChange, children }: { value: boolean; onChange: (v: bo
       style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 8 }}>
       <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: value ? colors.text : colors.textDim,
         backgroundColor: value ? colors.text : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-        {value ? <Icon name="checkmark" size={15} color={colors.onPrimary} /> : null}
+        {value ? <Icon name="checkmark" size={15} color={colors.onLight} /> : null}
       </View>
       <View style={{ flex: 1 }}>{children}</View>
     </Pressable>

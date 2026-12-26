@@ -10,7 +10,6 @@ import { useTraining } from '@/ui/training';
 import { Card, Chip, Gap, Muted, Row, Section, Tile, Txt } from '@/ui/components';
 import { ExerciseThumb } from '@/ui/figure';
 import { PyreHero } from '@/ui/mascot';
-import { Flames } from '@/ui/Fire';
 import { Constancia } from '@/ui/Constancia';
 import { useCount } from '@/ui/motion';
 import { colors, radius } from '@/ui/theme';
@@ -60,14 +59,13 @@ export default function Evolucao() {
 
   return <Hub title="Evolução" main={<>
     {on?.treino ? <>
-      <View style={{ borderRadius: radius.sheet, overflow: 'hidden', padding: 22, minHeight: 230 }}>
-        <Flames />
+      <View style={{ borderRadius: radius.sheet, padding: 22, backgroundColor: colors.accent }}>
         <Row style={{ gap: 8, flex: 1 }}>
-          <View style={{ flex: 1 }}>{streak.weeks ? <><Txt size={76} weight="bold" num>{Math.round(weeks)}</Txt><Txt size={22} weight="bold">{streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}</Txt></> : <Txt size={36} weight="bold">Acenda{'\n'}a chama</Txt>}</View>
-          <PyreHero mood={streak.weeks ? 'forca' : 'normal'} size={streak.weeks ? 180 : 156} color="#FFD43B" />
+          <View style={{ flex: 1 }}>{streak.weeks ? <><Txt size={84} num>{Math.round(weeks)}</Txt><Txt size={18} weight="semibold">{streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}</Txt></> : <Txt size={24} weight="semibold">Comece a sequência</Txt>}</View>
+          <PyreHero mood={streak.weeks ? 'forca' : 'normal'} size={150} />
         </Row>
       </View>
-      <Muted size={14} style={{ marginVertical: 12 }}>{streak.forgiven ? 'Uma semana parada foi perdoada e a chama continua.' : `Meta: ${goal} dias por semana. Uma falha a cada quatro semanas não apaga a chama.`}</Muted>
+      <Muted size={14} style={{ marginVertical: 12 }}>{streak.forgiven ? 'Uma semana parada foi perdoada e a sequência continua.' : `Meta: ${goal} dias por semana. Uma falha a cada quatro semanas não quebra a sequência.`}</Muted>
       <Card><BarChart bars={bars} goal={goal} height={210} /></Card>
     </> : null}
     <Gap h={24} />
@@ -81,7 +79,7 @@ export default function Evolucao() {
     </View>
     {on?.treino && records.length ? <><Section title="Recordes" />
       {records.map(([name, b]) => <Row key={name} style={{ gap: 12, minHeight: 70, borderBottomWidth: 1, borderColor: colors.border }}><ExerciseThumb name={name} size={56} />
-        <Txt weight="semibold" style={{ flex: 1 }}>{name}</Txt><Txt size={18} weight="bold" num>{fmt1(b.weightKg)} kg<Muted size={13}> × {b.reps}</Muted></Txt></Row>)}</> : null}
+        <Txt weight="semibold" style={{ flex: 1 }}>{name}</Txt><Txt size={20} num>{fmt1(b.weightKg)} kg<Muted size={13}> × {b.reps}</Muted></Txt></Row>)}</> : null}
     {tracking ? <><Gap h={24} /><Constancia date={date} entries={[done.map((s) => s.date), studies.map((s) => s.date), habits]} /></> : null}
     <Section title="Detalhes" />
     <LinkRow title="Peso" note={weight ? `${fmt1(weight.kg)} kg no último registro` : 'Registrar o primeiro peso'} icon="trending-up-outline" to="/progresso" />

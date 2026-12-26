@@ -2,13 +2,14 @@ import React, { useId } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { useClock } from '../clock';
+import { colors } from '../theme';
 
 export type Mood = 'normal' | 'forca' | 'feliz' | 'sono' | 'curioso' | 'pensando' | 'surpreso' | 'escuta';
 
-// O Pyre é só a cabeça, sem corpo (decisão do Thiago, 26/12/2026). Desenho original: silhueta grafite, três listras vermelhas, olhos claros verticais.
+// O Pyre é só a cabeça, sem corpo (decisão do Thiago, 26/12/2026). Desenho original: silhueta grafite, três listras azuis, olhos claros verticais.
 const HEAD = 'M0 -43 C15 -43 16 -38 32 -42 C43 -45 40 -30 43 -20 C53 13 47 44 0 44 C-47 44 -53 13 -43 -20 C-40 -30 -43 -45 -32 -42 C-16 -38 -15 -43 0 -43Z';
 const STRIPES = 'M-7 -45 Q-2 -34 0 -15 Q2 -34 7 -45Z M-25 -41 Q-11 -34 -6 -22 Q-9 -38 -16 -43Z M25 -41 Q11 -34 6 -22 Q9 -38 16 -43Z';
-const RED = '#E01A24';
+const STRIPE = colors.accent;
 
 const { sin, exp } = Math;
 function face(mood: Mood, t: number) {
@@ -29,7 +30,6 @@ function Eye({ x, y, len, angle, blink, happy }: { x: number; y: number; len: nu
   const flat = len < 5 || blink > 0.65;
   const d = happy ? 'M-5 1 Q0 -6 5 1' : flat ? 'M-5 0 H5' : `M0 ${-q} V${q}`;
   return <G transform={`translate(${x} ${y}) rotate(${angle * 57.3})`}>
-    <Path d={d} stroke="#fff" strokeWidth={happy || flat ? 7 : 11} strokeLinecap="round" fill="none" opacity={0.16} />
     <Path d={d} stroke="#fff" strokeWidth={happy || flat ? 3.4 : 6.4} strokeLinecap="round" fill="none" />
   </G>;
 }
@@ -38,7 +38,7 @@ function Head({ id, mood, t }: { id: string; mood: Mood; t: number }) {
   const f = face(mood, t);
   return <G transform={`translate(0 ${f.d}) rotate(${f.r * 57.3})`}>
     <Path d={HEAD} fill={`url(#${id}h)`} />
-    <G clipPath={`url(#${id}c)`}><Path d={STRIPES} fill={RED} /></G>
+    <G clipPath={`url(#${id}c)`}><Path d={STRIPES} fill={STRIPE} /></G>
     <Path d={HEAD} fill="none" stroke={`url(#${id}r)`} strokeWidth={1.6} />
     <Eye x={-16 + f.x} y={f.y - 1} len={f.l} angle={f.a} blink={f.blink} happy={f.happy} />
     <Eye x={16 + f.x} y={f.y - 1} len={f.h} angle={f.b} blink={f.blink} happy={f.happy} />

@@ -106,7 +106,7 @@ function Conversation() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', maxWidth: 740, alignSelf: 'center' }}>
         <Row style={{ paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
           <PyreFace size={52} mood={turns[turns.length - 1]?.thinking ? 'pensando' : input ? 'escuta' : 'feliz'} />
-          <View style={{ flex: 1 }}><Txt size={28} weight="bold">Pyre</Txt><Muted size={13}>{access}</Muted></View>
+          <View style={{ flex: 1 }}><Txt size={18} weight="semibold">Pyre</Txt><Muted size={13}>{access}</Muted></View>
           <IconButton name="options-outline" label="Autonomia e privacidade" onPress={saving ? undefined : () => setPreferences(true)} />
         </Row>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"
@@ -165,7 +165,7 @@ function Conversation() {
             onSubmitEditing={() => ask(input)} style={{ flex: 1, minWidth: 0, fontSize: 16, height: 44, color: colors.text, fontFamily: font.regular }} />
           <Pressable disabled={!input.trim() || saving} accessibilityRole="button" accessibilityLabel="Enviar pedido"
             onPress={() => ask(input)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: input.trim() ? colors.text : 'transparent', borderRadius: radius.md }}>
-            <Icon name="arrow-up" color={input.trim() ? colors.onPrimary : colors.textDim} />
+            <Icon name="arrow-up" color={input.trim() ? colors.onLight : colors.textDim} />
           </Pressable>
         </Row>
       </KeyboardAvoidingView>

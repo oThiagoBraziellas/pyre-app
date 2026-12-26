@@ -149,7 +149,7 @@ export default function Player() {
   const go = (i: number) => save({ current: ids[i] });
   if (session.pausedAt) return (
     <Screen>
-      <Gap h={30} /><PyreHero mood="pensando" size={240} color={colors.ember} style={{ alignSelf: 'center', marginBottom: 12 }} /><Txt weight="bold" size={34}>Treino pausado</Txt><Gap />
+      <Gap h={30} /><PyreHero mood="pensando" size={180} style={{ alignSelf: 'center', marginBottom: 12 }} /><Txt weight="bold" size={24}>Treino pausado</Txt><Gap />
       <Muted>{name} · {done} de {total} séries</Muted><Gap />
       <Button title="Retomar treino" onPress={() => {
         const at = Date.now();
@@ -180,31 +180,23 @@ export default function Player() {
       <Row style={{ gap: 4 }}>
         <View style={{ width: 44, marginLeft: -14 }}>{index > 0 && <IconButton name="chevron-back" label="Exercício anterior" onPress={() => go(index - 1)} />}</View>
         <View style={{ flex: 1 }}>
-          <Txt size={30} weight="bold" center>{name}</Txt>
+          <Txt size={20} weight="semibold" center>{name}</Txt>
           <Muted size={14} center num>Exercício {index + 1} de {ids.length}{mate ? ` · combinado com ${mate}` : ''}</Muted>
         </View>
         <View style={{ width: 44, marginRight: -14 }}>{next && <IconButton name="chevron-forward" label="Próximo exercício" onPress={() => go(index + 1)} />}</View>
       </Row>
 
-      <View style={{ alignItems: 'center', paddingVertical: 22 }}>
-        <Ring live size={size} stroke={14} to={resting ? colors.accent : colors.ember} segments={resting ? 1 : rows.length} color={resting ? colors.ember : colors.accent}
-          value={resting ? left / rest!.total : rows.filter(r => r.done).length / rows.length}>
-          {resting ? <>
-            <PyreHero mood={left < 10 ? 'forca' : left % 30 < 15 ? 'feliz' : 'pensando'} size={size * 0.38} color={colors.ember} />
-            <Muted style={{ marginTop: 10 }}>Descanso</Muted>
-            <Txt size={56} weight="bold" num accessibilityRole="timer">{mmss(left)}</Txt>
+      <View style={{ alignItems: 'center', paddingVertical: 10 }}>
+        {resting ? <Ring size={size} value={left / rest!.total}>
+            <Muted>Descanso</Muted>
+            <Txt size={64} num accessibilityRole="timer">{mmss(left)}</Txt>
             <Row style={{ gap: 4 }}>
               <Button title="−15" variant="ghost" small onPress={() => save({ rest: changeRest(rest!, -15, Date.now()) })} />
               <IconButton name={rest!.pausedAt ? 'play' : 'pause'} label={rest!.pausedAt ? 'Retomar descanso' : 'Pausar descanso'} onPress={() => save({ rest: toggleRest(rest!, Date.now()) })} />
               <Button title="+15" variant="ghost" small onPress={() => save({ rest: changeRest(rest!, 15, Date.now()) })} />
             </Row>
-          </> : active ? <>
-            <ExerciseFigure name={name} size={size * 0.52} label={`Demonstração de ${name}`} />
-            <Muted size={14} num>Série {active.setIndex + 1} de {rows.length}</Muted>
-            <Txt size={active.weightKg ? 40 : 24} weight="bold" num center>{load(active.weightKg)}</Txt>
-            <Txt size={18} weight="semibold" num>{amount(name, active.reps)}</Txt>
-          </> : <><PyreHero mood="forca" size={size * 0.56} /><Txt size={22} weight="bold" style={{ marginTop: 12 }}>Exercício feito</Txt></>}
-        </Ring>
+        </Ring> : active ? <ExerciseFigure name={name} size={size} label={`Demonstração de ${name}`} />
+          : <><PyreHero mood="forca" size={size * 0.56} /><Txt size={20} weight="semibold" style={{ marginTop: 12 }}>Exercício feito</Txt></>}
       </View>
 
       {lastDone && resting ? <View style={{ marginBottom: 18 }}>
@@ -215,7 +207,7 @@ export default function Player() {
             return <Pressable key={value} accessibilityRole="radio" aria-checked={on}
               onPress={() => save({ sets: session.sets.map(r => r === lastDone ? { ...r, effort: on ? undefined : value } : r) })}
               style={{ flex: 1, minHeight: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.text : colors.surface3 }}>
-              <Txt weight="medium" color={on ? colors.onPrimary : colors.text}>{label}</Txt>
+              <Txt weight="medium" color={on ? colors.onLight : colors.text}>{label}</Txt>
             </Pressable>;
           })}
         </Row>
@@ -234,9 +226,9 @@ export default function Player() {
       {heat.length ? <Card style={{ marginBottom: 14 }}><Row style={{ gap: 12 }}><PyreFace size={44} mood="curioso" />
         <View style={{ flex: 1 }}><Txt weight="semibold">Aqueça antes</Txt><Muted size={14} num>{heat.map(h => `${load(h.weightKg)} × ${h.reps}`).join('  ·  ')}</Muted></View></Row></Card> : null}
       {plates ? <Row style={{ gap: 6, flexWrap: 'wrap', marginBottom: 10 }}><Muted size={14}>{plates.onlyBar ? 'Só a barra de 20 kg' : 'Cada lado da barra de 20 kg:'}</Muted>
-        {plates.plates.map((p, i) => <View key={i} style={{ minWidth: 34, height: 30, borderRadius: 15, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.surface3 }}><Txt size={13} weight="bold" num>{p.toLocaleString('pt-BR')}</Txt></View>)}</Row> : null}
+        {plates.plates.map((p, i) => <View key={i} style={{ minWidth: 34, height: 30, borderRadius: 15, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.text }}><Txt size={13} weight="bold" num>{p.toLocaleString('pt-BR')}</Txt></View>)}</Row> : null}
       {rows.map((r, i) => (
-        <Row key={r.setIndex} style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border, minHeight: 60 }}>
+        <Row key={r.setIndex} style={{ gap: 6, minHeight: 60 }}>
           <Pressable accessibilityRole="checkbox" aria-checked={r.done} accessibilityLabel={'Marcar série ' + (i + 1)}
             style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }} onPress={() => complete(r)}>
             <Icon name={r.done ? 'checkmark-circle' : 'ellipse-outline'} size={30} color={r.done || r === active ? colors.accent : colors.textDim} />
@@ -244,19 +236,18 @@ export default function Player() {
           <Pressable accessibilityRole="button" accessibilityLabel={`Editar série ${i + 1}: ${load(r.weightKg)}, ${r.reps} repetições`} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => {
             setEditing(r); setWeight(String(r.weightKg).replace('.', ',')); setReps(String(r.reps));
           }}>
-            <Txt size={18} weight="semibold" num>{r.weightKg ? `${load(r.weightKg)} × ` : ''}{amount(name, r.reps, !!r.weightKg)}</Txt>
-            {last?.[i] && <Muted size={13} num>Última vez: {last[i].weightKg ? `${load(last[i].weightKg)} × ` : ''}{amount(name, last[i].reps, !!last[i].weightKg)}</Muted>}
+            <Row style={{ gap: 8 }}>{[load(r.weightKg), amount(name, r.reps)].map((v) => <View key={v} style={{ flex: 1, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface3, borderWidth: 1.5, borderColor: r === active ? colors.accent : colors.surface3 }}><Txt size={16} weight="semibold" num color={r.done ? colors.textMuted : colors.text}>{v}</Txt></View>)}</Row>
+            {last?.[i] && <Muted size={12} num center style={{ marginTop: 3 }}>Última vez: {last[i].weightKg ? `${load(last[i].weightKg)} × ` : ''}{amount(name, last[i].reps, !!last[i].weightKg)}</Muted>}
           </Pressable>
-          <Icon name="create-outline" size={16} color={colors.textDim} />
         </Row>
       ))}
       <Row style={{ gap: 8, marginTop: 12 }}>
         <Button title="Mais uma série" icon="add" variant="ghost" small flex onPress={add} />
         {active ? <Button title="Trocar exercício" icon="swap-horizontal" variant="ghost" small flex onPress={() => setSwapping(true)} /> : null}
       </Row>
-      {next && <Row style={{ gap: 14, marginTop: 16, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: radius.lg, padding: 8 }}>
+      {next && <Row style={{ gap: 14, marginTop: 16, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 10 }}>
         <ExerciseThumb name={next.name} />
-        <View style={{ flex: 1 }}><Muted size={14} num>A seguir · {session.sets.filter(r => r.exerciseId === next.exerciseId).length} × {amount(next.name, next.reps, true)}</Muted><Txt size={17} weight="bold" numberOfLines={1}>{next.name}</Txt></View>
+        <View style={{ flex: 1 }}><Muted size={14} num>A seguir · {session.sets.filter(r => r.exerciseId === next.exerciseId).length} × {amount(next.name, next.reps, true)}</Muted><Txt weight="semibold" numberOfLines={1}>{next.name}</Txt></View>
         <IconButton name="play-skip-forward" label="Ir para o próximo exercício" onPress={() => go(index + 1)} />
       </Row>}
       <Gap />

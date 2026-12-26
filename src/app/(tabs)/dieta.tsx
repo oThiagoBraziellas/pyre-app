@@ -8,13 +8,12 @@ import { newId } from '@/state/db';
 import { consumedOn } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { addDays, fmtInt, hm } from '@/state/time';
-import { Bar, Button, Card, Field, IconButton, Gap, Icon, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
+import { Bar, Button, Card, Field, IconButton, Gap, Icon, Muted, Row, Screen, Section, Sheet, Txt } from '@/ui/components';
 import { setBlockStatus, useNow } from '@/ui/hooks';
-import { HubActions } from '@/ui/layout/Hub';
-import { PyreHero, PyreSays } from '@/ui/mascot';
-import { HotCard } from '@/ui/Fire';
+import { HubBar } from '@/ui/layout/Hub';
+import { PyreSays } from '@/ui/mascot';
 import { Reveal, useCount } from '@/ui/motion';
-import { Ring } from '@/ui/Ring';
+import { RingRow, type RingItem } from '@/ui/Ring';
 import { colors } from '@/ui/theme';
 
 const sign = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n))}${unit}`;
@@ -72,38 +71,24 @@ export default function Dieta() {
     setSwap(null);
   };
 
-  const macro = (label: string, v: number, goal: number) => (
-    <View style={{ flex: 1, gap: 6 }}>
-      <Muted size={13}>{label}</Muted>
-      <Txt weight="semibold" num>{Math.round(v)}<Muted size={13}> / {goal} g</Muted></Txt>
-      <Bar value={v / goal} />
-    </View>
-  );
+  const macro = (icon: RingItem['icon'], label: string, v: number, goal: number): RingItem => ({ icon, label, value: `${Math.round(v)} g`, note: `de ${goal} g`, part: v / goal });
 
   return (
     <Screen>
-      <TopBar title="Comida" note={`${loggedDays} de 7 dias com registro`} right={<HubActions />} />
-      <Reveal><HotCard>
-        <Row style={{ gap: 18 }}>
-          <Ring size={168} stroke={16} value={eaten.kcal / g.kcal} to={colors.ember}>
-            <Txt size={34} weight="bold" num>~{fmtInt(kcalNow)}</Txt><Muted size={13} num>de {fmtInt(g.kcal)} kcal</Muted>
-          </Ring>
-          <View style={{ flex: 1 }}><Txt size={30} weight="bold" num>{fmtInt(Math.abs(g.kcal - eaten.kcal))}</Txt><Muted size={14}>{eaten.kcal <= g.kcal ? 'kcal que ainda cabem hoje' : 'kcal além da referência'}</Muted></View>
-        </Row>
-      <Row style={{ gap: 14, marginVertical: 22 }}>
-        {macro('Proteína', eaten.proteinG, g.proteinG)}
-        {macro('Carboidrato', eaten.carbsG, g.carbsG)}
-        {macro('Gordura', eaten.fatG, g.fatG)}
-      </Row>
-        <Button title="Registrar o que comi" icon="add" onPress={() => router.push('/dieta/registrar')} />
-      </HotCard></Reveal>
+      <HubBar title="Comida" note={`${loggedDays} de 7 dias com registro`} />
+      <RingRow items={[
+        { icon: 'flame', label: 'Calorias', value: fmtInt(kcalNow), note: `de ${fmtInt(g.kcal)}`, part: eaten.kcal / g.kcal },
+        macro('fish', 'Proteína', eaten.proteinG, g.proteinG), macro('leaf', 'Carboidrato', eaten.carbsG, g.carbsG), macro('nutrition', 'Gordura', eaten.fatG, g.fatG),
+      ]} />
+      <Muted center size={14} num style={{ marginVertical: 18 }}>{eaten.kcal <= g.kcal ? `Ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal hoje` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}</Muted>
+      <Button title="Registrar o que comi" icon="add" onPress={() => router.push('/dieta/registrar')} />
       <Gap />
       <Reveal i={2}><Card style={{ overflow: 'hidden' }}>
         <Row style={{ gap: 14 }}>
-          <PyreHero mood="feliz" size={120} color="#4AA8FF" />
+          <Icon name="water" size={30} color={colors.accent} />
           <View style={{ flex: 1, gap: 8 }}>
-            <Txt size={26} weight="bold" num>{fmtInt(mlNow)}<Muted size={15}> de {fmtInt(g.waterMl)} ml</Muted></Txt>
-            <Bar value={ml / g.waterMl} color="#4AA8FF" height={12} />
+            <Txt size={24} weight="semibold" num>{fmtInt(mlNow)}<Muted size={15}> de {fmtInt(g.waterMl)} ml</Muted></Txt>
+            <Bar value={ml / g.waterMl} />
             <Row style={{ gap: 8 }}><Button title="+250" variant="ghost" small flex onPress={() => addWater(250)} /><Button title="+500" variant="ghost" small flex onPress={() => addWater(500)} /></Row>
           </View>
         </Row>
@@ -111,7 +96,7 @@ export default function Dieta() {
       <Gap />
       <Row style={{ gap: 12, alignItems: 'stretch' }}>
         {([['Receitas', 'restaurant', '/dieta/receitas'], ['Código', 'barcode', '/dieta/codigo'], ['Alimentos', 'search', '/dieta/taco']] as const).map(([title, icon, to]) => (
-          <Card key={title} style={{ flex: 1, padding: 14, alignItems: 'center' }} onPress={() => router.push(to)}><Icon name={icon} size={26} color={colors.accent} /><Txt size={14} weight="semibold" center style={{ marginTop: 6 }}>{title}</Txt></Card>
+          <Card key={title} style={{ flex: 1, padding: 14, alignItems: 'center' }} onPress={() => router.push(to)}><Icon name={icon} size={22} /><Txt size={14} weight="semibold" center style={{ marginTop: 6 }}>{title}</Txt></Card>
         ))}
       </Row>
       {check && Math.abs(check.kcal - g.kcal) >= 50 ? <Card style={{ marginTop: 12 }}>

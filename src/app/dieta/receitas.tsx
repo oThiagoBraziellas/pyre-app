@@ -29,7 +29,7 @@ export default function Receitas() {
       {!list.length ? <PyreEmpty mood="pensando">Nenhuma receita com esse filtro.</PyreEmpty> : null}
       {list.map((r) => { const t = nutrientsOf(r.items); return (
         <Card key={r.id} style={{ marginBottom: 10, paddingVertical: 14 }} onPress={() => setOpen(r)}><Row style={{ gap: 16 }}>
-          <Ring size={74} stroke={7} value={(t.proteinG * 4) / t.kcal} to={colors.ember}><Txt size={18} weight="bold" num>{Math.round(t.proteinG)}</Txt><Muted size={11}>g prot.</Muted></Ring>
+          <Ring size={74} stroke={7} value={(t.proteinG * 4) / t.kcal}><Txt size={18} weight="bold" num>{Math.round(t.proteinG)}</Txt><Muted size={11}>g prot.</Muted></Ring>
           <View style={{ flex: 1 }}><Txt size={17} weight="bold">{r.title}</Txt><Muted size={14} num style={{ marginTop: 3 }}>{fmtInt(t.kcal)} kcal · {r.minutes} min</Muted></View>
         </Row></Card>); })}
       <Sheet visible={!!open} onClose={() => setOpen(null)}>

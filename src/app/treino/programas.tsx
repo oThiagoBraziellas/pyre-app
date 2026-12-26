@@ -5,7 +5,7 @@ import { amount, exerciseByKey, PROGRAMS, type Program } from '@/state/catalog';
 import { adoptProgram } from '@/state/plan';
 import { useList, useStore } from '@/state/store';
 import { Button, Card, Chip, Gap, Icon, Muted, Row, Screen, Sheet, TopBar, Txt } from '@/ui/components';
-import { ExerciseThumb, Figure } from '@/ui/figure';
+import { ExerciseThumb, MoveThumb } from '@/ui/figure';
 import { goBack } from '@/ui/nav';
 import { colors } from '@/ui/theme';
 
@@ -21,14 +21,14 @@ export default function Programas() {
       <Row style={{ gap: 8, marginBottom: 14 }}>{([['todos', 'Todos'], ['academia', 'Academia'], ['casa', 'Em casa']] as const).map(([k, l]) => <Chip key={k} label={l} active={place === k} onPress={() => setPlace(k)} />)}</Row>
       {PROGRAMS.filter((p) => place === 'todos' || p.place === place).map((p) => (
         <Card key={p.id} style={{ marginBottom: 12, paddingVertical: 10 }} onPress={() => setOpen(p)}><Row style={{ gap: 14 }}>
-          <Figure move={exerciseByKey(p.sheets[0][1][0][0])!.key} live={false} size={92} />
-          <View style={{ flex: 1 }}><Txt size={20} weight="bold">{p.title}</Txt><Muted size={14}>{p.note}</Muted><Muted size={13} num style={{ marginTop: 4 }}>{p.days} dias por semana · {p.sheets.length} {p.sheets.length === 1 ? 'ficha' : 'fichas'}</Muted></View>
+          <MoveThumb move={exerciseByKey(p.sheets[0][1][0][0])!.key} size={76} />
+          <View style={{ flex: 1 }}><Txt size={17} weight="semibold">{p.title}</Txt><Muted size={14}>{p.note}</Muted><Muted size={13} num style={{ marginTop: 4 }}>{p.days} dias por semana · {p.sheets.length} {p.sheets.length === 1 ? 'ficha' : 'fichas'}</Muted></View>
           <Icon name="chevron-forward" size={18} color={colors.textDim} />
         </Row></Card>
       ))}
       <Sheet visible={!!open} onClose={() => setOpen(null)}>
         {open ? <>
-          <Txt size={26} weight="bold">{open.title}</Txt><Muted num>{open.note}. {open.days} dias por semana{days && days !== open.days ? `; você marcou ${days}` : ''}.</Muted>
+          <Txt size={20} weight="semibold">{open.title}</Txt><Muted num>{open.note}. {open.days} dias por semana{days && days !== open.days ? `; você marcou ${days}` : ''}.</Muted>
           <ScrollView style={{ flexShrink: 1, marginVertical: 12 }}>
             {open.sheets.map(([title, list]) => <View key={title} style={{ marginBottom: 14 }}>
               <Txt size={17} weight="semibold" style={{ marginBottom: 6 }}>{title}</Txt>

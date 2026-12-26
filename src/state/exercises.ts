@@ -1,4 +1,4 @@
-import type { MoveKey } from '@/ui/figure/moves';
+import type { MoveKey } from '@/ui/figure/frames';
 
 export type Equip = 'Barra' | 'Halteres' | 'Máquina' | 'Polia' | 'Peso do corpo' | 'Kettlebell' | 'Acessório';
 export interface CatalogExercise {

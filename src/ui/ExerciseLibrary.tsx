@@ -64,7 +64,7 @@ export function ExerciseLibrary({ onAdd }: { onAdd?: (exercise: CatalogExercise)
                   {onAdd ? <Icon name="add-circle-outline" /> : null}
                 </Row>
               </Pressable>
-              <IconButton name={starred ? 'star' : 'star-outline'} color={starred ? colors.ember : colors.textDim} label={(starred ? 'Desfavoritar ' : 'Favoritar ') + e.name} onPress={() => toggle(e.key)} />
+              <IconButton name={starred ? 'star' : 'star-outline'} color={starred ? colors.accentSoft : colors.textDim} label={(starred ? 'Desfavoritar ' : 'Favoritar ') + e.name} onPress={() => toggle(e.key)} />
             </Row>
           );
         })}

@@ -14,12 +14,11 @@ export function RouteMap({ points, follow, padding = { top: 40, bottom: 40 } }: 
           ? <Camera center={[last.lon, last.lat]} zoom={16} pitch={PITCH} padding={pad} duration={600} easing="ease" />
           : <Camera bounds={bounds(points)} padding={pad} duration={0} />}
         <GeoJSONSource id="rota" data={lines(points)}>
-          <Layer id="rota-brilho" type="line" style={{ lineColor: colors.run, lineWidth: 18, lineBlur: 14, lineOpacity: 0.45, lineCap: 'round', lineJoin: 'round' }} />
-          <Layer id="rota-linha" type="line" style={{ lineColor: colors.run, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }} />
+          <Layer id="rota-linha" type="line" style={{ lineColor: colors.accent, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }} />
         </GeoJSONSource>
         {last ? (
           <GeoJSONSource id="agora" data={{ type: 'Point', coordinates: [last.lon, last.lat] }}>
-            <Layer id="agora-ponto" type="circle" style={{ circleRadius: 8, circleColor: colors.run, circleStrokeColor: colors.bg, circleStrokeWidth: 3 }} />
+            <Layer id="agora-ponto" type="circle" style={{ circleRadius: 8, circleColor: colors.accent, circleStrokeColor: colors.bg, circleStrokeWidth: 3 }} />
           </GeoJSONSource>
         ) : null}
       </Map>

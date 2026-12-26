@@ -5,17 +5,17 @@ import { nowBlock } from '@/engines';
 import type { EnergyLevel } from '@/engines/readiness';
 import { consumedOn, templateForDay } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
-import { dur, fmtInt, greeting, hm, longDate, weekOf, weekdayOf } from '@/state/time';
+import { dur, fmt1, fmtInt, greeting, hm, longDate, weekOf, weekdayOf } from '@/state/time';
 import { Columns } from '@/ui/layout/Columns';
-import { HubActions, LinkRow } from '@/ui/layout/Hub';
+import { HubBar, LinkRow } from '@/ui/layout/Hub';
 import { Reveal } from '@/ui/motion';
 import { Timeline } from '@/ui/Timeline';
 import { exerciseByName } from '@/state/catalog';
-import { FigureHero } from '@/ui/figure';
+import { Figure } from '@/ui/figure';
 import { PyreEmpty, PyreHero, type Mood } from '@/ui/mascot';
-import { HotCard, StreakCard } from '@/ui/Fire';
-import { Ring } from '@/ui/Ring';
-import { fitTitle, Bar, Button, Card, Gap, Icon, ListItem, Muted, Row, Screen, Section, Tile, TopBar, Txt } from '@/ui/components';
+import { RingRow, type RingItem } from '@/ui/Ring';
+import { WeekStrip } from '@/ui/WeekStrip';
+import { fitTitle, Bar, Button, Card, Gap, ListItem, Muted, Row, Screen, Section, Txt } from '@/ui/components';
 import { openBlock, setBlockStatus, useDayPlan, useNow, useSleepState } from '@/ui/hooks';
 import { useTraining } from '@/ui/training';
 import { colors, radius } from '@/ui/theme';
@@ -34,6 +34,7 @@ export default function Hoje() {
   const training = useTraining(now.date);
   const studies = useList('study_sessions');
   useStore((s) => s.data.meals);
+  const water = useStore((s) => s.data.water[now.date]);
   const routines = useList('routines').filter((r) => !r.paused && (r.kind === 'task' ? !r.done.length : !r.done.includes(now.date)));
   if (!profile || !settings) {
     return <Screen><Gap h={40} /><Txt>Perfil não encontrado.</Txt><Gap /><Button title="Configurar" onPress={() => router.replace('/onboarding')} /></Screen>;
@@ -52,9 +53,25 @@ export default function Hoje() {
   const first = cur?.kind === 'treino' ? exerciseByName(templateForDay(now.date, profile).template?.exercises[0]?.name ?? '') : undefined;
   const late = blocks.some((b) => b.status === 'pendente' && !b.fixed && b.start + b.durationMin <= now.min);
 
+  const ml = water?.ml ?? 0;
+  const studyPlan = blocks.filter((b) => b.kind === 'estudo').reduce((a, b) => a + b.durationMin, 0);
+  const studied = studies.filter((x) => x.date === now.date).reduce((a, x) => a + x.minutes, 0);
+  const slept = sleep?.night?.minutes ?? 0;
+  const rings = ([
+    on.treino && { icon: 'barbell', label: 'Treinos', value: `${training.perWeek[0]}`, note: `de ${training.goal} na semana`, part: training.perWeek[0] / training.goal },
+    on.dieta && { icon: 'restaurant', label: 'Calorias', value: fmtInt(eaten.kcal), note: `de ${fmtInt(g.kcal)}`, part: eaten.kcal / g.kcal },
+    on.dieta && { icon: 'water', label: 'Água', value: `${fmt1(ml / 1000)} L`, note: `de ${fmt1(g.waterMl / 1000)} L`, part: ml / g.waterMl },
+    on.sono && { icon: 'moon', label: 'Sono', value: slept ? dur(slept) : '–', note: `de ${dur(settings.sleepGoalMin)}`, part: slept / settings.sleepGoalMin },
+    on.estudos && { icon: 'book', label: 'Estudos', value: `${studied} min`, note: studyPlan ? `de ${studyPlan} min` : 'hoje', part: studyPlan ? studied / studyPlan : 0 },
+  ] as (RingItem | false)[]).filter((x) => !!x).slice(0, 4);
+
   return (
     <Screen>
-      <TopBar title={`${greeting(now.min)}, ${profile.name.split(' ')[0]}`} note={longDate(now.date)} right={<HubActions />} />
+      <HubBar title={`${greeting(now.min)}, ${profile.name.split(' ')[0]}`} note={longDate(now.date)} />
+      <WeekStrip days={week} today={now.date} planned={(d) => on.treino && profile.trainingDays.includes(weekdayOf(d))} done={(d) => training.days.has(d)} />
+      <Gap h={18} />
+      <RingRow items={rings} />
+      <Gap h={20} />
       <Columns main={<>
         {on.sono && !checkin && now.min < 14 * 60 ? (
           <Card style={{ marginBottom: 12 }}>
@@ -72,7 +89,7 @@ export default function Hoje() {
         ) : null}
 
         <Reveal>
-          <HotCard>
+          <Card>
             {cur ? <>
               <Row style={{ gap: 8 }}>
                 <View style={{ backgroundColor: isNow ? colors.accent : colors.surface3, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 }}>
@@ -80,24 +97,24 @@ export default function Hoje() {
                 </View>
                 <Muted size={14} num>{hm(cur.start)} – {hm(cur.start + cur.durationMin)}</Muted>
               </Row>
-              <Row style={{ minHeight: 190, gap: 8 }}>
+              <Row style={{ minHeight: 170, gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                  <Txt size={fitTitle(curTitle, 36)} weight="bold">{curTitle}</Txt>
+                  <Txt size={fitTitle(curTitle, 28)} weight="semibold">{curTitle}</Txt>
                   <Muted num style={{ marginTop: 6 }}>{[cur.subtitle === `${cur.durationMin} min` ? null : cur.subtitle, `${cur.durationMin} min`, cur.fixed && 'horário fixo'].filter(Boolean).join(' · ')}</Muted>
                 </View>
-                {first ? <FigureHero move={first.key} muscle={first.muscle} size={176} style={{ marginRight: -10 }} /> : <PyreHero mood={MOOD[cur.kind]} size={170} style={{ marginRight: -10 }} />}
+                {first ? <Figure move={first.key} size={170} /> : <PyreHero mood={MOOD[cur.kind]} size={130} />}
               </Row>
               {isNow && <View style={{ marginTop: 8 }}><Bar value={(now.min - cur.start) / cur.durationMin} /></View>}
               <Row style={{ gap: 10, marginTop: 18 }}>
                 <Button title={cur.status === 'em_andamento' ? 'Continuar' : 'Iniciar'} icon="play" flex onPress={() => { setBlockStatus(now.date, cur.id, 'em_andamento', `${cur.title} iniciado.`); openBlock(cur); }} />
                 <Button title="Já fiz" variant="light" onPress={() => setBlockStatus(now.date, cur.id, 'feito', `${cur.title} concluído.`)} />
               </Row>
-            </> : <Row style={{ minHeight: 190, gap: 8 }}>
-              <View style={{ flex: 1 }}><Txt size={32} weight="bold">Nada mais por hoje</Txt>
+            </> : <Row style={{ gap: 8 }}>
+              <View style={{ flex: 1 }}><Txt size={22} weight="semibold">Nada mais por hoje</Txt>
                 <Muted style={{ marginTop: 6 }}>{late ? 'Alguns blocos passaram do horário. Dá para remarcar abaixo.' : 'O resto do dia está livre.'}</Muted></View>
-              <PyreHero mood="sono" size={170} />
+              <PyreHero mood="sono" size={110} />
             </Row>}
-          </HotCard>
+          </Card>
         </Reveal>
         {on.treino && sleep && sleep.readiness.level !== 'normal' ? (
           <ListItem title={sleep.readiness.message} subtitle="Ver opção mais leve" onPress={() => router.push('/treino')} />
@@ -109,28 +126,9 @@ export default function Hoje() {
         {blocks.length === 0 ? <PyreEmpty mood="pensando">Nada planejado para hoje.</PyreEmpty>
           : <Timeline blocks={blocks} nowMin={now.min} currentId={cur?.id} isNow={isNow} onOpen={openBlock} />}
       </>} detail={<>
-        <View style={{ gap: 12, marginTop: 12 }}>
-          {on.treino && <Reveal i={1}><Row style={{ gap: 12, alignItems: 'stretch' }}>
-            <StreakCard weeks={training.streak.weeks} style={{ flex: 1 }} onPress={() => router.push('/evolucao')} />
-            <Tile icon="barbell" title="Semana" onPress={() => router.push('/treino')} value={<>{training.perWeek[0]}<Muted size={16}> de {training.goal} dias</Muted></>}>
-              <Row style={{ gap: 4, marginVertical: 10 }}>{week.map((d) => <View key={d} style={{ flex: 1, height: 26, borderRadius: 8, backgroundColor: training.days.has(d) ? colors.accent : profile.trainingDays.includes(weekdayOf(d)) ? colors.borderStrong : colors.surface3 }} />)}</Row>
-            </Tile>
-          </Row></Reveal>}
-          <Reveal i={2}><Row style={{ gap: 12, alignItems: 'stretch' }}>
-            {on.dieta && <Card style={{ flex: 1, alignItems: 'center', padding: 14 }} onPress={() => router.push('/dieta')}>
-              <Ring size={116} stroke={11} value={eaten.kcal / g.kcal} to={colors.ember}><Txt size={24} weight="bold" num>{fmtInt(eaten.kcal)}</Txt><Muted size={12}>kcal</Muted></Ring>
-              <Txt size={14} weight="medium" style={{ marginTop: 8 }} num>{Math.round(eaten.proteinG)} de {g.proteinG} g prot.</Txt>
-            </Card>}
-            {on.sono && <Card style={{ flex: 1, overflow: 'hidden', minHeight: 172, justifyContent: 'space-between' }} onPress={() => router.push('/sono')}>
-              <View><Txt size={26} weight="bold" num>{sleep?.night ? dur(sleep.night.minutes) : 'Sono'}</Txt><Muted size={13}>{sleep?.night ? 'na última noite' : 'Anotar a última noite'}</Muted></View>
-              <PyreHero mood="sono" size={124} color={colors.power} style={{ alignSelf: 'center', marginTop: -34, marginBottom: -12 }} />
-            </Card>}
-          </Row></Reveal>
-          {on.estudos && <Reveal i={3}><Card onPress={() => router.push('/estudos')}><Row style={{ gap: 14 }}>
-            <Icon name="book" size={24} color={colors.accent} /><View style={{ flex: 1 }}><Txt size={18} weight="bold">Estudos</Txt><Muted size={14} num>{fmtInt(studyMin)} min nesta semana</Muted></View><Icon name="chevron-forward" size={18} color={colors.textDim} />
-          </Row></Card></Reveal>}
-        </View>
-        <Gap />
+        <Section title="Mais" />
+        {on.sono && <LinkRow title="Sono" note={slept ? `${dur(slept)} na última noite` : 'Anotar a última noite'} icon="moon-outline" to="/sono" />}
+        {on.estudos && <LinkRow title="Estudos" note={`${fmtInt(studyMin)} min nesta semana`} icon="book-outline" to="/estudos" />}
         <LinkRow title="Tarefas e hábitos" note={routines.length ? `${routines[0].title}${routines.length > 1 ? ` e mais ${routines.length - 1}` : ''}` : 'Tudo em dia'} icon="checkbox-outline" to="/planejamento" />
         {on.agenda && <LinkRow title="Agenda" icon="calendar-outline" to="/agenda" />}
         <LinkRow title="Avisos" icon="notifications-outline" to="/avisos" />

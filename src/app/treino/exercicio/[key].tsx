@@ -26,11 +26,11 @@ export default function Exercicio() {
   return (
     <Screen footer={<Button title="Adicionar a uma ficha" icon="add" onPress={() => setAdding(true)} />}>
       <TopBar title={e.name} onBack={() => goBack('/treino/biblioteca')} />
-      <Card style={{ alignItems: 'center', overflow: 'hidden' }}><ExerciseDemonstration name={e.name} /></Card>
+      <ExerciseDemonstration name={e.name} />
       <Row style={{ gap: 8, flexWrap: 'wrap', marginTop: 14 }}>{[e.muscle, e.equip, e.compound ? 'Vários músculos' : 'Um músculo'].map((l) => <Chip key={l} label={l} />)}</Row>
       <Section title="Como fazer" />
       {e.steps.map((s, i) => <Row key={s} style={{ gap: 14, alignItems: 'flex-start', paddingVertical: 10 }}>
-        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><Txt weight="bold" num color={colors.onPrimary}>{i + 1}</Txt></View>
+        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Txt weight="bold" num>{i + 1}</Txt></View>
         <Txt size={16} style={{ flex: 1, paddingTop: 3 }}>{s}</Txt></Row>)}
       <PyreSays mood="surpreso" note={e.mistake} style={{ marginTop: 10 }}>Erro comum</PyreSays>
       <Section title="Seu histórico" />

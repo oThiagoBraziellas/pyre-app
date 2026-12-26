@@ -1,16 +1,14 @@
-import React, { useEffect, useId, useState } from 'react';
-import { Animated, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
-import { Glow } from './Glow';
-import { useLoop, useTween } from './motion';
+import React, { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { Icon, Muted, Row, Txt, type IconName } from './components';
+import { useTween } from './motion';
 import { colors } from './theme';
 
 /** Anel em segmentos (séries do treino) ou contínuo (descanso, foco). `value` vai de 0 a 1. */
-export function Ring({ value, segments = 1, size = 240, stroke = 12, color = colors.accent, to, live, children }: {
-  value: number; segments?: number; size?: number; stroke?: number; color?: string; /** cor final do degradê */ to?: string; /** brasa pulsando atrás */ live?: boolean; children?: React.ReactNode;
+export function Ring({ value, segments = 1, size = 240, stroke = 10, color = colors.accent, children }: {
+  value: number; segments?: number; size?: number; stroke?: number; color?: string; children?: React.ReactNode;
 }) {
-  const id = useId().replace(/\W/g, '');
-  const pulse = useLoop(1100, !!live);
   const target = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
   const tween = useTween(target, 500);
   const [shown, setShown] = useState(target);
@@ -26,13 +24,30 @@ export function Ring({ value, segments = 1, size = 240, stroke = 12, color = col
   );
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {live ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -size * 0.2, right: -size * 0.2, top: -size * 0.2, bottom: -size * 0.2, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0.95] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.05] }) }] }}><Glow color={color} opacity={0.55} /></Animated.View> : null}
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-        <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={color} /><Stop offset="1" stopColor={to ?? color} /></LinearGradient></Defs>
         {Array.from({ length: segments }, (_, i) => arc(i, 1, colors.surface3, 'f'))}
-        {Array.from({ length: segments }, (_, i) => arc(i, Math.min(1, Math.max(0, filled - i)), `url(#${id})`, 'v'))}
+        {Array.from({ length: segments }, (_, i) => arc(i, Math.min(1, Math.max(0, filled - i)), color, 'v'))}
       </Svg>
       {children}
     </View>
+  );
+}
+
+export type RingItem = { icon: IconName; label: string; value: string; note?: string; part: number };
+/** Resumo do dia ou da semana: anéis pequenos ligados por uma linha. */
+export function RingRow({ items }: { items: RingItem[] }) {
+  const size = 54;
+  return (
+    <Row style={{ alignItems: 'flex-start' }}>
+      {items.map((x, i) => (
+        <View key={x.label} accessible accessibilityLabel={`${x.label}: ${x.value}${x.note ? `, ${x.note}` : ''}`} style={{ flex: 1, alignItems: 'center' }}>
+          {i ? <View style={{ position: 'absolute', top: size / 2 - 1, left: '-50%', right: '50%', marginHorizontal: size / 2, height: 2, backgroundColor: colors.surface3 }} /> : null}
+          <View style={{ backgroundColor: colors.bg, borderRadius: size / 2 }}><Ring value={x.part} size={size} stroke={4}><Icon name={x.icon} size={18} color={x.part >= 1 ? colors.accentSoft : colors.text} /></Ring></View>
+          <Muted size={12} center style={{ marginTop: 8 }}>{x.label}</Muted>
+          <Txt size={16} weight="semibold" num center style={{ marginTop: 2 }}>{x.value}</Txt>
+          {x.note ? <Muted size={11} num center>{x.note}</Muted> : null}
+        </View>
+      ))}
+    </Row>
   );
 }
