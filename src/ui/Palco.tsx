@@ -55,8 +55,9 @@ export function Palco({ move, title, note, art = 148, titleSize = 34, lift = 28,
   return <View style={{ backgroundColor: colors.accent, borderRadius: radius.lg, overflow: 'hidden', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14, ...style }}>
     <Plate size={art * 1.7} />
     {children}
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', minHeight: actor, marginTop: children ? (width < 360 ? 0 : -lift) : 6 }}>
-      <View style={{ flex: 1, paddingRight: 6, gap: 4 }}>
+    {/* Sobe por cima do cabeçalho: sem isto o texto engole o toque na metade de baixo do "Voltar". */}
+    <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-end', minHeight: actor, marginTop: children ? (width < 360 ? 0 : -lift) : 6 }}>
+      <View pointerEvents="none" style={{ flex: 1, paddingRight: 6, gap: 4 }}>
         {title ? <Txt size={size} weight="display" color={colors.onPrimary} accessibilityRole="header">{title}</Txt> : null}
         {note ? <Txt size={14} weight="medium" color={colors.onPrimary} num>{note}</Txt> : null}
       </View>

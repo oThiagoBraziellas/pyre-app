@@ -61,7 +61,7 @@ export default function Revisao() {
     }>
       <Gap h={6} /><ProgressTop value={i / queue.length} />
       <Row style={{ paddingVertical: 14, gap: 12 }}>
-        <Pressable onPress={() => goBack('/estudos')} accessibilityLabel="Voltar"><Icon name="arrow-back" color={colors.textMuted} /></Pressable>
+        <Pressable accessibilityRole="button" hitSlop={12} onPress={() => goBack('/estudos')} accessibilityLabel="Voltar"><Icon name="arrow-back" color={colors.textMuted} /></Pressable>
         <Txt size={18} weight="semibold" style={{ flex: 1 }}>Revisão</Txt>
         <Muted num>{i + 1} de {queue.length}</Muted>
       </Row>

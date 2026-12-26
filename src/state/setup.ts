@@ -74,10 +74,10 @@ export function routine(draft: Setup, previous?: Settings) {
   if (!validTime(d.bed) || !validTime(d.wake)) return { error: 'Confira os horários de sono. Use o formato 23:00.' };
   const bedtimeMin = parseHM(d.bed)!;
   const wakeMin = parseHM(d.wake)!;
-  const sleepGoalMin = (wakeMin - bedtimeMin + 1440) % 1440;
-  if (!sleepGoalMin) return { error: 'Escolha horários diferentes para dormir e acordar.' };
-  return { settings: {
-    bedtimeMin, wakeMin, sleepGoalMin,
+  const inBedMin = (wakeMin - bedtimeMin + 1440) % 1440;
+  if (!inBedMin) return { error: 'Escolha horários diferentes para dormir e acordar.' };
+  return { inBedMin, settings: {
+    bedtimeMin, wakeMin, sleepGoalMin: Math.min(540, Math.max(420, inBedMin)), // referência para adultos: 7 a 9 horas
     work: start === null || end === null ? null : { start, end },
     modules: d.modules,
   } };

@@ -1,14 +1,14 @@
 import type { WeightPoint } from './types';
 
-export const DEFAULT_LOSS_RATE = 0.5; // kg/semana
+export const DEFAULT_LOSS_RATE = 0.5; // kg/semana; em corpo leve, no máximo 0,7% do peso
 export const DEFAULT_GAIN_RATE = 0.25;
 
-function rateFor(currentKg: number, targetKg: number, weeklyRateKg?: number): number {
+export function rateFor(currentKg: number, targetKg: number, weeklyRateKg?: number): number {
   if (weeklyRateKg !== undefined && weeklyRateKg > 0) return weeklyRateKg;
-  return targetKg < currentKg ? DEFAULT_LOSS_RATE : DEFAULT_GAIN_RATE;
+  return targetKg < currentKg ? Math.min(DEFAULT_LOSS_RATE, currentKg * 0.007) : DEFAULT_GAIN_RATE;
 }
 
-/** Semanas inteiras até o alvo no ritmo dado (padrão: perda 0,5, ganho 0,25 kg/sem). */
+/** Semanas inteiras até o alvo no ritmo dado (padrão: perda até 0,5, ganho 0,25 kg/sem). */
 export function weeksToTarget(currentKg: number, targetKg: number, weeklyRateKg?: number): number {
   const diff = Math.abs(targetKg - currentKg);
   if (diff < 1e-9) return 0;

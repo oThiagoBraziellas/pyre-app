@@ -9,6 +9,10 @@ describe('configuração inicial', () => {
     expect(result.settings?.work).toBeNull();
     expect(result.settings?.modules.treino).toBe(false);
   });
+  it('meta de sono fica entre 7 e 9 horas mesmo com a noite curta', () => {
+    expect(routine({ ...initialSetup(), bed: '01:00', wake: '06:00' })).toMatchObject({ inBedMin: 300, settings: { sleepGoalMin: 420 } });
+    expect(routine({ ...initialSetup(), bed: '21:00', wake: '08:00' }).settings?.sleepGoalMin).toBe(540);
+  });
   it('converte uma janela de trabalho válida', () => {
     expect(routine({ ...initialSetup(), workStart: '9:30', workEnd: '18:00' }).settings?.work)
       .toEqual({ start: 570, end: 1080 });

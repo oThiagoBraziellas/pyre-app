@@ -15,7 +15,8 @@ export function bestRun<T extends { distanceM: number; activeSec: number }>(runs
 
 /** Batimento máximo por idade: 208 − 0,7 × idade (Tanaka, 2001). O de cada pessoa varia uns 10 para mais ou para menos. */
 export const maxHeart = (age: number) => Math.round(208 - 0.7 * age);
-const ZONES = [['Muito leve', 0.5, 0.6], ['Leve', 0.6, 0.7], ['Moderado', 0.7, 0.8], ['Forte', 0.8, 0.9], ['Máximo', 0.9, 1]] as const;
+/** Faixas do Colégio Americano de Medicina do Esporte, em parte do batimento máximo. */
+const ZONES = [['Leve', 0.57, 0.63], ['Moderado', 0.64, 0.76], ['Forte', 0.77, 0.95], ['Máximo', 0.96, 1]] as const;
 export const heartZones = (age: number) => ZONES.map(([name, a, b]) => ({ name, from: Math.round(maxHeart(age) * a), to: Math.round(maxHeart(age) * b) }));
 
 /** Cintura dividida pela altura. Abaixo de 0,5 é a referência para adultos. */

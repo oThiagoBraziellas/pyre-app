@@ -76,8 +76,10 @@ export default function Estudos() {
     setTimer(timer.pausedAt ? { ...timer, pausedMs: timer.pausedMs + at - timer.pausedAt, pausedAt: null } : { ...timer, pausedAt: at });
   };
   const conclude = () => {
-    if (timer?.phase === 'foco') log(Math.round(elapsedOf(timer, Date.now()) / 60));
+    const min = timer?.phase === 'foco' ? Math.round(elapsedOf(timer, Date.now()) / 60) : null;
     setTimer(null);
+    if (min === 0) return useStore.getState().showToast('Menos de um minuto não entra na conta.');
+    if (min) log(min);
     if (useStore.getState().data.blocks[today]?.blocks.some((b) => b.id === 'study-main')) setBlockStatus(today, 'study-main', 'feito', 'Estudo concluído.');
   };
 

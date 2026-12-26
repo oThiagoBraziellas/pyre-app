@@ -27,3 +27,7 @@ test('alvo igual ao atual e ritmo inválido', () => {
   expect(weeksToTarget(70, 70)).toBe(0);
   expect(weeksToTarget(80, 79, 0)).toBe(2); // ritmo ≤ 0 usa o padrão
 });
+
+test('corpo leve perde mais devagar', () => {
+  expect(weeksToTarget(55, 51)).toBe(11); // 0,385 kg por semana, não 0,5
+});

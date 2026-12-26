@@ -35,5 +35,19 @@ test('macros manutenção e performance', () => {
 test('água arredonda a 50 ml e carbo nunca negativo', () => {
   expect(macroTargets(woman, 'leve', 'manutencao').waterMl).toBe(2100);
   const tiny = macroTargets({ sex: 'F', weightKg: 150, heightCm: 100, ageYears: 90 }, 'sedentario', 'perda');
-  expect(tiny.carbsG).toBe(0);
+  expect(tiny.carbsG).toBeGreaterThanOrEqual(0);
+});
+
+test('com peso alto os macros continuam cabendo nas calorias', () => {
+  const m = macroTargets({ sex: 'F', weightKg: 130, heightCm: 170, ageYears: 40 }, 'sedentario', 'perda');
+  expect(m.proteinG * 4 + m.fatG * 9 + m.carbsG * 4).toBeLessThanOrEqual(m.kcal + 4);
+  expect(m.carbsG).toBeGreaterThan(130);
+  expect(m.waterMl).toBeLessThan(3000);
+});
+
+test('o corte respeita o gasto em repouso, o piso e quem já está abaixo da faixa', () => {
+  const small = { sex: 'F' as const, weightKg: 50, heightCm: 155, ageYears: 60 };
+  expect(macroTargets(small, 'sedentario', 'perda').kcal).toBe(macroTargets(small, 'sedentario', 'manutencao').kcal);
+  const thin = { sex: 'F' as const, weightKg: 48, heightCm: 170, ageYears: 25 };
+  expect(macroTargets(thin, 'leve', 'perda')).toEqual(macroTargets(thin, 'leve', 'manutencao'));
 });
