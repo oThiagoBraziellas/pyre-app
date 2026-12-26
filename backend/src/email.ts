@@ -32,29 +32,16 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 function layout(title: string, lines: string[], cta: { label: string; url: string }, foot: string) {
   const text = `${title}\n\n${lines.join('\n\n')}\n\n${cta.label}: ${cta.url}\n\n${foot}\n\nPYRE`;
-  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#0b0b0c;font-family:Helvetica,Arial,sans-serif;color:#ececec">
+  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#000000;font-family:Helvetica,Arial,sans-serif;color:#ececec">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:480px" cellpadding="0" cellspacing="0">
-<tr><td style="font-size:20px;font-weight:700;letter-spacing:2px;color:#e0312b;padding-bottom:24px">PYRE</td></tr>
+<tr><td style="font-size:20px;font-weight:700;letter-spacing:2px;color:#ffffff;padding-bottom:24px">PYRE</td></tr>
 <tr><td style="font-size:22px;font-weight:700;padding-bottom:16px">${esc(title)}</td></tr>
 ${lines.map((l) => `<tr><td style="font-size:15px;line-height:22px;color:#c8c8c8;padding-bottom:12px">${esc(l)}</td></tr>`).join('')}
-<tr><td style="padding:16px 0 24px"><a href="${esc(cta.url)}" style="display:inline-block;background:#e0312b;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 22px;border-radius:10px">${esc(cta.label)}</a></td></tr>
+<tr><td style="padding:16px 0 24px"><a href="${esc(cta.url)}" style="display:inline-block;background:#206cff;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 22px;border-radius:999px">${esc(cta.label)}</a></td></tr>
 <tr><td style="font-size:13px;line-height:19px;color:#8a8a8a">${esc(foot)}<br><br>Se o botão não abrir, copie este endereço:<br><span style="word-break:break-all">${esc(cta.url)}</span></td></tr>
 </table></td></tr></table></body></html>`;
   return { text, html };
-}
-
-export function verifyMail(to: string, url: string): Mail {
-  return {
-    to,
-    subject: 'Confirme seu e-mail no PYRE',
-    ...layout(
-      'Confirme seu e-mail',
-      ['Falta um passo para sua conta ficar ativa. Toque no botão abaixo. O link vale por 48 horas.'],
-      { label: 'Confirmar e-mail', url },
-      'Se você não criou uma conta no PYRE, ignore esta mensagem.',
-    ),
-  };
 }
 
 export function resetMail(to: string, url: string): Mail {

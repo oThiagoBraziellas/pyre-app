@@ -9,6 +9,7 @@ import { fmtInt, hm, mmss, todayISO, weekOf } from '@/state/time';
 import { Button, Card, Chip, Field, Gap, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 import { setBlockStatus } from '@/ui/hooks';
 import { HubBar } from '@/ui/layout/Hub';
+import { Palco } from '@/ui/Palco';
 import { Ring } from '@/ui/Ring';
 import { PyreHero } from '@/ui/mascot';
 import { Reveal } from '@/ui/motion';
@@ -84,18 +85,14 @@ export default function Estudos() {
     <Screen>
       {running ? <Awake /> : null}
       <HubBar title="Estudos" note={`${fmtInt(weekMin)} min nesta semana`} />
-      {due ? <Card style={{ marginBottom: 12 }}>
-        <Row style={{ gap: 12 }}>
-          <View style={{ flex: 1 }}><Txt size={18} weight="semibold" num>{due === 1 ? '1 cartão para revisar' : `${due} cartões para revisar`}</Txt><Muted size={14}>Cada um volta perto da hora de esquecer</Muted></View>
-          <Button title="Revisar" small onPress={() => router.push('/estudos/revisao')} />
-        </Row>
-      </Card> : null}
+      <Palco move="ler" style={{ marginBottom: 12 }} title={due ? due === 1 ? '1 cartão para revisar' : `${due} cartões para revisar` : 'Bora focar'} note={due ? 'Cada um volta perto da hora de esquecer' : studyAt !== undefined ? `Planejado às ${hm(studyAt)}` : undefined}
+        bottom={due ? <Button title="Revisar" variant="light" style={{ marginTop: 12 }} onPress={() => router.push('/estudos/revisao')} /> : null} />
       <Reveal><Card style={{ alignItems: 'center', paddingVertical: 28 }}>
         <Ring size={280} stroke={14} value={timer ? (length ? elapsed / length : 1) : 0} color={timer?.phase === 'pausa' ? colors.accentSoft : colors.accent}>
           <PyreHero mood={timer?.phase === 'pausa' ? 'feliz' : 'curioso'} size={110} />
           <Muted numberOfLines={1} style={{ maxWidth: 170, marginTop: 10 }}>{timer?.phase === 'pausa' ? 'Pausa' : active?.name ?? 'Sem matéria'}</Muted>
           <Txt size={54} num accessibilityRole="timer">{mmss(length ? Math.ceil(length - elapsed) : elapsed)}</Txt>
-          <Muted size={14} num>{todayMin ? `${todayMin} min hoje` : studyAt !== undefined ? `Planejado às ${hm(studyAt)}` : ''}</Muted>
+          <Muted size={14} num>{todayMin ? `${todayMin} min hoje` : ''}</Muted>
         </Ring>
         {!timer ? <Row style={{ gap: 8, marginTop: 20 }}>{MODES.map((m, i) => <Chip key={m.label} label={m.label} active={i === mode} onPress={() => setMode(i)} />)}</Row> : null}
         <Row style={{ gap: 12, marginTop: 20, alignSelf: 'stretch' }}>

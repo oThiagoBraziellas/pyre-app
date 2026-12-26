@@ -71,7 +71,7 @@ export default function Intervalo() {
   );
   return (
     <Screen footer={<Button title={`Começar · ${mmss(intervalTotal(p))}`} icon="play" onPress={() => { const t = Date.now(); setNow(t); setStart(t); }} />}>
-      <TopBar title="Intervalado" onBack={() => goBack('/treino')} />
+      <TopBar scene="burpee" title="Intervalado" onBack={() => goBack('/treino')} />
       <Figure move={move} size={240} style={{ alignSelf: 'center' }} />
       <Row style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 16 }}>{MOVES.map((m) => <Chip key={m} label={exerciseByKey(m)!.name} active={m === move} onPress={() => setMove(m)} />)}</Row>
       <Section title="Tempos" />

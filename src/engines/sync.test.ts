@@ -52,7 +52,7 @@ test('a interface mantém a versão local quando SQLite recusa uma atualização
 test.each([[0, 'clear'], [1, 'confirm']] as const)('saída após expiração com %i pendências', async (pending, action) => {
   const session = getState().auth;
   const setAuth = jest.fn(() => jest.mocked(getState).mockReturnValue({ ...getState(), auth: null }));
-  jest.mocked(getState).mockReturnValue({ ...getState(), setAuth });
+  jest.mocked(getState).mockReturnValue({ ...getState(), setAuth, showToast: jest.fn() });
   jest.mocked(countPending).mockResolvedValue(pending);
   jest.mocked(api).mockRejectedValueOnce(new ApiError(401, 'expired', 'Sessão expirada'));
   expect(await prepareLogout(session)).toBe(action);

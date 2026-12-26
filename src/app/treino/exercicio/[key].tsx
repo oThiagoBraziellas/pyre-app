@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { bests, oneRepMax } from '@/engines';
-import { amount, exerciseByKey, estimateMinutes, toPlanExercise } from '@/state/catalog';
+import { amount, EXERCISES, exerciseByKey, estimateMinutes, toPlanExercise } from '@/state/catalog';
 import { putWithUndo, useList } from '@/state/store';
 import { fmt1 } from '@/state/time';
 import { LineChart } from '@/ui/charts';
 import { Button, Card, Chip, Gap, ListItem, Muted, Row, Screen, Section, Sheet, Tile, TopBar, Txt } from '@/ui/components';
-import { ExerciseDemonstration } from '@/ui/figure';
+import { ExerciseDemonstration, ExerciseThumb } from '@/ui/figure';
 import { PyreEmpty, PyreSays } from '@/ui/mascot';
 import { goBack } from '@/ui/nav';
 import { colors } from '@/ui/theme';
@@ -18,7 +18,9 @@ export default function Exercicio() {
   const sessions = useList('sessions');
   const templates = useList('templates').sort((a, b) => a.letter.localeCompare(b.letter));
   const [adding, setAdding] = useState(false);
-  if (!e) return <Screen><TopBar title="Exercício" onBack={() => goBack('/treino/biblioteca')} /><PyreEmpty mood="pensando">Este exercício não existe mais no catálogo.</PyreEmpty></Screen>;
+  if (!e) return <Screen><TopBar title="Exercício" onBack={() => goBack('/treino/biblioteca')} /><PyreEmpty move="procurar">Este exercício não existe mais no catálogo.</PyreEmpty></Screen>;
+  const swaps = EXERCISES.filter((x) => x.muscle === e.muscle && x.key !== e.key && x.compound === e.compound && x.equip !== e.equip)
+    .filter((x, i, l) => l.findIndex((y) => y.equip === x.equip) === i).slice(0, 3);
   const history = sessions.filter((s) => s.endedAt).map((s) => ({ s, sets: s.sets.filter((x) => x.done && x.name === e.name) })).filter((h) => h.sets.length).sort((a, b) => a.s.startedAt - b.s.startedAt);
   const best = bests(history.flatMap((h) => h.sets))[e.name];
   const force = history.map((h) => Math.max(...h.sets.map((x) => oneRepMax(x.weightKg, x.reps) ?? 0))).filter(Boolean).slice(-12);
@@ -33,6 +35,8 @@ export default function Exercicio() {
         <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Txt weight="bold" num>{i + 1}</Txt></View>
         <Txt size={16} style={{ flex: 1, paddingTop: 3 }}>{s}</Txt></Row>)}
       <PyreSays mood="surpreso" note={e.mistake} style={{ marginTop: 10 }}>Erro comum</PyreSays>
+      {swaps.length ? <><Section title="Aparelho ocupado? Troque por" />
+        {swaps.map((x) => <ListItem key={x.key} left={<ExerciseThumb name={x.name} size={52} />} title={x.name} subtitle={x.equip} onPress={() => router.push(`/treino/exercicio/${x.key}`)} />)}</> : null}
       <Section title="Seu histórico" />
       {!best ? <Muted>As séries que você concluir aparecem aqui.</Muted> : <>
         <Row style={{ gap: 12, alignItems: 'stretch' }}>

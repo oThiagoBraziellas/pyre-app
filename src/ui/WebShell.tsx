@@ -32,10 +32,10 @@ export function WebShell({ children }: { children: React.ReactNode }) {
   const route = usePathname().split('/')[1];
   const { width } = useWindowDimensions();
   const [compact, setCompact] = useState(false);
-  const onboarded = useStore(s => s.onboarded);
+  const inside = useStore(s => !!s.auth && s.onboarded);
   const modules = useStore(s => s.data.settings.main?.modules);
   const links: { key: string; title: string; icon: IconName }[] = [...visible(modules), ...extra];
-  const entry = !onboarded || ['welcome','onboarding','login'].includes(route);
+  const entry = !inside || ['welcome','onboarding','login','redefinir-senha'].includes(route);
   const desktop = !entry && width >= breakpoints.desktop;
   const wide = ['hoje','treino','dieta','evolucao','planejamento','agenda'].includes(route);
   useEffect(() => {
@@ -67,7 +67,7 @@ export function WebShell({ children }: { children: React.ReactNode }) {
           return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" aria-selected={active}
             onPress={() => router.navigate(('/' + key) as never)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 44,
-              borderRadius: radius.md, backgroundColor: active ? colors.surface3 : pressed ? colors.surface : 'transparent',
+              borderRadius: radius.md, backgroundColor: active ? colors.accent : pressed ? colors.surface : 'transparent',
               marginTop: key === 'assistente' ? 20 : 0 })}>
             <Icon name={icon} size={sizes.icon} color={active ? colors.text : colors.textMuted} />
             {!compact && <Txt weight="medium" color={active ? colors.text : colors.textMuted}>{title}</Txt>}

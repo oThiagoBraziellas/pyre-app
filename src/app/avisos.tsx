@@ -17,10 +17,10 @@ export default function Avisos() {
   const late = blocks.filter(b => b.start + b.durationMin <= min);
   const next = blocks.find(b => b.start > min);
   return <Screen>
-    <TopBar title="Avisos" onBack={() => router.canGoBack() ? router.back() : router.replace('/hoje')} />
+    <TopBar scene="celular" title="Avisos" onBack={() => router.canGoBack() ? router.back() : router.replace('/hoje')} />
         {next && <LinkRow title={next.title.replace(' — ', ' · ')} note={'Próximo horário · ' + hm(next.start)} icon="time-outline" to="/hoje" />}
     {due > 0 && <LinkRow title={due + ' cartões para revisar'} icon="book-outline" to="/estudos/revisao" />}
     {!!late.length && <LinkRow title={'Em atraso · ' + late.length} note={late.map(b => b.title.replace(' — ', ' · ')).join(', ')} icon="calendar-outline" to="/replan" />}
-    {!late.length && !due && !next && <PyreEmpty mood="sono">Tudo em dia. Nenhum aviso agora.</PyreEmpty>}
+    {!late.length && !due && !next && <PyreEmpty move="folga">Tudo em dia. Nenhum aviso agora.</PyreEmpty>}
   </Screen>;
 }

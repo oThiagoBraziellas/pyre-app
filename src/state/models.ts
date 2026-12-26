@@ -3,7 +3,7 @@ import type {
   SleepLog, Sm2Card, Weekday, WorkoutTemplate,
 } from '@/engines/types';
 import type { Memory } from '@/engines/memory';
-import type { EnergyLevel } from '@/engines/readiness';
+import type { Decision, Feeling } from '@/engines/brain';
 import type { Effort } from '@/engines/overload';
 import type { GpsPoint, RunMetrics } from '@/engines/run';
 
@@ -22,7 +22,11 @@ export interface Profile {
 export interface Settings {
   id: 'main';
   reduceMotion?: boolean; haptics?: boolean; highContrast?: boolean;
+  /** Lembretes diários no celular; desligados até a pessoa ligar. */
+  reminders?: Partial<Record<'sono' | 'estudo' | 'agua', boolean>>;
   constancia?: { enabled: boolean; pauses?: { from: string; until?: string }[] };
+  /** treinos curtos até este dia (semana de provas, viagem) */ focusUntil?: string;
+  /** o cérebro sugere; desligado, só mostra o plano */ brain?: boolean;
   modules: Record<ModuleKey, boolean>;
   work: { start: number; end: number } | null;
   training: { start: number; end: number };
@@ -46,12 +50,12 @@ export interface Card { id: string; subjectId: string; front: string; back: stri
 export interface StudySession { id: string; subjectId: string; date: string; minutes: number }
 
 export interface SleepEntry extends SleepLog { id: string; bed?: number; wake?: number }
-export interface Checkin { id: string /* YYYY-MM-DD */; energy: EnergyLevel }
+export type Checkin = Feeling; // id é YYYY-MM-DD
 export interface Run { id: string; date: string; startedAt: number; endedAt: number; goalKm: number | null; metrics: RunMetrics; points: GpsPoint[] }
 export interface WeightEntry { id: string; date: string; kg: number }
 
 export interface AgendaEvent extends CalEvent { id: string; source: 'ical' | 'local' | 'pyre'; daily?: boolean }
-export interface DayPlan { id: string /* YYYY-MM-DD */; blocks: Block[]; loadAdjusted?: boolean }
+export interface DayPlan { id: string /* YYYY-MM-DD */; blocks: Block[]; /** versão aceita para o treino deste dia */ variant?: { kind: 'leve'; cut: 15 | 30 } | { kind: 'curta'; minutes: number } }
 export interface Favorite { id: string /* food id */ }
 
 export interface SavedMeal { id: string; title: string; items: FoodPortion[] }
@@ -64,10 +68,10 @@ export interface Collections {
   routines: Routine; profile: Profile; settings: Settings; templates: WorkoutTemplate; sessions: Session; mealplan: PlannedMeal;
   meals: MealLog; water: WaterLog; subjects: Subject; cards: Card; study_sessions: StudySession;
   sleep: SleepEntry; weight: WeightEntry; events: AgendaEvent; blocks: DayPlan; favorites: Favorite; checkins: Checkin; runs: Run;
-  saved_meals: SavedMeal; measures: Measure; fasts: FastLog; supplements: Supplement;
+  saved_meals: SavedMeal; measures: Measure; fasts: FastLog; supplements: Supplement; decisions: Decision;
 }
 export type CollectionName = keyof Collections;
 export const COLLECTIONS: CollectionName[] = [
   'routines', 'profile', 'settings', 'templates', 'sessions', 'mealplan', 'meals', 'water', 'subjects', 'cards',
-  'study_sessions', 'sleep', 'weight', 'events', 'blocks', 'favorites', 'checkins', 'runs', 'saved_meals', 'measures', 'fasts', 'supplements',
+  'study_sessions', 'sleep', 'weight', 'events', 'blocks', 'favorites', 'checkins', 'runs', 'saved_meals', 'measures', 'fasts', 'supplements', 'decisions',
 ];

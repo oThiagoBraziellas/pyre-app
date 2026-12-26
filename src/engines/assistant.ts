@@ -1,3 +1,4 @@
+import { onePerDate } from './health';
 import { normalize } from './localSearch';
 import { parseMeal } from './mealParser';
 import { freeWindows } from './freeWindows';
@@ -52,7 +53,7 @@ function evolution({ date, data }: Context, days: number): Answer {
   const workouts = Object.values(data.sessions).filter(s => s.endedAt && inPeriod(s));
   const study = Object.values(data.study_sessions).filter(inPeriod);
   const meals = Object.values(data.meals).filter(inPeriod);
-  const sleep = Object.values(data.sleep).filter(inPeriod);
+  const sleep = [...onePerDate(Object.values(data.sleep)).values()].filter(inPeriod);
   const modules = data.settings.main.modules;
   const bars = [
     { enabled: modules.treino, label: 'Treino', entries: workouts },
@@ -91,7 +92,7 @@ export function answer(input: string, context: Context): Answer {
   if (/\b(comi|consumi|almoc[e]?i|jantei|tomei|bebi)\b/.test(q)) return modules.dieta ? meal(q) : disabled;
   if (/\b(sono|dormi|cansad[oa]|exaust[oa])\b/.test(q)) {
     if (!modules.sono) return disabled;
-    const logs = Object.values(data.sleep).filter(log => log.date >= addDaysIso(date, -6) && log.date <= date);
+    const logs = [...onePerDate(Object.values(data.sleep)).values()].filter(log => log.date >= addDaysIso(date, -6) && log.date <= date);
     if (!logs.length) return { text: 'Não encontrei sono registrado nos últimos 7 dias. Registre a última noite para comparar com sua meta.', route: '/sono', label: 'Ver sono' };
     const { avgMin } = sleepStats(logs, settings.sleepGoalMin, date);
     return {

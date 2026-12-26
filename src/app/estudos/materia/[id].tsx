@@ -20,7 +20,7 @@ export default function Materia() {
   if (!subject) return <Screen><TopBar onBack={() => goBack('/estudos')} /><Muted>Matéria não encontrada.</Muted></Screen>;
   return (
     <Screen>
-      <TopBar title={subject.name} onBack={() => goBack('/estudos')} right={
+      <TopBar scene="ler" title={subject.name} onBack={() => goBack('/estudos')} right={
         <IconButton name="trash-outline" label="Excluir matéria" onPress={() => {
           remove('subjects', subject.id); cards.forEach((c) => remove('cards', c.id));
           toast('Matéria excluída.', () => { put('subjects', subject); cards.forEach((c) => put('cards', c)); });
@@ -38,13 +38,13 @@ export default function Materia() {
         setFront(''); setBack('');
       }} />
       <Section title={cards.length === 1 ? '1 cartão' : `${cards.length} cartões`} />
-      {cards.map((c) => (
+      {[...cards].sort((a, b) => memoryOf(b).lapses - memoryOf(a).lapses).map((c) => (
         <View key={c.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
           <Row style={{ gap: 8 }}>
             <Txt weight="semibold" style={{ flex: 1 }}>{c.front}</Txt>
             <IconButton name="close" label="Excluir cartão" onPress={() => { remove('cards', c.id); toast('Cartão excluído.', () => put('cards', c)); }} />
           </Row>
-          <Muted size={13} num>{isDue(c, Date.now()) ? 'Para revisar agora' : `Volta em ${waitLabel(memoryOf(c).due - Date.now())}`}</Muted>
+          <Muted size={13} num>{isDue(c, Date.now()) ? 'Para revisar agora' : `Volta em ${waitLabel(memoryOf(c).due - Date.now())}`}{memoryOf(c).lapses ? ` · esqueceu ${memoryOf(c).lapses}×` : ''}</Muted>
         </View>
       ))}
     </Screen>

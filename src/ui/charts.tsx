@@ -38,20 +38,20 @@ export function LineChart({ values, height = 150, startLabel, endLabel, yLabels 
   );
 }
 
-export function BarChart({ bars, goal, height = 220 }: { bars: { label: string; value: number; top: string }[]; goal: number; height?: number }) {
+export function BarChart({ bars, goal, height = 220 }: { bars: { label: string; value: number; top: string }[]; goal?: number; height?: number }) {
   const [w, setW] = useState(300);
   const grow = useCount(1, 700);
-  const max = Math.max(goal * 1.15, ...bars.map((b) => b.value), 1);
+  const max = Math.max((goal ?? 0) * 1.15, ...bars.map((b) => b.value), 1);
   const top = 28; const bottom = 26; const plotH = height - top - bottom;
   const bw = (w / bars.length) * 0.5; const gap = (w / bars.length) * 0.5;
-  const gy = top + plotH * (1 - goal / max);
+  const gy = top + plotH * (1 - (goal ?? 0) / max);
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height }}>
       <Svg width={w} height={height}>
         {bars.map((b, i) => {
           const h = b.value ? Math.max(4, (b.value / max) * plotH) * grow : 0;
           const x = i * (bw + gap) + gap / 2;
-          const ok = b.value >= goal;
+          const ok = b.value >= (goal ?? 0);
           return (
             <React.Fragment key={b.label + i}>
               <Rect x={x} y={top + plotH - h} width={bw} height={h} rx={4} fill={ok ? colors.accent : colors.borderStrong} />
@@ -60,7 +60,7 @@ export function BarChart({ bars, goal, height = 220 }: { bars: { label: string; 
             </React.Fragment>
           );
         })}
-        <Line x1={0} x2={w} y1={gy} y2={gy} stroke={colors.borderStrong} strokeWidth={1} />
+        {goal ? <Line x1={0} x2={w} y1={gy} y2={gy} stroke={colors.borderStrong} strokeWidth={1} /> : null}
       </Svg>
     </View>
   );

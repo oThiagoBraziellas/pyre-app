@@ -2,8 +2,8 @@ node_modules/
 .expo/
 dist/
 web-build/
-ios/
-android/
+/ios/
+/android/
 *.log
 .env
 .env.*
@@ -12,3 +12,12 @@ android/
 supabase/.temp/
 # Biblioteca completa de bonecos (128 MB) fica fora do git; só o subconjunto usado vai para assets/mannequins/
 assets/mannequins-src/
+# Saída do Gradle do relógio
+wear/.gradle/
+wear/.kotlin/
+wear/build/
+wear/app/build/
+local.properties
+# Gerados pelo expo prebuild a partir de expo-target.config.js
+targets/watch/Assets.xcassets/
+targets/watch/Info.plist

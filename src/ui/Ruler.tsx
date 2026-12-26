@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Platform, ScrollView, TextInput, View } from 'react-native';
 import { Muted, Row } from './components';
 import { colors, font } from './theme';
 
@@ -15,17 +15,23 @@ export function Ruler({ label, unit, value, min, max, onChange }: { label: strin
     if (half && n >= min && n <= max) ref.current?.scrollTo({ x: Math.round((n - min) * W), animated: false });
   }, [n, half, min, max]);
   const dragging = useRef(false);
+  // No computador a rolagem não aceita arraste: o mouse puxa a régua direto.
+  const grab = useRef<{ x: number; at: number } | null>(null); const pos = useRef(0);
+  const mouse = { onPointerDown: (e: { nativeEvent: PointerEvent }) => { dragging.current = true; if (e.nativeEvent.pointerType === 'mouse') grab.current = { x: e.nativeEvent.clientX, at: pos.current }; },
+    onPointerMove: (e: { nativeEvent: PointerEvent }) => { if (grab.current) ref.current?.scrollTo({ x: grab.current.at - (e.nativeEvent.clientX - grab.current.x), animated: false }); },
+    onPointerUp: () => { grab.current = null; }, onPointerLeave: () => { grab.current = null; } };
   return (
     <View>
       <Row style={{ justifyContent: 'center', gap: 8 }}>
         <TextInput accessibilityLabel={label} value={value} onChangeText={(t) => onChange(t.replace(/[^\d.,]/g, '').slice(0, 5))} keyboardType="decimal-pad" selectTextOnFocus
-          style={{ color: colors.text, fontFamily: font.bold, fontSize: 60, textAlign: 'right', width: 150, padding: 0 }} />
+          style={{ color: colors.text, fontFamily: font.display, fontSize: 72, textAlign: 'right', width: 150, padding: 0 }} />
         <Muted size={22} style={{ width: 60 }}>{unit}</Muted>
       </Row>
-      <View onLayout={(e) => setHalf(e.nativeEvent.layout.width / 2)} style={{ height: 62 }}>
+      <View onLayout={(e) => setHalf(e.nativeEvent.layout.width / 2)} style={{ height: 62, cursor: 'grab', userSelect: 'none' } as object}>
         <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={W} decelerationRate="fast" scrollEventThrottle={32} aria-hidden
-          onTouchStart={() => { dragging.current = true; }} onScrollBeginDrag={() => { dragging.current = true; }} {...({ onWheel: () => { dragging.current = true; }, onPointerDown: () => { dragging.current = true; } } as object)}
+          onTouchStart={() => { dragging.current = true; }} onScrollBeginDrag={() => { dragging.current = true; }} {...({ onWheel: () => { dragging.current = true; }, ...(Platform.OS === 'web' ? mouse : null) } as object)}
           onScroll={(e) => {
+            pos.current = e.nativeEvent.contentOffset.x;
             if (!dragging.current) return;
             const v = Math.min(max, Math.max(min, min + Math.round(e.nativeEvent.contentOffset.x / W)));
             if (String(v) !== value) { mine.current = true; onChange(String(v)); }

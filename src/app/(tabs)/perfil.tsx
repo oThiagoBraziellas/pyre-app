@@ -1,18 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, Pressable, Share, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { apiConfigured, fn } from '@/integration/api';
 import { prepareLogout, refreshPending, syncNow } from '@/integration/sync';
-import { exportAll, wipe } from '@/state/db';
 import type { ModuleKey, Settings } from '@/state/models';
-import { buildMealPlan } from '@/state/plan';
+import { resizeMealPlan } from '@/state/plan';
 import { useList, useStore } from '@/state/store';
 import { fmtInt, hm, parseHM, todayISO } from '@/state/time';
 import { Button, Card, Field, Gap, Icon, IconName, Muted, Row, Screen, Section, Sheet, Toggle, TopBar, Txt } from '@/ui/components';
+import { Carteira, figureFor } from '@/ui/Carteira';
 import { goBack } from '@/ui/nav';
+import { useTraining } from '@/ui/training';
 import { colors } from '@/ui/theme';
 
 const MODULES: [ModuleKey, string][] = [['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda']];
+
+const REMINDERS: ['sono' | 'estudo' | 'agua', string, string, ModuleKey][] = [['sono', 'Desacelerar', '45 minutos antes de deitar', 'sono'], ['estudo', 'Estudar', 'No seu horário de estudo', 'estudos'], ['agua', 'Beber água', 'Às 10h, 14h e 17h', 'dieta']];
 
 const Line = ({ icon, label, value, onPress, sub }: { icon: IconName; label: string; value?: string; onPress?: () => void; sub?: string }) => (
   <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
@@ -32,9 +35,9 @@ export default function Perfil() {
   const sync = useStore((s) => s.syncState);
   const put = useStore((s) => s.put);
   const toast = useStore((s) => s.showToast);
-  const setAuth = useStore((s) => s.setAuth);
-  const setOnboarded = useStore((s) => s.setOnboarded);
+  const reset = useStore((s) => s.reset);
   const plans = useList('mealplan');
+  const training = useTraining(todayISO());
   const [editing, setEditing] = useState<Editing>(null);
   const [a, setA] = useState(''); const [b, setB] = useState(''); const [c, setC] = useState('');
   const [eraseSession, setEraseSession] = useState<typeof auth | undefined>(undefined);
@@ -42,7 +45,7 @@ export default function Perfil() {
   const latest = React.useRef(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => { void refreshPending(); }, []);
-  if (!settings || !profile) return null;
+  if (!settings || !profile || !auth) return null;
 
   const display = async (patch: Partial<Settings>) => {
     const revision = ++latest.current;
@@ -72,7 +75,7 @@ export default function Perfil() {
       if (kcal > 800 && p > 20) {
         const restKcal = kcal - p * 4 - settings.goals.fatG * 9;
         save({ ...settings, goals: { ...settings.goals, kcal, proteinG: p, carbsG: Math.max(0, Math.round(restKcal / 4)), waterMl: Math.round(w * 1000) || settings.goals.waterMl } });
-        for (const m of buildMealPlan(kcal, profile.avoid)) { const cur = plans.find((x) => x.id === m.id); put('mealplan', cur ? { ...m, option: m.option } : m); }
+        for (const m of resizeMealPlan(plans, kcal, profile.avoid)) put('mealplan', m);
       }
     }
     setEditing(null);
@@ -80,15 +83,6 @@ export default function Perfil() {
   };
 
   const doSync = async () => { setBusy(true); const r = await syncNow(); setBusy(false); toast(r.message); };
-  const doExport = async () => {
-    const rows = await exportAll();
-    const json = JSON.stringify({ exportedAt: new Date().toISOString(), docs: rows }, null, 2);
-    if (Platform.OS === 'web') {
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob); const el = document.createElement('a');
-      el.href = url; el.download = `pyre-${todayISO()}.json`; el.click(); URL.revokeObjectURL(url);
-    } else await Share.share({ message: json, title: 'PYRE export' });
-  };
   const tokens = async () => {
     try { const r = await fn.tokenIssue('widget-now'); toast(`URL do widget: ${r.url}`); }
     catch (e) { toast(e instanceof Error ? e.message : 'Falha ao gerar token.'); }
@@ -109,10 +103,7 @@ export default function Perfil() {
         }
       }
       setEraseSession(undefined);
-      setAuth(null);
-      setOnboarded(false);
-      await wipe();
-      useStore.setState((s) => ({ data: Object.fromEntries(Object.keys(s.data).map((k) => [k, {}])) as typeof s.data }));
+      await reset();
       router.replace('/welcome');
     } catch {
       toast('Não foi possível concluir a limpeza do aparelho.');
@@ -121,21 +112,25 @@ export default function Perfil() {
     }
   };
   const pending = sync.pending;
+  const on = settings.modules;
+  const stats = ([on.treino && ['treinos feitos', String(training.done.length + training.runs.length)], on.treino && ['semanas seguidas', String(training.streak.weeks)], on.dieta && settings.goals.kcal > 0 && ['kcal por dia', fmtInt(settings.goals.kcal)], on.sono && ['horas de sono', String(Math.round(settings.sleepGoalMin / 6) / 10).replace('.', ',')]] as (false | [string, string])[]).filter((x) => !!x).slice(0, 3);
 
   return (
     <Screen>
-      <TopBar title={profile.name} note={auth ? auth.email : 'Perfil offline'} onBack={() => goBack()} />
+      <TopBar onBack={() => goBack()} />
+      <Carteira name={profile.name.split(' ')[0]} move={on.treino ? figureFor(profile) : 'ler'} days={on.treino ? profile.trainingDays : []} stats={stats} />
+      <Muted size={13} center style={{ marginVertical: 12 }}>{auth.email}</Muted>
       <Card>
         <Row style={{ gap: 8 }}><Txt weight="semibold">Conta e sincronização</Txt></Row>
         <Row style={{ gap: 6, marginTop: 6 }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sync.error ? colors.danger : pending ? colors.textDim : colors.text }} />
           <Muted size={13} num style={{ flex: 1 }}>
-            {!apiConfigured() ? 'Servidor não configurado' : !auth ? 'Sem conta: dados só neste aparelho' : auth.emailVerified === false ? 'Confirme o e-mail para sincronizar' : sync.error ? sync.error : sync.at || pending === 0 ? 'Tudo salvo na nuvem' : 'Enviando'}{pending ? ` · ${pending} a enviar` : ''}
+            {!apiConfigured() ? 'Servidor não configurado' : sync.error ? sync.error : sync.at && !pending ? 'Tudo salvo na nuvem' : 'Enviando'}{pending ? ` · ${pending} a enviar` : ''}
           </Muted>
         </Row>
         <Row style={{ gap: 10, marginTop: 12 }}>
-          {auth ? <Button title="Sincronizar agora" small flex loading={busy} onPress={doSync} /> : <Button title="Criar conta" small flex onPress={() => router.push('/login')} disabled={!apiConfigured()} />}
-          {auth ? <Button title="Conta" variant="outline" small flex onPress={() => router.push('/conta')} /> : <Button title="Baixar dados" variant="outline" small flex onPress={doExport} />}
+          <Button title="Sincronizar agora" small flex loading={busy} onPress={doSync} />
+          <Button title="Conta" variant="outline" small flex onPress={() => router.push('/conta')} />
         </Row>
       </Card>
       <Section title="Módulos ativos" />
@@ -170,6 +165,13 @@ export default function Perfil() {
         </Row>
         {saving ? <View accessibilityLiveRegion="polite"><Muted size={13} style={{ marginTop: 8 }}>{saving}</Muted></View> : null}
       </View>
+      <Section title="Lembretes" />
+      {Platform.OS === 'web' ? <Muted size={14}>Os lembretes chegam pelo app do celular.</Muted> : <View>
+        {REMINDERS.filter(([, , , mod]) => on[mod]).map(([k, label, note]) => <Row key={k} style={{ gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
+          <View style={{ flex: 1 }}><Txt>{label}</Txt><Muted size={12}>{note}</Muted></View>
+          <Toggle label={label} value={!!settings.reminders?.[k]} onChange={(v) => display({ reminders: { ...settings.reminders, [k]: v } })} />
+        </Row>)}
+      </View>}
       <Section title="Horários" />
         <View>
           <Line icon="briefcase-outline" label="Trabalho / Aula" value={settings.work ? `${hm(settings.work.start)} – ${hm(settings.work.end)}` : 'Nenhuma'} onPress={() => open('work')} />
@@ -179,19 +181,20 @@ export default function Perfil() {
       <Section title="Metas e integrações" />
         <View>
           {settings.modules.dieta && <Line icon="locate-outline" label="Metas diárias" sub={profile.bodyKnown === false ? 'Aproximadas. Informe peso e altura para ajustar.' : undefined} value={`${fmtInt(settings.goals.kcal)} kcal · ${settings.goals.proteinG}g P · ${(settings.goals.waterMl / 1000).toFixed(1).replace('.', ',')}L`} onPress={() => open('goals')} />}
-          <Line icon="link-outline" label="Link do widget" sub="Mostra o próximo bloco do dia fora do app" value="Gerar" onPress={auth ? tokens : () => toast('Entre na conta para gerar o link.')} />
+          <Line icon="heart-outline" label="Conexões" sub="Apple Saúde, Health Connect, relógio e agenda" onPress={() => router.push('/conexoes')} />
+          <Line icon="link-outline" label="Link do widget" sub="Mostra o próximo bloco do dia fora do app" value="Gerar" onPress={tokens} />
           <Line icon="notifications-outline" label="Notificações" value={`Até ${settings.pushCap} por dia`} onPress={() => save({ ...settings, pushCap: settings.pushCap >= 6 ? 1 : settings.pushCap + 1 })} />
           <Line icon="phone-portrait-outline" label="Prévia do widget" onPress={() => router.push('/widget')} />
         </View>
       <Gap h={24} />
       <Button title="Refazer a configuração inicial" variant="outline" small onPress={() => router.push('/onboarding')} />
       <Gap h={10} />
-      <Button title={auth ? 'Sair da conta' : 'Apagar dados do aparelho'} variant="danger" disabled={busy} onPress={() => logout()} />
-      <Muted size={12} center style={{ marginTop: 8 }}>{auth ? 'Sair limpa este aparelho. Seus dados continuam na conta.' : 'Sem conta, apagar remove tudo para sempre.'} {pending && auth ? `${pending} registros ainda não enviados serão perdidos.` : ''}</Muted>
+      <Button title="Sair da conta" variant="danger" disabled={busy} onPress={() => logout()} />
+      <Muted size={12} center style={{ marginTop: 8 }}>Sair limpa este aparelho. Seus dados continuam na conta. {pending ? `${pending} registros ainda não enviados serão perdidos.` : ''}</Muted>
 
       <Sheet visible={eraseSession === auth} onClose={() => setEraseSession(undefined)}>
         <Txt size={20} weight="semibold">Apagar dados deste aparelho?</Txt>
-        <Muted>{auth ? 'Os registros ainda não enviados serão perdidos.' : 'Sem conta, todos os registros serão perdidos. Essa ação é permanente.'}</Muted>
+        <Muted>Os registros ainda não enviados serão perdidos.</Muted>
         <Gap />
         <Button title="Cancelar" variant="light" disabled={busy} onPress={() => setEraseSession(undefined)} />
         <Gap h={10} />

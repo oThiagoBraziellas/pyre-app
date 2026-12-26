@@ -1,4 +1,4 @@
-import { initialSetup, restoreSetup, routine } from '../state/setup';
+import { initialSetup, restoreSetup, routine, stepsOf } from '../state/setup';
 
 describe('configuração inicial', () => {
   it('preserva módulos e calcula sono atravessando a meia-noite', () => {
@@ -19,15 +19,31 @@ describe('configuração inicial', () => {
   );
 });
 
-describe('retomada do onboarding', () => {
-  const defaults = initialSetup();
-  const modules = { ...defaults.modules, treino: false, dieta: false };
-  it('reposiciona o rascunho antigo sem apagar respostas', () => {
-    expect(restoreSetup(defaults, { modules, step: 9, name: 'Ana', studyAt: '08:30' }))
-      .toMatchObject({ step: 1, name: 'Ana', studyAt: '08:30', modules });
+describe('perguntas do onboarding', () => {
+  const base = initialSetup();
+  const only = (on: Partial<typeof base.modules>) => ({ treino: false, dieta: false, estudos: false, sono: false, agenda: false, ...on });
+  it('guarda o passo pela chave, junto com as respostas', () => {
+    expect(restoreSetup(base, { at: 'peso', name: 'Ana', studyAt: '08:30' })).toMatchObject({ at: 'peso', name: 'Ana', studyAt: '08:30' });
   });
-  it('mantém a etapa do fluxo curto atual e do fluxo físico anterior', () => {
-    expect(restoreSetup(defaults, { ...defaults, modules, step: 3 }).step).toBe(3);
-    expect(restoreSetup(defaults, { step: 9 }).step).toBe(9);
+  it('não pergunta o nome que a conta já trouxe', () => {
+    const known = initialSetup(undefined, undefined, 'Ana');
+    expect(stepsOf(known, known, false)[0]).toBe('areas');
+    expect(stepsOf(base, base, false)[0]).toBe('nome');
+  });
+  it('só pergunta o que as áreas escolhidas usam', () => {
+    expect(stepsOf({ ...base, name: 'Ana', modules: only({ estudos: true }) }, base, false)).toEqual(['nome', 'areas', 'idade', 'estudo', 'fim']);
+  });
+  it('mudar uma resposta não tira a pessoa do passo em que ela está', () => {
+    const before = { ...base, modules: only({ treino: true }), type: 'musculacao' as const };
+    const after = { ...before, type: 'corrida' as const };
+    expect(stepsOf(before, base, false)).toContain('lugar');
+    expect(stepsOf(after, base, false)).not.toContain('lugar');
+    expect(stepsOf(after, base, false)).toContain('dias');
+  });
+  it('só mostra o caminho quando existe distância até a meta', () => {
+    const d = { ...base, modules: only({ dieta: true }), goal: 'perda' as const, height: '170', weight: '80' };
+    expect(stepsOf({ ...d, target: '80' }, base, false)).not.toContain('caminho');
+    expect(stepsOf({ ...d, target: '74' }, base, false)).toContain('caminho');
+    expect(stepsOf({ ...d, height: '' }, base, false)).not.toContain('meta');
   });
 });

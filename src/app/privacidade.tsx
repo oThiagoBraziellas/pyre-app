@@ -6,17 +6,24 @@ const S: Section[] = [
     'O PYRE é mantido por Thiago Braziellas, que é o controlador e o encarregado pelo tratamento de dados (LGPD, art. 41). Contato: braziellasth@gmail.com.',
   ]],
   ['O que coletamos', [
-    'Conta: e-mail, senha (guardada só como hash bcrypt, nunca em texto) e, se você informar, seu nome.',
+    'Conta: nome, e-mail e senha (guardada só como hash bcrypt, nunca em texto).',
     'Rotina: treinos, cargas, refeições, água, sono, estudos, hábitos, agenda e metas que você registra.',
+    'Como você está, se você contar: disposição, dia puxado, tempo livre e avisos de dor, sono ou mal-estar. Também guardamos por 90 dias o que você escolheu nas sugestões do dia. São dados sensíveis de saúde e você pode apagar as escolhas em Como o Pyre te lê.',
     'Dados do corpo, se você informar: sexo, idade, altura e peso. São dados pessoais sensíveis de saúde (LGPD, art. 11).',
-    'Localização: só durante a corrida que você inicia. O trajeto fica no aparelho e, se você tiver conta, é salvo nela com os outros registros. O mapa de fundo vem do OpenFreeMap, que recebe a região exibida e o endereço IP, sem o seu trajeto nem a sua conta.',
+    'Localização: só durante a corrida que você inicia. O trajeto é salvo na sua conta com os outros registros. O mapa de fundo vem do OpenFreeMap, que recebe a região exibida e o endereço IP, sem o seu trajeto nem a sua conta.',
     'Fotos de refeição: só quando você usa a leitura por foto. A imagem é enviada para análise e não fica guardada no servidor.',
     'Código de barras: a câmera lê só o número, no aparelho. O número é consultado na base pública Open Food Facts, que recebe também o endereço IP, sem a sua conta. Nenhuma imagem é enviada.',
     'Registros técnicos: data de criação da conta, último acesso e ações de segurança (login, troca de senha, exclusão), com o endereço IP.',
   ]],
+  ['Apple Saúde e Health Connect', [
+    'Só se você conectar, o PYRE lê sono, peso, passos e batimento em repouso do Apple Saúde (iPhone) ou do Health Connect (Android). Usamos esses dados para mostrar sua evolução e ajustar o treino do dia.',
+    'O que é lido fica neste aparelho. Não vai para os nossos servidores nem para a inteligência artificial, não é vendido e não é usado para publicidade.',
+    'O PYRE grava lá os treinos de força e as corridas que você concluir depois de conectar, com horário, calorias estimadas e distância.',
+    'Você pode desconectar em Perfil, Conexões, e escolher se apaga o que foi importado. A permissão é retirada no app Saúde ou no Health Connect. Sair da conta ou excluí-la também apaga os dados importados deste aparelho.',
+  ]],
   ['Para que usamos', [
     'Montar sua linha do tempo, metas de calorias, proteína e água, progressão de treino e revisões de estudo.',
-    'Sincronizar seus dados entre aparelhos e enviar e-mails da conta (confirmação e troca de senha).',
+    'Sincronizar seus dados entre aparelhos e enviar o e-mail de troca de senha quando você pedir.',
     'Base legal: seu consentimento explícito no cadastro, que você pode retirar a qualquer momento excluindo a conta.',
   ]],
   ['Inteligência artificial', [
@@ -28,10 +35,10 @@ const S: Section[] = [
     'Backups diários são guardados por 14 dias e depois apagados.',
   ]],
   ['Com quem compartilhamos', [
-    'Não vendemos nem compartilhamos seus dados para publicidade. Usamos apenas a AWS (hospedagem, e-mail e IA) e a Vercel (hospedagem da versão web), como operadores.',
+    'Não vendemos nem compartilhamos seus dados para publicidade. Usamos apenas a AWS (hospedagem, e-mail e IA) e a Vercel (hospedagem da versão web), como operadores. O mapa da corrida (OpenFreeMap) e a consulta de código de barras (Open Food Facts) recebem só o que está descrito acima.',
   ]],
   ['Seus direitos', [
-    'No Perfil, em Conta, você pode exportar todos os seus dados (JSON e CSV), trocar a senha e excluir a conta. A exclusão apaga a conta e todos os registros na hora; cópias em backup somem em até 14 dias.',
+    'No Perfil, em Conta, você pode exportar todos os seus dados (JSON e CSV), trocar a senha e excluir a conta. A exclusão apaga a conta e todos os registros na hora, e tira o seu identificador e o IP dos registros de segurança; cópias em backup somem em até 14 dias.',
     'Para correção, informação ou qualquer outro pedido da LGPD (art. 18), escreva para braziellasth@gmail.com. Respondemos em até 15 dias.',
   ]],
   ['Idade', ['O PYRE é para maiores de 18 anos.']],

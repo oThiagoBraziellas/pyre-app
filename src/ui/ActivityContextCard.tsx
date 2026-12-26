@@ -132,7 +132,7 @@ export function ActivityContextCard({ block, activity, now }: { block: Block | n
     {block && context && block.title !== context && <Txt weight="medium">{block.title}</Txt>}
     <Row style={{ gap: 8 }}>
       <Txt size={28} num weight="bold" style={{ flex: 1 }}>{value}</Txt>
-      {segments > 0 ? <Svg width={64} height={44} viewBox="0 0 64 44" accessible={false}>
+      {segments > 0 ? <Svg width={64} height={44} viewBox="0 0 64 44" aria-hidden>
         {Array.from({ length: segments }, (_, index) => {
           const columns = context === 'Hidratação' ? 4 : segments;
           const x = index % columns * 64 / columns;
@@ -140,7 +140,7 @@ export function ActivityContextCard({ block, activity, now }: { block: Block | n
           return <Rect key={index} x={x} y={3 + Math.floor(index / columns) * 20} rx={2}
             width={64 / columns - 2} height={height} fill={index < filled ? colors.accent : colors.borderStrong} />;
         })}
-      </Svg> : !!path && <Svg width={64} height={44} viewBox="0 0 60 40" accessible={false}>
+      </Svg> : !!path && <Svg width={64} height={44} viewBox="0 0 60 40" aria-hidden>
         <Path d={path} stroke={colors.accent} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       </Svg>}
     </Row>

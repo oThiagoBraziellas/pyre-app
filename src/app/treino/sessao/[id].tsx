@@ -3,14 +3,16 @@ import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
-import { adjustLoad, afterSet, newRecords, pairGroups, platesPerSide, sessionMetrics, suggestLoad, warmup, type Effort } from '@/engines';
+import { newRecords, pairGroups, platesPerSide, sessionMetrics, suggestLoad, nextSet, warmup, type Effort } from '@/engines';
 import { alertAt } from '@/state/notify';
 import { amount, exerciseByName } from '@/state/catalog';
 import { ExerciseLibrary } from '@/ui/ExerciseLibrary';
 import { Ring } from '@/ui/Ring';
 import { changeRest, restLeft, toggleRest, type RestClock } from '@/engines/workoutClock';
+import { toggleSet } from '@/engines/watch';
+import { vetoed } from '@/engines/brain';
 import type { Session } from '@/state/models';
-import { computeSleep } from '@/state/plan';
+import { versionOf } from '@/state/plan';
 import { useStore } from '@/state/store';
 import { fmt1, mmss, todayISO } from '@/state/time';
 import { LineChart } from '@/ui/charts';
@@ -35,6 +37,7 @@ export default function Player() {
   const settings = useStore(s => s.data.settings.main);
   const sessions = useStore(s => s.data.sessions);
   const plan = useStore(s => s.data.blocks[todayISO()]);
+  const feeling = useStore(s => s.data.checkins[todayISO()]);
   const put = useStore(s => s.put);
   const profile = useStore(s => s.data.profile.me);
   const toast = useStore(s => s.showToast);
@@ -52,14 +55,14 @@ export default function Player() {
     if (finishing || !base || session || !profile?.weightKg || !settings) return;
     const store = useStore.getState();
     if (Object.values(store.data.sessions).some(s => s.templateId === id && !s.endedAt)) return;
-    const tpl = plan?.loadAdjusted ? adjustLoad(base, computeSleep(settings).readiness).template : base;
+    const tpl = versionOf(base, plan?.variant);
     const groups = pairGroups(tpl.exercises);
     const sets = tpl.exercises.flatMap(e => e.sets.map((s, i) => ({ pair: groups[e.id],
       exerciseId: e.id, name: e.name, weightKg: s.weightKg ?? 0, reps: s.reps, done: false, setIndex: i, restSec: s.restSec,
     })));
     if (sets.length) put('sessions', { id: 'ses-' + Date.now().toString(36), templateId: id, title: base.title, date: todayISO(),
-      startedAt: Date.now(), endedAt: null, sets, metrics: null, adjusted: !!plan?.loadAdjusted });
-  }, [finishing, base, id, session, profile, settings, plan?.loadAdjusted, put]);
+      startedAt: Date.now(), endedAt: null, sets, metrics: null, adjusted: !!plan?.variant });
+  }, [finishing, base, id, session, profile, settings, plan?.variant, put]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -105,8 +108,8 @@ export default function Player() {
   const lastDone = rows.filter(r => r.done).pop();
   const target = base?.exercises.find(e => e.id === current)?.sets[0]?.reps ?? exerciseByName(name)?.reps ?? rows[0].reps;
   const lastDate = [...history].reverse().find(h => h.sets.some(r => r.name === name && r.done))?.startedAt;
-  const tip = !lastDone && lastDate ? suggestLoad(previous, target, Math.floor((now - lastDate) / 86400000)) : null;
-  const applied = !!tip && rows.every(r => r.weightKg === tip.weightKg && r.reps === tip.reps);
+  const tip = vetoed(feeling) ? null : !lastDone && lastDate ? suggestLoad(previous, target, Math.floor((now - lastDate) / 86400000)) : lastDone && active ? nextSet(lastDone, active) : null;
+  const applied = !!tip && rows.filter(r => !r.done).every(r => r.weightKg === tip.weightKg && r.reps === tip.reps);
   const swap = (e: { key: string; name: string; kg: number | null; reps: number; restSec: number }) => {
     // Séries já feitas ficam com o exercício original.
     const newId = `${e.key}-${Date.now().toString(36)}`;
@@ -118,9 +121,7 @@ export default function Player() {
   const complete = (row: SetRow) => {
     const at = Date.now();
     setNow(at);
-    const sets = session.sets.map(r => r === row ? { ...r, done: !r.done } : r);
-    const after = row.done ? { current, rest: false } : afterSet(session.sets, row);
-    save({ current: after.current, sets, rest: after.rest && row.restSec ? { total: row.restSec, deadline: at + row.restSec * 1000 } : undefined });
+    save(toggleSet(session.sets, row, current, at));
     if (row.done) return;
     const past = [...history.flatMap(h => h.sets), ...session.sets.filter(r => r.done)];
     if (newRecords([{ ...row, done: true }], past).length) toast(`Recorde no ${name}: ${row.weightKg ? `${load(row.weightKg)} × ` : ''}${amount(name, row.reps)}!`);
@@ -259,7 +260,7 @@ export default function Player() {
       <Sheet visible={swapping} onClose={() => setSwapping(false)}>
         <Txt weight="semibold" size={20}>Trocar {name}</Txt>
         <Muted size={14}>Só hoje. Sua ficha não muda.</Muted><Gap />
-        <ExerciseLibrary onAdd={swap} />
+        <ExerciseLibrary onAdd={swap} muscle={info?.muscle} />
       </Sheet>
       <Sheet visible={!!editing} onClose={() => setEditing(null)}>
         <Txt weight="semibold" size={20}>Editar série</Txt><Gap />

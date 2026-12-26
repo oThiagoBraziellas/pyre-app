@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { goBack } from '@/ui/nav';
 import { replan } from '@/engines';
+import { ensureDayPlan } from '@/state/plan';
 import { putWithUndo, useStore } from '@/state/store';
 import { addDays, hm, nowMin, todayISO } from '@/state/time';
 import { Button, Gap, Icon, Muted, Row, Toggle, Txt } from '@/ui/components';
@@ -38,7 +39,7 @@ export default function Replan() {
     const tomorrowIso = addDays(date, 1);
     const toMove = result.overflow.filter((o) => moveTomorrow[o.blockId] ?? true);
     if (toMove.length) {
-      const tPlan = s.data.blocks[tomorrowIso] ?? { id: tomorrowIso, blocks: [] };
+      const tPlan = ensureDayPlan(tomorrowIso) ?? { id: tomorrowIso, blocks: [] };
       const moved = plan.blocks.filter((b) => toMove.some((o) => o.blockId === b.id)).map((b, i) => ({ ...b, id: `${b.id}-adiado`, start: settings.wakeMin + 30 + i * 60, status: 'pendente' as const }));
       s.put('blocks', { ...tPlan, blocks: [...tPlan.blocks.filter((b) => !moved.some((m) => m.id === b.id)), ...moved].sort((a, b) => a.start - b.start) });
     }

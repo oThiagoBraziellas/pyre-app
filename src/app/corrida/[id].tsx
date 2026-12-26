@@ -24,7 +24,7 @@ export default function CorridaResumo() {
   const m = run.metrics;
   return (
     <Screen style={{ width: '100%', maxWidth: 720, alignSelf: 'center' }}>
-      <TopBar title="Corrida" note={longDate(run.date)} onBack={() => goBack('/treino')} right={
+      <TopBar scene="corrida" title="Corrida" note={longDate(run.date)} onBack={() => goBack('/treino')} right={
         <IconButton name="trash-outline" label="Excluir corrida" onPress={() => { remove('runs', id); toast('Corrida excluída.', () => put('runs', run)); goBack('/treino'); }} />} />
       {run.points.length > 1 ? <Reveal><View style={{ height: 330, borderRadius: radius.sheet, overflow: 'hidden' }}><RouteMap points={run.points} /></View></Reveal> : null}
       <Row style={{ minHeight: 150, gap: 8, marginTop: 8 }}>

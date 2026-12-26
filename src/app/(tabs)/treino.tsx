@@ -1,23 +1,26 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { adjustLoad, paceLabel, WEEKLY_SETS } from '@/engines';
-import { templateForDay } from '@/state/plan';
+import { paceLabel, WEEKLY_SETS } from '@/engines';
+import { templateForDay, trainBlock, versionOf } from '@/state/plan';
+import { useBrain } from '@/state/brain';
+import { Sugestao } from '@/ui/Cerebro';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmt1, fmtInt, longDate, mmss, weekOf, weekdayOf } from '@/state/time';
-import { fitTitle, Bar, Button, Card, Gap, Icon, ListItem, Muted, Press, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
-import { Mark, Note, Paper } from '@/ui/Caneta';
-import { useDayPlan, useNow, useSleepState } from '@/ui/hooks';
+import { Bar, Button, Card, Gap, Icon, ListItem, Muted, Press, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
+import { Note } from '@/ui/Marca';
+import { Palco } from '@/ui/Palco';
+import { useDayPlan, useNow } from '@/ui/hooks';
 import { Columns } from '@/ui/layout/Columns';
 import { HubBar } from '@/ui/layout/Hub';
 import { MonthGrid } from '@/ui/MonthGrid';
-import { useTraining } from '@/ui/training';
+import { streakLabel, useTraining } from '@/ui/training';
 import { useRun } from '@/run/tracker';
-import { amount, EXERCISES } from '@/state/catalog';
+import { amount, exerciseByName, EXERCISES } from '@/state/catalog';
 import { MuscleMap } from '@/ui/MuscleMap';
-import { ExerciseFigure, ExerciseThumb, ThumbStack } from '@/ui/figure';
-import { PyreEmpty, PyreHero } from '@/ui/mascot';
-import { RingRow } from '@/ui/Ring';
+import { ExerciseThumb, ThumbStack } from '@/ui/figure';
+import { PyreEmpty } from '@/ui/mascot';
+import { Barra } from '@/ui/Ring';
 import { Reveal, useCount } from '@/ui/motion';
 import { colors, radius } from '@/ui/theme';
 
@@ -30,10 +33,9 @@ export default function Treino() {
   const sessions = useList('sessions');
   const running = useRun((s) => !!s.active);
   const plan = useDayPlan(now.date);
-  const sleep = useSleepState();
+  const { proposal } = useBrain(now.date, now.min);
   const { done, runs, days, goal, perWeek, streak, muscles, fresh } = useTraining(now.date);
   const [day, setDay] = useState(now.date);
-  const [showAdjust, setShowAdjust] = useState(false);
   const week = weekOf(now.date);
   const minutes = done.filter((s) => week.includes(s.date)).reduce((n, s) => n + (s.metrics?.durationSec ?? 0) / 60, 0)
     + runs.filter((r) => week.includes(r.date)).reduce((n, r) => n + r.metrics.activeSec / 60, 0);
@@ -49,11 +51,14 @@ export default function Treino() {
     kg: mean((t) => t.exercises.reduce((n, e) => n + e.sets.reduce((k, s) => k + (s.weightKg ?? 0) * s.reps, 0), 0)) };
   const open = sessions.filter((s) => !s.endedAt).sort((a, b) => b.startedAt - a.startedAt);
   const tired = Object.entries(fresh).filter(([, v]) => v < 1).sort((a, b) => a[1] - b[1]);
-  const { template, isTrainingDay } = templateForDay(day, profile);
-  const r = sleep?.readiness;
-  const preview = template && r ? adjustLoad(template, r) : null;
-  const adjusted = plan?.loadAdjusted && day === now.date;
-  const shown = adjusted && preview ? preview.template : template;
+  const usual = templateForDay(day, profile);
+  // Hoje vale o que está no plano: treino movido, trocado ou descanso combinado.
+  const blocks = (day === now.date ? plan?.blocks : undefined)?.filter((b) => b.kind === 'treino');
+  const pending = blocks?.find((b) => b.status !== 'pulado');
+  const template = templates.find((t) => pending?.id === `train-${t.id}`) ?? usual.template;
+  const isTrainingDay = blocks?.length ? !!pending : usual.isTrainingDay;
+  const variant = day === now.date ? plan?.variant : undefined;
+  const shown = template && versionOf(template, variant);
   const doneToday = done.some((x) => x.date === day && x.templateId === template?.id);
   const history = [
     ...done.filter((s) => s.metrics).map((s) => ({ id: s.id, at: s.startedAt, icon: 'barbell-outline' as const, title: s.title ?? templates.find((t) => t.id === s.templateId)?.title ?? 'Treino',
@@ -64,16 +69,17 @@ export default function Treino() {
 
   return (
     <Screen>
-      <HubBar title="Treino" />
-      <RingRow items={[
+      <HubBar title="Treino" note={streak.weeks ? streakLabel(streak) : `${goal} dias por semana no plano`} />
+      <Barra items={[
         { icon: 'calendar', label: 'Treinos', value: `${perWeek[0]}`, note: `de ${goal}`, part: perWeek[0] / goal },
         { icon: 'layers', label: 'Séries', value: `${sets}`, note: target.sets ? `de ${target.sets}` : undefined, part: sets / target.sets },
         { icon: 'barbell', label: 'Carga', value: `${fmtInt(volume)} kg`, note: target.kg ? `de ${fmtInt(target.kg)}` : undefined, part: volume / target.kg },
         { icon: 'time', label: 'Tempo', value: `${fmtInt(shownMin)} min`, note: target.min ? `de ${target.min}` : undefined, part: minutes / target.min },
       ]} />
-      {!done.length && !runs.length ? <Note arrow="cima" color={colors.textMuted} style={{ marginTop: 10 }}>termina o primeiro treino e isso aqui enche</Note> : null}
+      {!done.length && !runs.length ? <Note style={{ marginTop: 14 }}>Conclua o primeiro treino para carregar as anilhas.</Note> : null}
       <Gap h={20} />
       <Columns main={<>
+        {proposal && proposal.pillar === 'treino' ? <Sugestao proposal={proposal} date={now.date} /> : null}
         {open.map((s) => (
           <Card key={s.id} style={{ marginBottom: 12 }} onPress={() => router.push(`/treino/sessao/${s.templateId}`)}>
             <Muted num>{s.sets.filter((x) => x.done).length} de {s.sets.length} séries feitas</Muted>
@@ -81,15 +87,10 @@ export default function Treino() {
           </Card>
         ))}
         {shown && isTrainingDay && !open.some((s) => s.templateId === shown.id) ? (
-          <Reveal><Card>
-            <Row style={{ gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Muted size={14}>{day === now.date ? 'Hoje' : longDate(day)}</Muted>
-                <Mark style={{ alignSelf: 'flex-start', marginTop: 4 }}><Txt size={fitTitle(shown.title, 30)} weight="bold">{shown.title}</Txt></Mark>
-                <Muted num style={{ marginTop: 16 }}>{shown.exercises.reduce((n, e) => n + e.sets.length, 0)} séries · ~{shown.estMin} min</Muted>
-              </View>
-              <ExerciseFigure name={shown.exercises[0]?.name} size={170} />
-            </Row>
+          <Reveal><Palco move={exerciseByName(shown.exercises[0]?.name ?? '')?.key ?? 'agachamento'} title={shown.title} titleSize={38} art={176}
+            note={`${day === now.date ? 'Hoje' : longDate(day)} · ${shown.exercises.reduce((n, e) => n + e.sets.length, 0)} séries · ~${shown.estMin} min`}
+            bottom={doneToday ? <Row style={{ gap: 8, minHeight: 44, marginTop: 10 }}><Icon name="checkmark-circle" size={24} color={colors.onPrimary} /><Txt size={17} weight="semibold" color={colors.onPrimary}>Treino feito</Txt></Row>
+              : <Button title="Iniciar treino" icon="play" variant="light" style={{ marginTop: 12 }} onPress={() => router.push(`/treino/sessao/${shown.id}`)} disabled={day !== now.date || proposal?.key === 'mal'} />} />
             <View style={{ marginVertical: 18, gap: 8 }}>
               {shown.exercises.slice(0, 3).map((e, n) => (
                 <Reveal key={e.id} i={n + 1} from="direita"><Row style={{ gap: 14, minHeight: 64 }}>
@@ -99,30 +100,19 @@ export default function Treino() {
               ))}
               {shown.exercises.length > 3 ? <Muted size={14} center>e mais {shown.exercises.length - 3}</Muted> : null}
             </View>
-            {doneToday ? <Row style={{ gap: 8, justifyContent: 'center', minHeight: 44 }}><Icon name="checkmark-circle" size={24} color={colors.accent} /><Txt size={17} weight="semibold">Treino feito</Txt></Row>
-              : <Button title="Iniciar treino" icon="play" onPress={() => router.push(`/treino/sessao/${shown.id}`)} disabled={day !== now.date} />}
-          </Card></Reveal>
+          </Reveal>
         ) : !isTrainingDay ? (
-          <Reveal><Card><Row style={{ gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Muted size={14}>{day === now.date ? 'Hoje' : longDate(day)}</Muted>
-              <Txt size={24} weight="semibold" style={{ marginTop: 4 }}>Descanso</Txt>
-              <Muted style={{ marginTop: 6 }}>Faz parte do plano. A sequência continua.</Muted>
-            </View>
-            <PyreHero mood="sono" size={120} />
-          </Row></Card></Reveal>
+          <Reveal><Palco move="folga" title="Descanso" titleSize={42} art={176} note={`${day === now.date ? 'Hoje' : longDate(day)}. Faz parte do plano e a sequência continua.`} /></Reveal>
         ) : null}
-        {r && r.level !== 'normal' && day === now.date && isTrainingDay && !doneToday && preview?.changes.length ? (
-          <ListItem title={adjusted ? 'Versão mais leve aplicada' : r.message} subtitle={adjusted ? `${r.volumeCutPct}% menos volume` : 'Ver a versão mais leve'}
-            onPress={adjusted ? undefined : () => setShowAdjust(true)} />
-        ) : null}
+        {variant && !doneToday && isTrainingDay ? <ListItem title={variant.kind === 'curta' ? `Versão de ${shown?.estMin} min` : 'Versão mais leve'} subtitle="Toque para voltar à ficha completa"
+          onPress={() => plan && putWithUndo('blocks', { ...plan, variant: undefined, blocks: plan.blocks.map((b) => b.id === pending?.id && template ? { ...b, ...trainBlock(template) } : b) }, 'Ficha completa de volta.')} /> : null}
         <Gap h={12} />
         <Section title="Minhas fichas" right={<Button title="Nova" icon="add" variant="ghost" small onPress={() => router.push('/treino/ficha/novo')} />} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 }}>{templates.map((t, i) => (
-          <View key={t.id} style={{ flexGrow: 1, flexBasis: '45%' }}><Press accessibilityRole="button" accessibilityLabel={`Abrir ficha ${t.title}`} onPress={() => router.push(`/treino/ficha/${t.id}`)}><Paper tilt={i % 2 ? 0.9 : -0.9} style={{ minHeight: 150, padding: 14, justifyContent: 'space-between' }}>
-            <ThumbStack paper max={2} names={t.exercises.map((e) => e.name)} size={44} />
-            <View style={{ marginTop: 8 }}><Txt size={25} weight="hand" color={colors.accent} numberOfLines={2}>{t.title}</Txt><Txt size={12} weight="medium" color={colors.paperText} style={{ borderTopWidth: 1, borderColor: colors.paperLine, paddingTop: 5, marginTop: 3 }}>{t.exercises.length} exercícios, ~{t.estMin} min</Txt></View>
-          </Paper></Press></View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 }}>{templates.map((t) => (
+          <View key={t.id} style={{ flexGrow: 1, flexBasis: '45%' }}><Press accessibilityRole="button" accessibilityLabel={`Abrir ficha ${t.title}`} onPress={() => router.push(`/treino/ficha/${t.id}`)}><Card style={{ minHeight: 150, padding: 14, justifyContent: 'space-between' }}>
+            <ThumbStack max={3} names={t.exercises.map((e) => e.name)} size={44} />
+            <View style={{ marginTop: 10 }}><Txt size={23} weight="display" numberOfLines={2}>{t.title}</Txt><Muted size={13} num>{t.exercises.length} exercícios · ~{t.estMin} min</Muted></View>
+          </Card></Press></View>
         ))}</View>
         <Gap h={12} />
         <ListItem left={<Icon name="navigate" />} title={running ? 'Voltar para a corrida' : 'Correr'} subtitle="Distância, ritmo e trajeto por GPS" onPress={() => router.push('/corrida')} />
@@ -148,28 +138,10 @@ export default function Treino() {
         <Reveal i={2}><Card><MonthGrid today={now.date} selected={day} onSelect={setDay} planned={(d) => profile.trainingDays.includes(weekdayOf(d))} goal={goal}
           kind={(d) => done.some((x) => x.date === d) ? 'forca' : days.has(d) ? 'corrida' : null} /></Card></Reveal>
         <Section title="Histórico" />
-        {!history.length && <PyreEmpty mood="curioso">Conclua o primeiro treino e ele aparece aqui.</PyreEmpty>}
+        {!history.length && <PyreEmpty move="terra">Conclua o primeiro treino e ele aparece aqui.</PyreEmpty>}
         {history.slice(0, 8).map((h) => <ListItem key={h.id} left={<Icon name={h.icon} color={colors.textMuted} />} title={h.title} subtitle={h.note} onPress={() => router.push(h.to as never)} />)}
       </>} />
 
-      <Sheet visible={showAdjust} onClose={() => setShowAdjust(false)}>
-        <Txt size={22} weight="semibold">Versão mais leve</Txt>
-        <Muted style={{ marginTop: 4 }} num>{r?.message}</Muted>
-        <Gap h={14} />
-        {preview?.changes.map((c, i) => (
-          <Row key={i} style={{ paddingVertical: 12, gap: 6, borderBottomWidth: 1, borderColor: colors.border }}>
-            <Txt style={{ flex: 1 }} weight="medium" numberOfLines={1}>{c.name}</Txt>
-            <Muted num>{c.before} → </Muted><Txt num weight="semibold">{c.after} {c.field === 'sets' ? 'séries' : 'kg'}</Txt>
-          </Row>
-        ))}
-        <Row style={{ gap: 12, marginTop: 16 }}>
-          <Button title="Manter o plano" variant="outline" flex onPress={() => setShowAdjust(false)} />
-          <Button title="Usar esta" flex onPress={() => {
-            if (plan) putWithUndo('blocks', { ...plan, loadAdjusted: true }, 'Versão mais leve aplicada hoje.');
-            setShowAdjust(false);
-          }} />
-        </Row>
-      </Sheet>
     </Screen>
   );
 }

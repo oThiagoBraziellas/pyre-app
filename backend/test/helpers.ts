@@ -36,7 +36,6 @@ export async function startApi(overrides: Partial<Config> = {}, deps: Partial<De
     userRateLimitPerMin: 10000,
     appUrl: 'https://app.teste',
     mailFrom: 'teste@teste',
-    requireEmailVerification: true,
     chatModel: 'teste',
     minAppVersion: '1.0.0',
     ...overrides,
@@ -85,13 +84,9 @@ export function tokenFromMail(api: TestApi, to: string): string {
   return t;
 }
 
-export async function newUser(api: TestApi, opts: { verify?: boolean } = {}) {
+export async function newUser(api: TestApi) {
   const email = `u${Date.now()}${n++}@teste.com`;
   const r = await api.call('POST', '/auth/signup', { body: { email, password: 'senha-forte-1', name: 'Teste', consent: true, adult: true } });
   if (r.status !== 201) throw new Error(JSON.stringify(r));
-  if (opts.verify !== false) {
-    const v = await api.call('POST', '/auth/verify-email', { body: { token: tokenFromMail(api, email) } });
-    if (v.status !== 200) throw new Error(JSON.stringify(v));
-  }
   return { email, token: r.json.token as string, userId: r.json.userId as string };
 }

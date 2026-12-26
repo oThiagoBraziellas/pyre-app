@@ -56,8 +56,8 @@ export default function Busca() {
         <Pressable onPress={() => goBack()} accessibilityRole="button"><Txt weight="medium">Cancelar</Txt></Pressable>
       </Row>
       <Gap h={8} />
-      {!q.trim() ? <PyreEmpty mood="curioso">Procure um exercício, alimento, ficha ou evento.</PyreEmpty> : null}
-      {q.trim() && groups.length === 0 ? <PyreEmpty mood="pensando">{`Nada encontrado para “${q}”.`}</PyreEmpty> : null}
+      {!q.trim() ? <PyreEmpty move="celular">Procure um exercício, alimento, ficha ou evento.</PyreEmpty> : null}
+      {q.trim() && groups.length === 0 ? <PyreEmpty move="procurar">{`Nada encontrado para “${q}”.`}</PyreEmpty> : null}
       {groups.map((g) => (
         <View key={g.kind} style={{ }}>
           <Section title={TITLES[g.kind]} />

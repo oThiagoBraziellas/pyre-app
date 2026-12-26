@@ -2,7 +2,7 @@ import { useStore } from '@/state/store';
 import { Reduced, useTween } from './motion';
 import { sizes, opacity } from './tokens';
 import * as Haptics from 'expo-haptics';
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextProps,
   TextStyle, View, ViewProps, ViewStyle,
@@ -11,6 +11,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'react-native';
 import { colors, digits, font, radius, tabular } from './theme';
+import { Palco } from './Palco';
+import type { ArtKey } from './figure';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: string }) {
@@ -26,8 +28,8 @@ export function Txt({ size = 15, weight = 'regular', color = colors.text, num, c
   return (
     <Text
       {...rest}
-      style={[{ fontSize: size, fontFamily: num && size >= 20 ? digits : font[weight], color: contrast ? colors.text : color, lineHeight: Math.round(size * (size >= 24 ? 1.2 : 1.4)),
-        letterSpacing: size >= 20 && !num ? size * -0.018 : 0 },
+      style={[{ fontSize: size, fontFamily: num && size >= 20 && weight !== 'display' ? digits : font[weight], color: contrast ? colors.text : color, lineHeight: Math.round(size * (weight === 'display' ? 1.06 : size >= 24 ? 1.2 : 1.4)),
+        letterSpacing: size >= 20 && !num && weight !== 'display' ? size * -0.018 : 0 },
         num ? tabular : null, center ? { textAlign: 'center' } : null, style as TextStyle]}
     />
   );
@@ -37,7 +39,7 @@ export const Muted = (p: TxtProps) => <Txt color={colors.textMuted} {...p} />;
 export function Section({ title, right }: { title: string; right?: React.ReactNode }) {
   return (
     <Row style={{ minHeight: sizes.hit, marginTop: 26, gap: 12 }}>
-      <Txt size={17} weight="semibold" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
+      <Txt size={23} weight="display" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
       {right}
     </Row>
   );
@@ -74,8 +76,6 @@ export function Screen({ children, scroll = true, padded = true, footer, style }
 export function Row({ style, ...p }: ViewProps & { style?: ViewStyle | ViewStyle[] }) {
   return <View {...p} style={[{ flexDirection: 'row', alignItems: 'center' }, style as ViewStyle]} />;
 }
-/** Tamanho do título ao lado do Pyre: palavra comprida encolhe em vez de quebrar no meio. */
-export const fitTitle = (text: string, max: number) => Math.max(18, Math.round(max * Math.min(1, 5 / Math.max(...text.split(/\s+/).map((w) => w.length)))));
 export const Gap = ({ h = 12, w }: { h?: number; w?: number }) => <View style={{ height: w ? undefined : h, width: w }} />;
 
 export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
@@ -94,18 +94,18 @@ export function Tile({ icon, title, value, note, onPress, style, children }: { i
   );
 }
 
-// Cabeçalho único do app: título pequeno no centro, ações dos lados.
-export function TopBar({ title, note, onBack, left, right }: { title?: string; note?: string; onBack?: () => void; left?: React.ReactNode; right?: React.ReactNode }) {
-  return (
-    <Row style={{ paddingVertical: 8, minHeight: 60, gap: 8 }}>
-      <Row style={{ flexGrow: 1, minWidth: 44, marginLeft: -12 }}>{onBack ? <IconButton name="chevron-back" label="Voltar" onPress={onBack} /> : left}</Row>
-      <View style={{ flexShrink: 1 }}>
-        {title ? <Txt size={17} weight="semibold" center accessibilityRole="header">{title}</Txt> : null}
-        {note ? <Muted size={12} center>{note}</Muted> : null}
-      </View>
-      <Row style={{ flexGrow: 1, minWidth: 44, marginRight: -12, justifyContent: 'flex-end' }}>{right}</Row>
-    </Row>
-  );
+// Cabeçalho único do app: título à esquerda. Com `scene`, vira o palco azul com a figura em ação.
+export function TopBar({ title, note, onBack, left, right, scene }: { title?: string; note?: string; onBack?: () => void; left?: React.ReactNode; right?: React.ReactNode; scene?: ArtKey }) {
+  const nav = <Row style={{ minHeight: 44, gap: 8 }}>
+    <Row style={{ flex: 1, marginLeft: -12 }}>{onBack ? <IconButton name="chevron-back" label="Voltar" onPress={onBack} /> : left}</Row>
+    <Row style={{ marginRight: scene ? -4 : -12 }}>{right}</Row>
+  </Row>;
+  if (scene) return <Palco move={scene} title={title} note={note} lift={right ? 0 : 28} style={{ marginTop: 8, marginBottom: 18 }}>{nav}</Palco>;
+  return <View style={{ paddingTop: 6, paddingBottom: 14 }}>
+    {nav}
+    {title ? <Txt size={32} weight="display" accessibilityRole="header" style={{ marginTop: 2 }}>{title}</Txt> : null}
+    {note ? <Muted size={14} style={{ marginTop: 2 }}>{note}</Muted> : null}
+  </View>;
 }
 
 export function ProgressTop({ value }: { value: number }) {
@@ -133,14 +133,14 @@ export function useTapFeedback() {
   const reduced = React.useContext(Reduced);
   return () => { if (!reduced && useStore.getState().data.settings.main?.haptics !== false) void Haptics.selectionAsync().catch(() => {}); };
 }
-type BtnVariant = 'primary' | 'light' | 'ghost' | 'outline' | 'danger';
+type BtnVariant = 'primary' | 'light' | 'dark' | 'ghost' | 'outline' | 'danger'; // light e dark: sobre o palco azul
 export function Button({ title, onPress, variant = 'primary', icon, iconRight, small, disabled, loading, style, flex, plain, testID }: {
   title: string; onPress?: () => void; variant?: BtnVariant; icon?: IconName; iconRight?: IconName; small?: boolean;
   disabled?: boolean; loading?: boolean; style?: ViewStyle; flex?: boolean; plain?: boolean; testID?: string;
 }) {
   const tap = useTapFeedback();
-  const bg = { primary: colors.accent, light: colors.text, ghost: colors.surface3, outline: 'transparent', danger: 'transparent' }[variant];
-  const fg = { primary: colors.onPrimary, light: colors.onLight, ghost: colors.text, outline: colors.text, danger: colors.danger }[variant];
+  const bg = { primary: colors.accent, light: colors.text, dark: colors.bg, ghost: colors.surface3, outline: 'transparent', danger: 'transparent' }[variant];
+  const fg = { primary: colors.onPrimary, light: colors.onLight, dark: colors.text, ghost: colors.text, outline: colors.text, danger: colors.danger }[variant];
   const border = !plain && (variant === 'outline' || variant === 'danger') ? colors.borderStrong : 'transparent';
   return (
     <Press box={{ ...(flex ? { flex: 1 } : null), ...style }}
@@ -149,7 +149,7 @@ export function Button({ title, onPress, variant = 'primary', icon, iconRight, s
         onPress?.();
       }}
       style={{
-        backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: radius.pill,
+        backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: radius.md,
         minHeight: small ? sizes.hit : 54, paddingHorizontal: small ? 14 : 20, alignItems: 'center', justifyContent: 'center',
         flexDirection: 'row', gap: 8, opacity: disabled ? opacity.disabled : 1,
       }}
@@ -157,7 +157,7 @@ export function Button({ title, onPress, variant = 'primary', icon, iconRight, s
       {loading ? <ActivityIndicator color={fg} /> : (
         <>
           {icon ? <Icon name={icon} size={small ? 16 : 18} color={fg} /> : null}
-          <Txt size={small ? 14 : 16} weight="semibold" color={fg} center style={{ flexShrink: 1 }}>{title}</Txt>
+          <Txt size={small ? 14 : 17} weight={small ? 'semibold' : 'bold'} color={fg} center style={{ flexShrink: 1 }}>{title}</Txt>
           {iconRight ? <Icon name={iconRight} size={small ? 16 : 18} color={fg} /> : null}
         </>
       )}
@@ -175,8 +175,8 @@ export function IconButton({ name, onPress, label, color }: { name: IconName; on
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
   return (
     <Pressable disabled={!onPress} onPress={onPress} hitSlop={5} accessibilityRole={onPress ? 'button' : undefined} aria-selected={!!active}
-      style={{ backgroundColor: active ? colors.text : colors.surface3, borderRadius: radius.pill, paddingHorizontal: 14, height: 34, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt size={13} weight="medium" color={active ? colors.onLight : colors.textMuted} num>{label}</Txt>
+      style={{ backgroundColor: active ? colors.accent : colors.surface3, borderRadius: radius.sm, paddingHorizontal: 14, height: 34, alignItems: 'center', justifyContent: 'center' }}>
+      <Txt size={13} weight="medium" color={active ? colors.onPrimary : colors.textMuted} num>{label}</Txt>
     </Pressable>
   );
 }
@@ -201,20 +201,22 @@ export function Bar({ value, color = colors.accent, height = 6 }: { value: numbe
     </View>
   );
 }
-export function Field({ value, onChangeText, placeholder, keyboardType, secure, multiline, autoFocus, label }: {
+export function Field({ value, onChangeText, placeholder, keyboardType, secure, multiline, autoFocus, label, onSubmit, words }: {
   value: string; onChangeText: (t: string) => void; placeholder?: string; keyboardType?: 'default' | 'numeric' | 'email-address' | 'decimal-pad';
-  secure?: boolean; multiline?: boolean; autoFocus?: boolean; label?: string;
+  secure?: boolean; multiline?: boolean; autoFocus?: boolean; label?: string; onSubmit?: () => void; words?: boolean;
 }) {
-  return (
+  const [shown, setShown] = useState(false);
+  return (<View>
     <TextInput
       accessibilityLabel={label ?? placeholder} value={value} onChangeText={onChangeText} placeholder={placeholder}
-      placeholderTextColor={colors.textDim} keyboardType={keyboardType} secureTextEntry={secure} multiline={multiline}
-      autoFocus={autoFocus} autoCapitalize="none"
+      placeholderTextColor={colors.textDim} keyboardType={keyboardType} secureTextEntry={secure && !shown} onSubmitEditing={onSubmit} multiline={multiline}
+      autoFocus={autoFocus} autoCapitalize={words ? 'words' : 'none'}
       style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.md, color: colors.text,
-        fontFamily: font.regular, fontSize: 16, paddingHorizontal: 16, paddingVertical: 14, minHeight: multiline ? 110 : 50, textAlignVertical: multiline ? 'top' : 'center',
+        fontFamily: font.regular, fontSize: 16, paddingLeft: 16, paddingRight: secure ? 52 : 16, paddingVertical: 14, minHeight: multiline ? 110 : 50, textAlignVertical: multiline ? 'top' : 'center',
 }}
     />
-  );
+    {secure ? <View style={{ position: 'absolute', right: 4, top: 3 }}><IconButton name={shown ? 'eye-off-outline' : 'eye-outline'} label={shown ? 'Esconder senha' : 'Mostrar senha'} color={colors.textMuted} onPress={() => setShown(!shown)} /></View> : null}
+  </View>);
 }
 
 // Folha inferior (sheet) — usada no replanejamento, troca e porção TACO.

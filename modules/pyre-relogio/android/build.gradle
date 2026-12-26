@@ -1,0 +1,19 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.pyre'
+version = '1.0.0'
+
+android {
+  namespace "app.pyre.relogio"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  implementation 'com.google.android.gms:play-services-wearable:20.0.1'
+}

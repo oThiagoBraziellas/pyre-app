@@ -54,7 +54,7 @@ export default function Taco() {
 
   return (
     <Screen scroll={false}>
-      <TopBar title="Tabela TACO" note="Funciona sem internet" onBack={() => goBack('/dieta')} />
+      <TopBar scene="procurar" title="Tabela TACO" note="Funciona sem internet" onBack={() => goBack('/dieta')} />
       <Field value={q} onChangeText={setQ} placeholder="Buscar alimento na TACO" />
       <Row style={{ gap: 8, marginVertical: 12 }}>
         {(['todos', 'recentes', 'favoritos', 'compras'] as Filter[]).map((f) => <Chip key={f} label={f[0].toUpperCase() + f.slice(1)} active={filter === f} onPress={() => setFilter(f)} />)}

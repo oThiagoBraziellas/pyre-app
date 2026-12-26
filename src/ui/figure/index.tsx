@@ -1,19 +1,23 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { Image, View, type ViewStyle } from 'react-native';
+import { Image, View, type ImageSourcePropType, type ViewStyle } from 'react-native';
 import { exerciseByName } from '@/state/catalog';
 import { Button, Row, Txt } from '../components';
 import { Reduced } from '../motion';
 import { colors } from '../theme';
 import { FRAMES, THUMBS, type MoveKey } from './frames';
+import { SCENES, type SceneKey } from './scenes';
+
+export type ArtKey = MoveKey | SceneKey;
+const ART: Record<ArtKey, readonly ImageSourcePropType[]> = { ...FRAMES, ...SCENES };
 
 // Vai e volta, segurando um tempo a mais em cada ponta.
 const ORDER: Record<number, number[]> = { 1: [0], 2: [0, 0, 1, 1], 3: [0, 0, 1, 2, 2, 1] };
 
-/** Exercício em desenho de linha, alternando as posições. `speed` 0 ou movimento reduzido deixam parado. */
-export function Figure({ move, size = 200, speed = 1, color = colors.text, label, style }: { move: MoveKey; size?: number; speed?: number; color?: string; label?: string; style?: ViewStyle }) {
+/** Exercício ou cena do dia em desenho de linha, alternando as posições. `speed` 0 ou movimento reduzido deixam parado. */
+export function Figure({ move, size = 200, speed = 1, color = colors.text, label, style }: { move: ArtKey; size?: number; speed?: number; color?: string; label?: string; style?: ViewStyle }) {
   const reduced = useContext(Reduced);
   const [step, setStep] = useState(0);
-  const frames = FRAMES[move]; const order = ORDER[frames.length];
+  const frames = ART[move]; const order = ORDER[frames.length];
   useEffect(() => {
     if (reduced || !speed) return;
     const t = setInterval(() => setStep((n) => n + 1), 300 / speed);
@@ -33,21 +37,20 @@ export function ExerciseFigure({ name, ...p }: Omit<React.ComponentProps<typeof 
   return e ? <Figure move={e.key} {...p} /> : null;
 }
 
-/** Miniatura: linha preta em círculo branco. */
+/** Miniatura: linha branca em círculo azul. */
 export function MoveThumb({ move, size = 62, style }: { move?: MoveKey; size?: number; style?: ViewStyle }) {
-  return <View aria-hidden style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, style]}>
-    {move ? <Image source={THUMBS[move]} fadeDuration={0} style={{ width: size * 0.84, height: size * 0.84, tintColor: colors.onLight }} /> : null}
+  return <View aria-hidden style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, style]}>
+    {move ? <Image source={THUMBS[move]} fadeDuration={0} style={{ width: size * 0.84, height: size * 0.84, tintColor: colors.onPrimary }} /> : null}
   </View>;
 }
 export const ExerciseThumb = ({ name, ...p }: { name: string; size?: number; style?: ViewStyle }) => <MoveThumb move={exerciseByName(name)?.key} {...p} />;
 
 /** Miniaturas empilhadas, com o que sobra em número. */
-export function ThumbStack({ names, size = 40, max = 3, paper }: { names: string[]; size?: number; max?: number; paper?: boolean }) {
-  // No papel o desenho vai direto na folha, sem moldura.
-  const ring: ViewStyle = paper ? {} : { borderWidth: 2, borderColor: colors.surface };
+export function ThumbStack({ names, size = 40, max = 3 }: { names: string[]; size?: number; max?: number }) {
+  const ring: ViewStyle = { borderWidth: 2, borderColor: colors.surface };
   return <Row>
-    {names.slice(0, max).map((n, i) => <ExerciseThumb key={n + i} name={n} size={size} style={{ ...ring, marginLeft: i ? -size * (paper ? 0.12 : 0.3) : 0 }} />)}
-    {names.length > max ? <View style={{ ...ring, width: paper ? undefined : size, height: size, borderRadius: size / 2, marginLeft: paper ? 0 : -size * 0.3, backgroundColor: paper ? 'transparent' : colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Txt size={paper ? 20 : 12} weight={paper ? 'hand' : 'semibold'} color={paper ? colors.onLight : colors.text}>+{names.length - max}</Txt></View> : null}
+    {names.slice(0, max).map((n, i) => <ExerciseThumb key={n + i} name={n} size={size} style={{ ...ring, marginLeft: i ? -size * 0.3 : 0 }} />)}
+    {names.length > max ? <View style={{ ...ring, width: size, height: size, borderRadius: size / 2, marginLeft: -size * 0.3, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Txt size={12} weight="semibold">+{names.length - max}</Txt></View> : null}
   </Row>;
 }
 

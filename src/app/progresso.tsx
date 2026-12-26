@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { goBack } from '@/ui/nav';
 import { memoryOf, projectWeight } from '@/engines';
+import { weightsByDate } from '@/engines/health';
 import { consumedOn } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmt1, fmtInt, todayISO } from '@/state/time';
@@ -12,7 +13,7 @@ import { colors } from '@/ui/theme';
 
 export default function Progresso() {
   const profile = useStore((s) => s.data.profile.me);
-  const weights = useList('weight').sort((a, b) => a.date.localeCompare(b.date));
+  const weights = weightsByDate(useList('weight'));
   const sessions = useList('sessions').filter((s) => s.date === todayISO() && s.endedAt);
   const meals = useList('meals').filter((m) => m.date === todayISO());
   const reviews = useList('cards').filter((c) => memoryOf(c).reps > 0);
@@ -31,7 +32,7 @@ export default function Progresso() {
 
   return (
     <Screen>
-      <TopBar title="Peso" onBack={() => goBack('/evolucao')} right={<Button title="Registrar" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
+      <TopBar scene="balanca" title="Peso" onBack={() => goBack('/evolucao')} right={<Button title="Registrar" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
       {current ? <Txt size={56} weight="bold" num>{fmt1(current)}<Muted size={18}> kg</Muted></Txt> : null}
       <Muted num>{weights.length > 1 ? `${fmt1(Math.abs(current - weights[0].kg))} kg ${current < weights[0].kg ? 'a menos' : 'a mais'} desde ${weights[0].date.split('-').reverse().join('/')}` : 'Uma pesagem por semana, no mesmo horário, já basta.'}</Muted>
       {weights.length > 1 ? <LineChart values={weights.slice(-30).map((w) => w.kg)} height={170} startLabel={fmt1(weights.slice(-30)[0].kg)} endLabel={fmt1(current)} /> : null}

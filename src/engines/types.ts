@@ -14,8 +14,7 @@ export interface MacroTargets { kcal: number; proteinG: number; carbsG: number; 
 export interface WeightPoint { week: number; weightKg: number }
 
 export interface SleepLog { date: string; minutes: number } // noite que termina em `date`
-export type ReadinessLevel = 'normal' | 'reduzir';
-export interface Readiness { level: ReadinessLevel; volumeCutPct: number; message: string }
+export type EnergyLevel = 1 | 2 | 3; // cansado, normal, disposto
 
 export interface PlannedSet { weightKg: number | null; reps: number; restSec: number }
 export interface PlanExercise {

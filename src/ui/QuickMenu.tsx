@@ -5,7 +5,7 @@ import { putWithUndo, useStore } from '@/state/store';
 import { todayISO } from '@/state/time';
 import { Card, Gap, Icon, Press, Row, Sheet, Txt, type IconName } from './components';
 import { PyreFace } from './mascot';
-import { colors } from './theme';
+import { colors, radius } from './theme';
 
 /** Botão de mais: o que se registra várias vezes ao dia, a dois toques de qualquer aba. */
 export function QuickMenu() {
@@ -26,7 +26,7 @@ export function QuickMenu() {
   ];
   return <>
     <Press accessibilityRole="button" accessibilityLabel="Menu rápido" onPress={() => setOpen(true)}
-      style={{ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent }}><Icon name="add" size={30} color={colors.onPrimary} /></Press>
+      style={{ width: 52, height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.text }}><Icon name="add" size={28} color={colors.onLight} /></Press>
     <Sheet visible={open} onClose={() => setOpen(false)}>
       <Row style={{ gap: 12 }}><PyreFace size={56} mood="escuta" /><Txt size={19} weight="semibold">O que vamos anotar?</Txt></Row><Gap h={16} />
       <Row style={{ flexWrap: 'wrap', gap: 10 }}>{items.filter((i) => i[3]).map(([icon, title, run]) => (

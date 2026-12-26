@@ -68,7 +68,7 @@ function parseSub(v: unknown): Sub {
 
 async function pushCap(pool: Pool, userId: string): Promise<number> {
   const r = await asUser(pool, userId, (c) => c.query<{ cap: unknown }>(
-    `select data->'push_cap' as cap from docs
+    `select data->'pushCap' as cap from docs
      where user_id = $1 and collection = 'settings' and not deleted
      order by updated_at desc limit 1`,
     [userId],
@@ -174,48 +174,24 @@ async function userForToken(pool: Pool, token: string | null, scope: Scope): Pro
   return row.user_id;
 }
 
-function toMs(v: unknown): number | null {
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string') {
-    const t = Date.parse(v);
-    return Number.isNaN(t) ? null : t;
-  }
-  return null;
-}
-
-/** Bloco Agora: o bloco em curso (start ≤ agora < end) ou o próximo. Campos lidos de `blocks` e `settings`. */
+/** Bloco de agora ou o próximo do dia. O app guarda um plano por data, com `start` em minutos do dia. */
 export async function widgetNow(pool: Pool, token: string | null, now = Date.now()) {
   const userId = await userForToken(pool, token, 'widget-now');
-  const [blocks, settings] = await asUser(pool, userId, async (c) => [
-    await c.query<{ data: Record<string, unknown> }>(
-      `select data from docs where user_id = $1 and collection = 'blocks' and not deleted
-       order by updated_at desc limit 1000`,
-      [userId],
-    ),
-    await c.query<{ data: Record<string, unknown> }>(
-      `select data from docs where user_id = $1 and collection = 'settings' and not deleted
-       order by updated_at desc limit 1`,
-      [userId],
-    ),
-  ] as const);
-  let current: Record<string, unknown> | null = null;
-  let next: { b: Record<string, unknown>; start: number } | null = null;
-  for (const { data } of blocks.rows) {
-    const start = toMs(data.start);
-    if (start === null) continue;
-    const end = toMs(data.end) ?? start + 60 * 60_000;
-    if (start <= now && now < end && !current) current = data;
-    if (start > now && (!next || start < next.start)) next = { b: data, start };
-  }
-  const block = current ?? next?.b ?? null;
-  const s = settings.rows[0]?.data ?? {};
-  const startMs = block ? toMs(block.start) : null;
-  const pick = (k: string) => (block && block[k] !== undefined ? block[k] : s[k] !== undefined ? s[k] : null);
+  const day = localDay(new Date(now));
+  const plan = await asUser(pool, userId, (c) => c.query<{ data: Record<string, unknown> }>(
+    `select data from docs where user_id = $1 and collection = 'blocks' and id = $2 and not deleted`, [userId, day],
+  ));
+  const data = plan.rows[0]?.data;
+  const minute = Math.floor((now - Date.parse(`${day}T00:00:00-03:00`)) / 60_000);
+  const blocks = (Array.isArray(data?.blocks) ? data.blocks : []).filter((b): b is { title: string; start: number; durationMin: number } =>
+    isObject(b) && typeof b.title === 'string' && typeof b.start === 'number' && typeof b.durationMin === 'number' && b.status !== 'feito' && b.status !== 'pulado')
+    .sort((x, y) => x.start - y.start);
+  const block = blocks.find((b) => b.start + b.durationMin > minute);
   return {
-    title: block && typeof block.title === 'string' ? block.title : null,
-    start: startMs === null ? null : new Date(startMs).toISOString(),
-    readiness: pick('readiness'),
-    loadNote: pick('loadNote'),
+    title: block?.title ?? null,
+    start: block ? new Date(Date.parse(`${day}T00:00:00-03:00`) + block.start * 60_000).toISOString() : null,
+    readiness: null,
+    loadNote: data?.loadAdjusted ? 'Versão mais leve' : null,
   };
 }
 
