@@ -1,7 +1,5 @@
 import type { FoodPortion, Nutrients } from './types';
-import type { MealLog, SleepEntry } from '../state/models';
-import { validTime } from '../state/setup';
-import { parseHM } from '../state/time';
+import type { MealLog } from '../state/models';
 import details from '../../assets/data/taco-details.json';
 
 // Mesmo CSV fixado em scripts/build-taco.mjs. fibra_g por 100 g e lacunas preservadas por numero_alimento.
@@ -36,23 +34,4 @@ export function recentPortions(logs: MealLog[]) {
     }
   }
   return recent;
-}
-
-export interface ManualSleep extends SleepEntry {
-  bed?: string;
-  wake?: string;
-  quality?: string;
-  awakenings?: number;
-}
-
-export function sleepMinutes(bed: string, wake: string) {
-  if (!validTime(bed) || !validTime(wake)) return null;
-  return (parseHM(wake)! - parseHM(bed)! + 1440) % 1440 || null;
-}
-
-export function sleepStats(logs: SleepEntry[]) {
-  if (!logs.length) return null;
-  const values = logs.map(log => log.minutes);
-  const avg = values.reduce((sum, value) => sum + value, 0) / values.length;
-  return { mean: Math.round(avg), spread: Math.max(...values) - Math.min(...values) };
 }

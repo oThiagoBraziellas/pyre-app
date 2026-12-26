@@ -89,7 +89,7 @@ export function ActivityContextCard({ block, activity, now }: { block: Block | n
     open = () => router.push('/sono');
   } else if (context === 'Revisão' && settings?.modules.estudos) {
     const cards = Object.values(data.cards);
-    const due = cards.filter(c => isDue(c.sm2, now.ms)).length;
+    const due = cards.filter(c => isDue(c, now.ms)).length;
     value = String(due);
     detail = 'Cartões pendentes agora';
     action = due ? 'Revisar cartões' : 'Abrir estudos';
@@ -122,7 +122,7 @@ export function ActivityContextCard({ block, activity, now }: { block: Block | n
   }
 
   const filled = Math.floor((progress ?? 0) * segments);
-  return <Card featured>
+  return <Card>
     <Row style={{ gap: 8 }}>
       <Icon name={icon} size={20} />
       <Txt style={{ flex: 1 }} weight="semibold">{context ?? block?.title ?? 'Tempo livre'}</Txt>

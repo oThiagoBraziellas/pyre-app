@@ -7,7 +7,7 @@ import type { Food } from '@/engines/types';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { TACO } from '@/state/taco';
 import { fmt1, fmtInt, todayISO } from '@/state/time';
-import { Button, Chip, Field, Gap, Icon, IconButton, ListItem, LogoP, Row, Screen, Sheet, Txt } from '@/ui/components';
+import { Button, Chip, Field, Icon, IconButton, ListItem, Row, Screen, Sheet, TopBar, Txt } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
 type Filter = 'todos' | 'recentes' | 'favoritos' | 'compras';
@@ -54,31 +54,24 @@ export default function Taco() {
 
   return (
     <Screen scroll={false}>
-      <Row style={{ paddingVertical: 12, gap: 10 }}>
-        <IconButton name="arrow-back" label="Voltar" onPress={() => goBack('/dieta')} />
-        <Txt size={24} weight="bold">Tabela TACO</Txt>
-        <View style={{ backgroundColor: colors.surface3, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ok }} /><Txt size={13} color={colors.ok}>Offline</Txt>
-        </View>
-        <View style={{ flex: 1 }} /><LogoP size={24} />
-      </Row>
-      <Field value={q} onChangeText={setQ} placeholder="Buscar alimento na TACO..." />
+      <TopBar title="Tabela TACO" note="Funciona sem internet" onBack={() => goBack('/dieta')} />
+      <Field value={q} onChangeText={setQ} placeholder="Buscar alimento na TACO" />
       <Row style={{ gap: 8, marginVertical: 12 }}>
         {(['todos', 'recentes', 'favoritos', 'compras'] as Filter[]).map((f) => <Chip key={f} label={f[0].toUpperCase() + f.slice(1)} active={filter === f} onPress={() => setFilter(f)} />)}
       </Row>
-      <FlatList data={list} keyExtractor={(f) => f.id} initialNumToRender={20} ItemSeparatorComponent={() => <Gap h={8} />}
+      <FlatList data={list} keyExtractor={(f) => f.id} initialNumToRender={20}
         renderItem={({ item }) => (
           <ListItem title={item.name} subtitle={`${fmtInt(item.kcal)} kcal · ${Math.round(item.proteinG)}g P · ${Math.round(item.carbsG)}g C`} onPress={() => { setSel(item); setGrams(100); }}
-            right={favs[item.id] ? <Icon name="star" size={16} color={colors.accent} /> : undefined} />
+            right={favs[item.id] ? <Icon name="star" size={16} color={colors.textMuted} /> : undefined} />
         )}
         ListEmptyComponent={<Txt color={colors.textMuted} center>Nada encontrado.</Txt>} />
       <Sheet visible={!!sel} onClose={() => setSel(null)}>
         {sel && n ? (<>
-          <Row><Txt size={20} weight="bold" style={{ flex: 1 }}>{sel.name}</Txt>
-            <IconButton name={favs[sel.id] ? 'star' : 'star-outline'} label="Favoritar" color={colors.accent} onPress={() => (favs[sel.id] ? remove('favorites', sel.id) : put('favorites', { id: sel.id }))} />
+          <Row><Txt size={20} weight="semibold" style={{ flex: 1 }}>{sel.name}</Txt>
+            <IconButton name={favs[sel.id] ? 'star' : 'star-outline'} label="Favoritar" onPress={() => (favs[sel.id] ? remove('favorites', sel.id) : put('favorites', { id: sel.id }))} />
           </Row>
           <Row style={{ gap: 8, marginTop: 14 }}>
-            {GRAMS.map((g) => <View key={g} style={{ flex: 1 }}><Chip label={`${g}g`} tone={grams === g ? 'accent' : undefined} onPress={() => setGrams(g)} /></View>)}
+            {GRAMS.map((g) => <View key={g} style={{ flex: 1 }}><Chip label={`${g} g`} active={grams === g} onPress={() => setGrams(g)} /></View>)}
           </Row>
           <Txt center num style={{ marginVertical: 16 }}>{fmtInt(n.kcal)} kcal  ·  {Math.round(n.proteinG)}g P  ·  {Math.round(n.carbsG)}g C  ·  {fmt1(n.fatG)}g G</Txt>
           <Button title={pick ? 'Adicionar à refeição' : target ? `Adicionar ao ${target.title}` : 'Registrar agora'} onPress={add} />

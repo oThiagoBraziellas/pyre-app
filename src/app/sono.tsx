@@ -3,32 +3,43 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { goBack } from '@/ui/nav';
 import { apiConfigured, fn } from '@/integration/api';
+import type { EnergyLevel } from '@/engines/readiness';
+import { nightsByDate } from '@/state/plan';
 import { putWithUndo, useStore } from '@/state/store';
 import { addDays, dur, hm, parseHM, todayISO, WEEK_SHORT, weekdayOf } from '@/state/time';
 import { BarChart } from '@/ui/charts';
-import { Button, Card, Chip, Field, Gap, Icon, ListItem, Muted, Row, Screen, Sheet, TopBar, Txt } from '@/ui/components';
+import { Button, Card, Chip, Field, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 import { useSleepState } from '@/ui/hooks';
+import { PyreHero } from '@/ui/mascot';
+import { Reveal } from '@/ui/motion';
 import { colors } from '@/ui/theme';
+
+const ENERGY: [EnergyLevel, string][] = [[1, 'Com cansaço'], [2, 'Normal'], [3, 'Com energia']];
 
 export default function Sono() {
   const settings = useStore((s) => s.data.settings.main);
-  const sleepMap = useStore((s) => s.data.sleep);
+  const nights = nightsByDate(useStore((s) => s.data.sleep));
+  const checkins = useStore((s) => s.data.checkins);
+  const put = useStore((s) => s.put);
+  const [energy, setEnergy] = useState<EnergyLevel | null>(null);
   const toast = useStore((s) => s.showToast);
   const st = useSleepState();
   const [open, setOpen] = useState(false);
-  const [bed, setBed] = useState('23:00');
-  const [wake, setWake] = useState('06:45');
+  const [bed, setBed] = useState(() => hm(settings?.bedtimeMin ?? 1380));
+  const [wake, setWake] = useState(() => hm(settings?.wakeMin ?? 405));
   const [day, setDay] = useState(todayISO());
   const [link, setLink] = useState<string | null>(null);
   if (!settings || !st) return null;
   const today = todayISO();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const bars = days.map((d) => { const m = sleepMap[d]?.minutes ?? 0; return { label: WEEK_SHORT[weekdayOf(d)], value: m, top: m ? dur(m).replace(' 0', ' ') : '–' }; });
+  const bars = days.map((d) => { const m = nights.get(d)?.minutes ?? 0; return { label: WEEK_SHORT[weekdayOf(d)], value: m, top: m ? dur(m).replace(' 0', ' ') : '–' }; });
   const b = parseHM(bed); const w = parseHM(wake);
   const minutes = b !== null && w !== null ? ((w - b + 1440) % 1440) : 0;
 
   const save = () => {
-    putWithUndo('sleep', { id: day, date: day, minutes }, `Sono de ${dur(minutes)} registrado.`);
+    putWithUndo('sleep', { id: day, date: day, minutes, bed: b!, wake: w! }, `${dur(minutes)} de sono registradas.`);
+    if (energy) put('checkins', { id: day, energy });
+    setEnergy(null);
     setOpen(false);
   };
   const connect = async () => {
@@ -38,31 +49,37 @@ export default function Sono() {
 
   return (
     <Screen>
-      <TopBar title="Sono" onBack={() => goBack('/hoje')} right={<Button title="Registrar" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
-      <Card accent style={{ paddingLeft: 22 }}>
-        <Row><Txt size={18} weight="semibold" style={{ flex: 1 }}>Dívida atual:</Txt><Txt size={32} weight="bold" num>{st.debt.debtMin ? `-${st.debt.debtMin} min` : '0 min'}</Txt></Row>
-        {st.debt.debtMin ? (
-          <View style={{ backgroundColor: colors.surface3, borderRadius: 12, padding: 14, marginTop: 12 }}>
-            <Txt num>Dormir <Txt weight="bold" color={colors.accent} num>{hm(settings.bedtimeMin).replace(':', 'h')}</Txt> hoje recupera <Txt weight="bold" color={colors.accent} num>{st.debt.recoveryMinIfBedAt} min</Txt></Txt>
-          </View>
-        ) : null}
-        <Muted size={14} num style={{ marginTop: 12 }}>Média 7d: {st.debt.avg7dMin ? dur(st.debt.avg7dMin) : '–'}  ·  Meta: {dur(st.debt.goalMin)}</Muted>
-        <Muted size={13} style={{ marginTop: 6 }}>{st.readiness.message}</Muted>
-      </Card>
-      <Gap h={14} />
-      <Card featured>
-        <Txt size={19} weight="bold">Últimos 7 dias</Txt>
-        <Muted num>Meta: {dur(settings.sleepGoalMin)}</Muted>
-        <Gap h={8} />
+      <TopBar title="Sono" onBack={() => goBack('/evolucao')} />
+      <Reveal><Card style={{ overflow: 'hidden', padding: 22 }}>
+      <PyreHero mood="sono" size={210} color={colors.power} style={{ alignSelf: 'center', marginTop: -50, marginBottom: 4 }} />
+      {st.night ? <>
+        <Txt size={56} weight="bold" num>{dur(st.night.minutes)}</Txt>
+        <Muted num>na última noite{checkins[today] ? ` · acordou ${ENERGY.find(([v]) => v === checkins[today].energy)![1].toLowerCase()}` : ''}</Muted>
+      </> : <>
+        <Txt size={34} weight="bold">Como foi a noite?</Txt>
+        <Muted>Leva cinco segundos: a hora em que deitou e a hora em que acordou.</Muted>
+      </>}
+      <Gap h={18} />
+      <Button title={st.night ? 'Corrigir ou anotar outra noite' : 'Anotar noite'} variant={st.night ? 'outline' : 'primary'} onPress={() => setOpen(true)} />
+      </Card></Reveal>
+      <Section title="Últimos 7 dias" right={<Muted size={14} num>Meta {dur(settings.sleepGoalMin)}</Muted>} />
+      {bars.some((x) => x.value) ? <>
         <BarChart bars={bars} goal={settings.sleepGoalMin} />
-      </Card>
-      <Gap h={14} />
+        <Row style={{ gap: 12, marginTop: 12 }}>
+          <Card style={{ flex: 1 }}><Txt size={26} weight="bold" num>{st.stats.avgMin === null ? '–' : dur(st.stats.avgMin)}</Txt><Muted size={13} num>média de {st.stats.nights} {st.stats.nights === 1 ? 'noite' : 'noites'}</Muted></Card>
+          <Card style={{ flex: 1 }}><Txt size={26} weight="bold" num>{st.stats.varyMin === null ? '–' : `±${st.stats.varyMin} min`}</Txt><Muted size={13}>{st.stats.varyMin === null ? 'regularidade: faltam noites' : 'variação de horário'}</Muted></Card>
+        </Row>
+      </> : <Muted>A primeira noite anotada aparece aqui.</Muted>}
+      <Section title="Hoje à noite" />
+      <ListItem left={<Icon name="moon-outline" color={colors.textMuted} />} title={`Deitar às ${hm(settings.bedtimeMin)}`} subtitle="Manter o horário pesa tanto quanto as horas" />
+      <ListItem left={<Icon name="cafe-outline" color={colors.textMuted} />} title={`Último café até ${hm(settings.bedtimeMin - 9 * 60)}`} subtitle="Cerca de 9 horas antes de deitar" />
+      <Gap />
       <ListItem title="Registrar sono por automação" subtitle={link ? 'Link criado · toque para ver' : apiConfigured() ? 'Cria um link para apps de rotina e automação' : 'Precisa de conta'}
-        left={<View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="layers-outline" color={colors.accent} /></View>}
+        left={<Icon name="link-outline" color={colors.textMuted} />}
         onPress={link ? () => toast(link) : connect} />
       {link ? <Muted size={12} selectable style={{ marginTop: 8 }}>No app Atalhos: obter conteúdo de URL → POST com JSON {'{ "date": "AAAA-MM-DD", "minutes": N }'} para: {link}</Muted> : null}
       <Sheet visible={open} onClose={() => setOpen(false)}>
-        <Txt size={20} weight="bold">Registrar sono</Txt>
+        <Txt size={20} weight="semibold">Registrar sono</Txt>
         <Gap />
         <Row style={{ gap: 8 }}>{[0, -1].map((o) => { const d = addDays(today, o); return <Chip key={d} label={o === 0 ? 'Esta noite (hoje)' : 'Ontem'} active={day === d} onPress={() => setDay(d)} />; })}</Row>
         <Gap />
@@ -71,6 +88,8 @@ export default function Sono() {
           <View style={{ flex: 1 }}><Muted size={13}>Acordou</Muted><Field value={wake} onChangeText={setWake} placeholder="06:45" /></View>
         </Row>
         <Txt center num size={18} weight="semibold" style={{ marginVertical: 16 }}>{minutes ? dur(minutes) : 'Horário inválido'}</Txt>
+        <Muted size={14}>Como você acordou? Opcional.</Muted>
+        <Row style={{ gap: 8, marginTop: 8, marginBottom: 18, flexWrap: 'wrap' }}>{ENERGY.map(([v, l]) => <Chip key={v} label={l} active={(energy ?? checkins[day]?.energy) === v} onPress={() => setEnergy(v)} />)}</Row>
         <Button title="Salvar" onPress={save} disabled={!minutes} />
       </Sheet>
     </Screen>

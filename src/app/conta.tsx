@@ -5,7 +5,7 @@ import { auth } from '@/integration/api';
 import { wipe } from '@/state/db';
 import { useStore } from '@/state/store';
 import { todayISO } from '@/state/time';
-import { Button, Card, Field, Gap, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
+import { TopBar, Button, Card, Field, Gap, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
 function download(name: string, text: string, type: string) {
@@ -32,7 +32,7 @@ export default function Conta() {
     return (
       <Screen>
         <Gap h={24} />
-        <Txt size={24} weight="bold">Sem conta</Txt>
+        <Txt size={24} weight="semibold">Sem conta</Txt>
         <Gap h={8} />
         <Muted>Seus dados estão só neste aparelho. Crie uma conta para guardar tudo na nuvem.</Muted>
         <Gap h={20} />
@@ -83,12 +83,8 @@ export default function Conta() {
   };
 
   return (
-    <Screen footer={<Row><IconButton name="chevron-back" label="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace('/perfil'))} /></Row>}>
-      <Gap h={16} />
-      <Txt size={26} weight="bold">Conta</Txt>
-      <Gap h={4} />
-      <Muted>{session.email}</Muted>
-      <Gap h={18} />
+    <Screen>
+      <TopBar title="Conta" note={session.email} onBack={() => (router.canGoBack() ? router.back() : router.replace('/perfil'))} />
       {session.emailVerified === false && (<>
         <Card>
           <Txt weight="semibold">E-mail ainda não confirmado</Txt>
@@ -125,7 +121,7 @@ export default function Conta() {
       </Card>
       <Gap h={14} />
       <Card>
-        <Txt weight="semibold" color={colors.accent}>Excluir conta</Txt>
+        <Txt weight="semibold">Excluir conta</Txt>
         <Muted size={13} style={{ marginTop: 4 }}>Apaga a conta e todos os registros na hora. Não dá para desfazer.</Muted>
         <Gap h={10} />
         <Button title="Excluir conta" variant="danger" small onPress={() => setSheet('excluir')} />
@@ -133,21 +129,21 @@ export default function Conta() {
 
       <Sheet visible={sheet !== null} onClose={close}>
         {sheet === 'senha' ? (<>
-          <Txt size={20} weight="bold">Trocar senha</Txt>
+          <Txt size={20} weight="semibold">Trocar senha</Txt>
           <Gap />
           <Field label="Senha atual" value={cur} onChangeText={setCur} placeholder="Senha atual" secure />
           <Gap h={10} />
           <Field label="Senha nova" value={next} onChangeText={setNext} placeholder="Senha nova (mínimo 8 caracteres)" secure />
-          {err ? <Txt accessibilityRole="alert" color="#FFA6A1" style={{ marginTop: 10 }}>{err}</Txt> : null}
+          {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
           <Gap h={14} />
           <Button title="Salvar" loading={busy} disabled={!cur || !next} onPress={changePassword} />
         </>) : (<>
-          <Txt size={20} weight="bold">Excluir conta</Txt>
+          <Txt size={20} weight="semibold">Excluir conta</Txt>
           <Gap h={8} />
           <Muted>Digite sua senha para confirmar. Todos os treinos, refeições, sono e estudos serão apagados.</Muted>
           <Gap />
           <Field label="Senha" value={confirm} onChangeText={setConfirm} placeholder="Senha" secure />
-          {err ? <Txt accessibilityRole="alert" color="#FFA6A1" style={{ marginTop: 10 }}>{err}</Txt> : null}
+          {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
           <Gap h={14} />
           <Button title="Excluir para sempre" variant="danger" loading={busy} disabled={!confirm} onPress={remove} />
         </>)}

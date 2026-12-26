@@ -21,7 +21,8 @@ export function useDayPlan(date: string) {
 
 export function useSleepState() {
   const settings = useStore((s) => s.data.settings.main);
-  useStore((s) => s.data.sleep); // recalcula quando o sono muda
+  useStore((s) => s.data.sleep); // recalcula quando a noite ou o check-in mudam
+  useStore((s) => s.data.checkins);
   return settings ? computeSleep(settings) : null;
 }
 

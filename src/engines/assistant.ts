@@ -2,7 +2,7 @@ import { normalize } from './localSearch';
 import { parseMeal } from './mealParser';
 import { freeWindows } from './freeWindows';
 import { replan } from './replan';
-import { sleepDebt } from './sleepDebt';
+import { sleepStats } from './sleepStats';
 import { addDaysIso, weekdayOf } from './util/date';
 import { fmtDur, fmtHM } from './util/format';
 import type { Block, FoodPortion } from './types';
@@ -93,9 +93,9 @@ export function answer(input: string, context: Context): Answer {
     if (!modules.sono) return disabled;
     const logs = Object.values(data.sleep).filter(log => log.date >= addDaysIso(date, -6) && log.date <= date);
     if (!logs.length) return { text: 'Não encontrei sono registrado nos últimos 7 dias. Registre a última noite para comparar com sua meta.', route: '/sono', label: 'Ver sono' };
-    const debt = sleepDebt(logs, settings.sleepGoalMin, date, settings.bedtimeMin, settings.wakeMin);
+    const { avgMin } = sleepStats(logs, settings.sleepGoalMin, date);
     return {
-      text: `A média das noites registradas nesta semana móvel foi de ${fmtDur(debt.avg7dMin)}. Sua meta é ${fmtDur(settings.sleepGoalMin)}. Se precisar de uma pausa, revise os blocos flexíveis antes de mudar o dia.`,
+      text: `A média das noites registradas nesta semana móvel foi de ${fmtDur(avgMin ?? 0)}. Sua meta é ${fmtDur(settings.sleepGoalMin)}. Se precisar de uma pausa, revise os blocos flexíveis antes de mudar o dia.`,
       route: blocks ? '/replan' : '/sono', label: blocks ? 'Revisar horários' : 'Ver sono',
     };
   }

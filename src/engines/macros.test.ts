@@ -5,7 +5,7 @@ test('ajustes por meta', () => {
 });
 
 test('mulher 60 kg manutenção leve', () => {
-  // bmr 1330 · leve → 1829; P 120, G 54, C (1829−480−486)/4 = 215,75 → 216; água 2100
+  // bmr 1330 · leve → 1829; P 96, G 54, C (1829−384−486)/4 = 239,75 → 240; água 2100
   expect(macroTargets({ sex: 'F', weightKg: 60, heightCm: 165, ageYears: 28 }, 'leve', 'manutencao'))
-    .toEqual({ kcal: 1829, proteinG: 120, fatG: 54, carbsG: 216, waterMl: 2100 });
+    .toEqual({ kcal: 1829, proteinG: 96, fatG: 54, carbsG: 240, waterMl: 2100 });
 });

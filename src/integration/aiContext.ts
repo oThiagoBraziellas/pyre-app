@@ -25,7 +25,8 @@ export function dayContext(data: Data, date: string, minute: number): string {
   }
   if (on.treino) {
     const done = Object.values(data.sessions).filter((x) => x.date === date && x.endedAt).length;
-    lines.push(`Treinos concluídos hoje: ${done}.`);
+    const ran = Object.values(data.runs).filter((x) => x.date === date).reduce((a, x) => a + x.metrics.distanceM, 0);
+    lines.push(`Treinos concluídos hoje: ${done}.${ran ? ` Corrida: ${(ran / 1000).toFixed(1)} km.` : ''}`);
   }
   if (on.estudos) {
     const min = Object.values(data.study_sessions).filter((x) => x.date === date).reduce((a, x) => a + x.minutes, 0);

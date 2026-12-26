@@ -2,11 +2,10 @@ import { adjustLoad } from './loadAdjust';
 import { readiness } from './readiness';
 import { tplA } from './__fixtures__/workout';
 
-const r = (debtMin: number) => readiness({ debtMin, avg7dMin: 0, goalMin: 480, recoveryMinIfBedAt: 0 });
+const r = (cut: number) => readiness(cut < 30 ? {} : cut < 90 ? { energy: 1 } : { energy: 1, sleepMin: 300 });
 
-test('normal e descanso não mudam a ficha', () => {
+test('normal não muda a ficha', () => {
   expect(adjustLoad(tplA, r(0))).toEqual({ template: tplA, changes: [] });
-  expect(adjustLoad(tplA, r(200)).changes).toEqual([]);
 });
 
 test('15%: tira 1 série só dos compostos, mínimo 1', () => {

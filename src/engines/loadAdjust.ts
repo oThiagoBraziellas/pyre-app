@@ -1,6 +1,6 @@
 /**
  * Ajuste de carga pela prontidão (imutável):
- * - normal ou descanso: ficha sem mudança (descanso é decidido na tela, não aqui).
+ * - normal: ficha sem mudança.
  * - reduzir 15%: compostos perdem a última série (mínimo 1).
  * - reduzir 30%: todos perdem a última série (mínimo 1) e compostos têm −10% de carga,
  *   arredondada a 0,5 kg. A mudança de carga é reportada pela maior carga do exercício.

@@ -7,7 +7,7 @@ Atualizado em 14/12/2026. Base `main` 0017c46, mudanças ainda sem commit.
 | Fase | Status | O que existe |
 |---|---|---|
 | 1. Auditoria | Feita | `docs/audit-pyre.md` |
-| 2. Design system e movimento | Feita | `src/ui/tokens`, `src/ui/motion` (respeita movimento reduzido), `src/ui/CardLight.tsx`, `docs/cards.md` |
+| 2. Design system e movimento | Feita | `src/ui/tokens`, `src/ui/motion` (respeita movimento reduzido), `src/ui/Timeline.tsx`, `docs/design-system.md` |
 | 3. Navegação e layout responsivo | Feita | 5 destinos (`src/ui/navigation/destinations.ts`), barra lateral recolhível no desktop (`WebShell`), Ctrl/Cmd+K abre a busca, `src/ui/layout/Hub.tsx` e `Columns.tsx` |
 | 4. Onboarding e personalização | Feita | chat com escolha de módulos, perguntas condicionais, rascunho salvo no SQLite (`setup.v2`), prévia da rotina editável, sem matérias de exemplo |
 | 5. Home e dia | Feita | nota do dia sem inventar valor quando faltam dados (`src/engines/daily.ts`), linha do tempo, replanejamento |

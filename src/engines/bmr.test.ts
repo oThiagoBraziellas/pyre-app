@@ -17,14 +17,14 @@ test.each([
 ] as const)('tdee %s', (lvl, kcal) => expect(tdee(1649, lvl)).toBe(kcal));
 
 test('macros hipertrofia', () => {
-  // tdee moderado 2556 → +10% = 2812; P 140, G 63, C (2812−560−567)/4 = 421
-  expect(macroTargets(man, 'moderado', 'hipertrofia')).toEqual({ kcal: 2812, proteinG: 140, fatG: 63, carbsG: 421, waterMl: 2450 });
+  // tdee moderado 2556 → +10% = 2812; P 112, G 63, C (2812−448−567)/4 = 449
+  expect(macroTargets(man, 'moderado', 'hipertrofia')).toEqual({ kcal: 2812, proteinG: 112, fatG: 63, carbsG: 449, waterMl: 2450 });
 });
 
-test('macros perda usa 2,2 g/kg', () => {
+test('macros perda usa 2,0 g/kg', () => {
   const m = macroTargets(man, 'moderado', 'perda');
   expect(m.kcal).toBe(Math.round(2556 * 0.8));
-  expect(m.proteinG).toBe(154);
+  expect(m.proteinG).toBe(140);
 });
 
 test('macros manutenção e performance', () => {

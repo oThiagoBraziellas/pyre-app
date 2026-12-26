@@ -8,7 +8,7 @@ import { useStore } from '@/state/store';
 import { hm } from '@/state/time';
 import { Button, Gap, Icon, LogoP, Muted, Row, Screen, Sheet, TopBar, Txt } from '@/ui/components';
 import { useDayPlan, useNow, useSleepState } from '@/ui/hooks';
-import { colors } from '@/ui/theme';
+import { colors, radius } from '@/ui/theme';
 import { ActivityContextCard } from '@/ui/ActivityContextCard';
 import { activityGroups, widgetPreview, type Activity } from '@/engines/activityContext';
 
@@ -72,8 +72,8 @@ export default function Widget() {
   };
 
   const Note = ({ title, time, body }: { title: string; time: string; body: string }) => (
-    <View style={{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 22, padding: 14, flexDirection: 'row', gap: 12 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><LogoP size={18} color={colors.accent} /></View>
+    <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 12 }}>
+      <View style={{ width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><LogoP size={24} /></View>
       <View style={{ flex: 1 }}>
         <Row><Txt weight="semibold" style={{ flex: 1 }}>PYRE</Txt><Muted size={13}>{time}</Muted></Row>
         <Muted size={13}>{title}</Muted>
@@ -84,7 +84,7 @@ export default function Widget() {
 
   return (
     <Screen>
-      <TopBar title="Widget e notificações" onBack={() => goBack()} />
+      <TopBar title="Widget e notificações" onBack={() => goBack('/perfil')} />
       <Txt center size={18}>{WEEK[d.getDay()]}, {d.getDate()} de {MONTHS[d.getMonth()]}</Txt>
       <Txt center size={84} weight="regular" num style={{ lineHeight: 96 }}>{hm(now.min)}</Txt>
       <Gap />
@@ -120,7 +120,6 @@ export default function Widget() {
       <Gap h={24} />
       {b && <Note title={activity ?? 'Agenda'} time={hm(b.start)} body={body} />}
       <Gap h={10} />
-      {settings?.modules.sono && sleep && sleep.debt.debtMin ? <Note title={`Sono · ${hm(Math.max(0, (settings?.bedtimeMin ?? 1365) - 40))}`} time="hoje" body={`Dormir às ${hm(settings?.bedtimeMin ?? 1365).replace(':', 'h')} hoje recupera ${sleep.debt.recoveryMinIfBedAt} min da dívida.`} /> : null}
       <Gap h={20} />
       <Button title={`Enviar notificação de teste (${cap.remaining} restantes)`} variant="outline" small onPress={sendTest} loading={sending} disabled={!b || !cap.allowed} />
       <Muted size={12} center style={{ marginTop: 10 }}>{selection ? 'A prévia usa os registros de hoje. O teste exige um bloco atual ou futuro.' : 'O widget mostra o bloco atual ou o próximo em até 2 horas.'}</Muted>

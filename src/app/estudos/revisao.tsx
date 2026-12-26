@@ -1,21 +1,21 @@
+import { PyreHero } from '@/ui/mascot';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { goBack } from '@/ui/nav';
-import { isDue, previewIntervals, reviewCard } from '@/engines';
-import type { Sm2Grade } from '@/engines/types';
+import { isDue, memoryOf, preview, review, type ReviewGrade } from '@/engines';
 import { useStore } from '@/state/store';
 import { todayISO } from '@/state/time';
-import { Button, Card, Gap, Icon, LogoP, Muted, ProgressTop, Row, Screen, Txt } from '@/ui/components';
+import { Button, Card, Gap, Icon, Muted, ProgressTop, Row, Screen, Txt } from '@/ui/components';
 import { setBlockStatus } from '@/ui/hooks';
 import { colors, radius } from '@/ui/theme';
 
-const GRADES: [Sm2Grade, string][] = [[0, 'Errei'], [1, 'Difícil'], [2, 'Bom'], [3, 'Fácil']];
+const GRADES: [ReviewGrade, string][] = [[0, 'Errei'], [1, 'Difícil'], [2, 'Bom'], [3, 'Fácil']];
 
 export default function Revisao() {
   const cardsMap = useStore((s) => s.data.cards);
   const put = useStore((s) => s.put);
-  const queue = useMemo(() => Object.values(cardsMap).filter((c) => isDue(c.sm2, Date.now())).map((c) => c.id), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const queue = useMemo(() => Object.values(cardsMap).filter((c) => isDue(c, Date.now())).map((c) => c.id), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   const [shown, setShown] = useState(false);
   const card = cardsMap[queue[i]];
@@ -29,16 +29,16 @@ export default function Revisao() {
   if (!queue.length || i >= queue.length || !card) {
     return (
       <Screen footer={<Button title="Voltar" onPress={() => goBack('/estudos')} />}>
-        <Gap h={80} />
-        <View style={{ alignItems: 'center' }}><LogoP size={36} /></View>
-        <Txt size={26} weight="bold" center style={{ marginTop: 20 }}>{queue.length ? 'Revisão concluída' : 'Nada para revisar agora'}</Txt>
-        <Muted center num>{queue.length ? `${queue.length} cartões revisados.` : 'Os próximos cartões aparecem na data certa.'}</Muted>
+        <Gap h={60} />
+        <PyreHero mood={queue.length ? 'curioso' : 'feliz'} size={230} style={{ alignSelf: 'center' }} />
+        <Txt size={34} weight="bold" center style={{ marginTop: 32 }}>{queue.length ? 'Revisão concluída' : 'Nada para revisar agora'}</Txt>
+        <Muted center num>{queue.length ? queue.length === 1 ? '1 cartão revisado.' : `${queue.length} cartões revisados.` : 'Os próximos cartões aparecem na data certa.'}</Muted>
       </Screen>
     );
   }
-  const labels = previewIntervals(card.sm2, Date.now());
-  const grade = (g: Sm2Grade) => {
-    put('cards', { ...card, sm2: reviewCard(card.sm2, g, Date.now()) });
+  const labels = preview(memoryOf(card), Date.now());
+  const grade = (g: ReviewGrade) => {
+    put('cards', { id: card.id, subjectId: card.subjectId, front: card.front, back: card.back, memory: review(memoryOf(card), g, Date.now()) });
     setShown(false); setI(i + 1);
   };
 
@@ -46,12 +46,13 @@ export default function Revisao() {
     <Screen scroll={false} footer={
       shown ? (
         <View>
-          <Muted style={{ marginBottom: 10 }}>Como foi sua resposta?</Muted>
+          <Muted style={{ marginBottom: 10 }}>Você lembrou?</Muted>
           <Row style={{ gap: 8 }}>
             {GRADES.map(([g, l]) => (
               <Pressable key={g} onPress={() => grade(g)} accessibilityRole="button" accessibilityLabel={`${l}, próximo em ${labels[g]}`}
-                style={{ flex: 1, height: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: g === 2 ? colors.accent : colors.surface3, borderWidth: 1, borderColor: g === 2 ? colors.accent : colors.border }}>
-                <Txt size={13} weight="semibold" num>{l} · {labels[g]}</Txt>
+                style={{ flex: 1, minHeight: 60, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: g === 2 ? colors.accent : colors.surface3 }}>
+                <Txt size={15} weight="semibold" color={g === 2 ? colors.onPrimary : colors.text}>{l}</Txt>
+                <Txt size={13} num color={g === 2 ? colors.onPrimary : colors.textMuted}>{labels[g]}</Txt>
               </Pressable>
             ))}
           </Row>
@@ -61,11 +62,11 @@ export default function Revisao() {
       <Gap h={6} /><ProgressTop value={i / queue.length} />
       <Row style={{ paddingVertical: 14, gap: 12 }}>
         <Pressable onPress={() => goBack('/estudos')} accessibilityLabel="Voltar"><Icon name="arrow-back" color={colors.textMuted} /></Pressable>
-        <LogoP size={22} /><Txt size={18} weight="semibold" style={{ flex: 1 }}>Revisão SM-2</Txt>
-        <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}><Muted num>{i + 1} / {queue.length}</Muted></View>
+        <Txt size={18} weight="semibold" style={{ flex: 1 }}>Revisão</Txt>
+        <Muted num>{i + 1} de {queue.length}</Muted>
       </Row>
       <Card style={{ flex: 1, justifyContent: 'center', padding: 28, marginBottom: 16 }}>
-        <Txt size={28} weight="bold">{card.front}</Txt>
+        <Txt size={28} weight="semibold">{card.front}</Txt>
         {shown ? (<>
           <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 24 }} />
           <Txt size={18} color={colors.textMuted} style={{ lineHeight: 28 }}>{card.back}</Txt>

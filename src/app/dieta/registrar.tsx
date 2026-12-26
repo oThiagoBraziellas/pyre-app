@@ -5,17 +5,19 @@ import { goBack } from '@/ui/nav';
 import { aiQuota, nutrientsOf, parseMeal } from '@/engines';
 import type { FoodPortion } from '@/engines/types';
 import { apiConfigured, fn } from '@/integration/api';
-import { putWithUndo, useStore } from '@/state/store';
+import { PyreEmpty } from '@/ui/mascot';
+import { newId } from '@/state/db';
+import { putWithUndo, useList, useStore } from '@/state/store';
 import { foodById, matchFood, TACO } from '@/state/taco';
 import { fmtInt, todayISO } from '@/state/time';
-import { Button, Card, Field, Gap, Icon, IconButton, LogoP, Muted, ProgressTop, Row, Screen, Txt } from '@/ui/components';
+import { Button, Card, Field, Gap, Icon, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 import { setBlockStatus } from '@/ui/hooks';
 import { colors, radius } from '@/ui/theme';
 
 type Mode = 'foto' | 'galeria' | 'texto';
 
 export default function Registrar() {
-  const { meal, add } = useLocalSearchParams<{ meal?: string; add?: string }>();
+  const { meal, add, product } = useLocalSearchParams<{ meal?: string; add?: string; product?: string }>();
   const planned = useStore((s) => (meal ? s.data.mealplan[meal] : undefined));
   const usage = useStore((s) => s.data.settings.main?.aiDailyLimit ?? 5);
   const [mode, setMode] = useState<Mode>('texto');
@@ -33,6 +35,15 @@ export default function Registrar() {
     const f = TACO.find((x) => x.id === id);
     if (f) setItems((cur) => [...cur, { food: f, grams: Number(g) || 100 }]);
   }, [add]);
+
+  // Produto do código de barras chega inteiro: não está na TACO.
+  useEffect(() => {
+    if (!product) return;
+    try { const p = JSON.parse(product) as FoodPortion; if (p.food?.name && p.food.kcal >= 0) setItems((cur) => [...cur, p]); } catch { /* link quebrado: a pessoa escreve */ }
+  }, [product]);
+  const saved = useList('saved_meals').sort((a, b) => a.title.localeCompare(b.title));
+  const [quick, setQuick] = useState('');
+  const [name, setName] = useState<string | null>(null);
 
   const parsed = useMemo(() => (text.trim() ? parseMeal(text, TACO) : null), [text]);
   const reviewList = text.trim() && parsed ? parsed.items : items;
@@ -93,23 +104,19 @@ export default function Registrar() {
   return (
     <Screen footer={
       <View>
-        <Txt center num style={{ marginBottom: 12 }}><Txt weight="bold">Total:</Txt> <Muted num>{fmtInt(totals.kcal)} kcal · {Math.round(totals.proteinG)}g P · {Math.round(totals.carbsG)}g C · {Math.round(totals.fatG)}g G</Muted></Txt>
-        <Button title="Confirmar registro" onPress={confirm} disabled={!reviewList.length} />
+        <Txt center num style={{ marginBottom: 12 }}><Txt weight="semibold">Total:</Txt> <Muted num>{fmtInt(totals.kcal)} kcal · {Math.round(totals.proteinG)}g P · {Math.round(totals.carbsG)}g C · {Math.round(totals.fatG)}g G</Muted></Txt>
+        <Row style={{ gap: 10 }}>
+          <Button title="Salvar para repetir" variant="ghost" disabled={!reviewList.length} onPress={() => setName(reviewList.map((i) => i.food.name.split(',')[0]).slice(0, 3).join(', '))} />
+          <Button title="Confirmar" flex onPress={confirm} disabled={!reviewList.length} />
+        </Row>
       </View>
     }>
-      <Gap h={6} /><ProgressTop value={0.6} />
-      <Row style={{ paddingVertical: 12 }}>
-        <IconButton name="chevron-back" label="Voltar" onPress={() => goBack('/dieta')} />
-        <View style={{ flex: 1, alignItems: 'center' }}><LogoP size={28} /></View>
-        <View style={{ width: 44 }} />
-      </Row>
-      <Txt size={30} weight="bold">{planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'}</Txt>
-      <Muted num>Leituras de foto hoje: {quota.label}</Muted>
+      <TopBar title={planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'} note={`Leituras de foto hoje: ${quota.label}`} onBack={() => goBack('/dieta')} />
       <Gap h={14} />
-      <Row style={{ backgroundColor: colors.surface, borderRadius: radius.pill, padding: 4 }}>
+      <Row style={{ backgroundColor: colors.surface3, borderRadius: radius.md, padding: 3 }}>
         {(['foto', 'galeria', 'texto'] as Mode[]).map((m) => (
-          <Pressable key={m} onPress={() => { setMode(m); if (m !== 'texto') void pickImage(m); }} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}
-            style={{ flex: 1, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? colors.text : 'transparent' }}>
+          <Pressable key={m} onPress={() => { setMode(m); if (m !== 'texto') void pickImage(m); }} accessibilityRole="tab" aria-selected={mode === m}
+            style={{ flex: 1, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? colors.text : 'transparent' }}>
             <Txt weight="semibold" color={mode === m ? colors.onPrimary : colors.textMuted}>{m[0].toUpperCase() + m.slice(1)}</Txt>
           </Pressable>
         ))}
@@ -124,11 +131,11 @@ export default function Registrar() {
         </Card>
       )}
       {msg ? <Txt color={colors.textMuted} style={{ marginTop: 8 }}>{msg}</Txt> : null}
-      <Txt size={19} weight="bold" style={{ marginTop: 22, marginBottom: 10 }}>Confira os alimentos</Txt>
-      {reviewList.length === 0 ? <Muted>Nenhum alimento ainda.</Muted> : reviewList.map((it, i) => {
+      <Txt size={19} weight="semibold" style={{ marginTop: 22, marginBottom: 10 }}>Confira os alimentos</Txt>
+      {reviewList.length === 0 ? <PyreEmpty mood="curioso">Escreva o que comeu, leia um código ou use uma refeição salva.</PyreEmpty> : reviewList.map((it, i) => {
         const n = nutrientsOf([it]);
         return (
-          <Card key={`${it.food.id}-${i}`} style={{ marginBottom: 8, paddingVertical: 12 }}>
+          <View key={`${it.food.id}-${i}`} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
             <Row style={{ gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Txt numberOfLines={2}>{it.food.name}</Txt>
@@ -136,21 +143,41 @@ export default function Registrar() {
               </View>
               <Row style={{ gap: 4 }}>
                 <Pressable onPress={() => editGrams(i, -10)} accessibilityRole="button" accessibilityLabel={`Menos 10 g de ${it.food.name}`} hitSlop={6}
-                  style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="remove" size={16} /></Pressable>
+                  style={{ width: 30, height: 30, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="remove" size={16} /></Pressable>
                 <Txt size={13} num style={{ minWidth: 44, textAlign: 'center' }}>{it.grams} g</Txt>
                 <Pressable onPress={() => editGrams(i, 10)} accessibilityRole="button" accessibilityLabel={`Mais 10 g de ${it.food.name}`} hitSlop={6}
-                  style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="add" size={16} /></Pressable>
+                  style={{ width: 30, height: 30, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="add" size={16} /></Pressable>
               </Row>
               <Pressable onPress={() => removeItem(i)} accessibilityLabel={`Remover ${it.food.name}`} hitSlop={8}><Icon name="close" color={colors.textMuted} /></Pressable>
             </Row>
-          </Card>
+          </View>
         );
       })}
       {(text.trim() ? parsed?.unmatched ?? [] : unmatched).length ? (
         <Muted size={13}>Sem correspondência na tabela TACO, adicione à mão: {(text.trim() ? parsed?.unmatched ?? [] : unmatched).join(', ')}</Muted>
       ) : null}
+      <Row style={{ gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+        <Button title="Código de barras" icon="barcode-outline" variant="ghost" small onPress={() => router.push({ pathname: '/dieta/codigo', params: { meal: meal ?? '' } })} />
+        <Button title="Receitas" icon="restaurant-outline" variant="ghost" small onPress={() => router.push('/dieta/receitas')} />
+      </Row>
+      <Section title="Só as calorias" />
+      <Row style={{ gap: 10 }}><View style={{ flex: 1 }}><Field label="Calorias" value={quick} onChangeText={setQuick} placeholder="Ex.: 350" keyboardType="numeric" /></View>
+        <Button title="Somar" variant="outline" disabled={!(Number(quick) >= 1 && Number(quick) <= 5000)} onPress={() => {
+          if (text.trim()) useParsed();
+          setItems((cur) => [...cur, { food: { id: 'livre', name: 'Calorias avulsas', kcal: Math.round(Number(quick)), proteinG: 0, carbsG: 0, fatG: 0 }, grams: 100 }]); setQuick('');
+        }} /></Row>
+      {saved.length ? <><Section title="Suas refeições salvas" />{saved.map((m) => (
+        <Row key={m.id} style={{ minHeight: 60, gap: 10, borderBottomWidth: 1, borderColor: colors.border }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Usar ${m.title}`} style={{ flex: 1 }} onPress={() => { setText(''); setItems((cur) => [...cur, ...m.items]); }}><Txt weight="medium" numberOfLines={1}>{m.title}</Txt><Muted size={13} num>{fmtInt(nutrientsOf(m.items).kcal)} kcal · {Math.round(nutrientsOf(m.items).proteinG)} g de proteína</Muted></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${m.title}`} hitSlop={12} onPress={() => { const s = useStore.getState(); s.remove('saved_meals', m.id); s.showToast('Refeição salva apagada.', () => useStore.getState().put('saved_meals', m)); }}><Icon name="trash-outline" size={18} color={colors.textMuted} /></Pressable>
+        </Row>))}</> : null}
+      <Sheet visible={name !== null} onClose={() => setName(null)}>
+        <Txt size={22} weight="bold">Salvar para repetir</Txt><Gap />
+        <Field label="Nome da refeição" value={name ?? ''} onChangeText={setName} autoFocus /><Gap />
+        <Button title="Salvar" disabled={!name?.trim()} onPress={() => { putWithUndo('saved_meals', { id: newId(), title: name!.trim(), items: reviewList }, 'Refeição salva.'); setName(null); }} />
+      </Sheet>
       <Pressable onPress={() => router.push({ pathname: '/dieta/taco', params: { pick: '1', meal: meal ?? '' } })} accessibilityRole="button" style={{ marginTop: 12 }}>
-        <Row style={{ gap: 8 }}><Icon name="add" color={colors.accent} /><Txt color={colors.accent} size={16}>Adicionar alimento</Txt></Row>
+        <Row style={{ gap: 8 }}><Icon name="add" /><Txt weight="medium">Adicionar alimento</Txt></Row>
       </Pressable>
     </Screen>
   );

@@ -4,11 +4,11 @@ import { hm, parseHM } from './time';
 export const MODULES: [ModuleKey, string][] = [
   ['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda'],
 ];
-export const DRAFT_KEY = 'setup.v2';
+export const DRAFT_KEY = 'setup.v4';
 
 export function initialSetup(p?: Profile, settings?: Settings) {
   return {
-    version: 3, step: 0,
+    version: 4, step: 0,
     name: p?.name ?? '',
     sex: p?.sex ?? 'M' as NonNullable<Profile['sex']>,
     age: p ? String(p.ageYears) : '',
@@ -20,7 +20,10 @@ export function initialSetup(p?: Profile, settings?: Settings) {
     muscles: p?.priorityMuscles ?? [],
     days: p?.trainingDays ?? [1, 2, 5, 6] as Profile['trainingDays'],
     level: p?.level ?? 'moderado' as NonNullable<Profile['level']>,
-    restr: p?.restrictions ?? '',
+    restr: p?.otherRestriction ?? (p?.avoid || p?.restrictions === 'Sem restrições' ? '' : p?.restrictions ?? ''),
+    avoid: p?.avoid ?? [] as string[],
+    place: p?.place ?? 'academia' as NonNullable<Profile['place']>,
+    experience: p?.experience ?? 'iniciante' as NonNullable<Profile['experience']>,
     trainAt: hm(p?.trainingTimeMin ?? 1140),
     studyAt: hm(p?.studyTimeMin ?? 1245),
     modules: settings?.modules ?? { treino: true, estudos: true, dieta: true, sono: true, agenda: true },
@@ -33,11 +36,10 @@ export function initialSetup(p?: Profile, settings?: Settings) {
 
 export type Setup = ReturnType<typeof initialSetup>;
 
+/** Rascunho antigo sem treino nem dieta volta às áreas, sem perder respostas. */
 export function restoreSetup(defaults: Setup, saved: Partial<Setup>): Setup {
   const draft = { ...defaults, ...saved };
-  if (saved.version !== defaults.version && !draft.modules.treino && !draft.modules.dieta && draft.step > 1) {
-    draft.step = 1;
-  }
+  if (saved.version !== defaults.version && !draft.modules.treino && !draft.modules.dieta && draft.step > 1) draft.step = 1;
   return { ...draft, version: defaults.version };
 }
 
