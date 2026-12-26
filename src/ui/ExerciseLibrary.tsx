@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { EQUIPS, EXERCISES, type CatalogExercise } from '@/state/catalog';
+import { AT_HOME, EQUIPS, EXERCISES, type CatalogExercise } from '@/state/catalog';
 import { getMeta, setMeta } from '@/state/db';
 import { useStore } from '@/state/store';
 import { Button, Chip, Field, Gap, Icon, IconButton, Muted, Row, Txt } from './components';
@@ -12,6 +12,7 @@ import { colors } from './theme';
 const groups = ['Todos', 'Favoritos', ...new Set(EXERCISES.map(e => e.muscle))];
 const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const PAGE = 24;
+const HOME = 'Em casa, sem nada';
 
 /** Com `onAdd` escolhe um exercício; sem, abre a página dele. */
 export function ExerciseLibrary({ onAdd, muscle = 'Todos' }: { onAdd?: (exercise: CatalogExercise) => void; /** grupo já filtrado ao abrir */ muscle?: string }) {
@@ -37,7 +38,7 @@ export function ExerciseLibrary({ onAdd, muscle = 'Todos' }: { onAdd?: (exercise
   };
   const words = normalize(query).split(/\s+/);
   const found = EXERCISES.filter(e =>
-    (group === 'Todos' || group === e.muscle || (group === 'Favoritos' && favorites.includes(e.key))) && (!equip || equip === e.equip) &&
+    (group === 'Todos' || group === e.muscle || (group === 'Favoritos' && favorites.includes(e.key))) && (!equip || (equip === HOME ? AT_HOME.has(e.key) : equip === e.equip)) &&
     words.every(w => normalize(`${e.name} ${e.muscle} ${e.equip}`).includes(w)));
   const chips = (list: string[], value: string, onChange: (v: string) => void) => (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, minHeight: 42 }}>
@@ -49,7 +50,7 @@ export function ExerciseLibrary({ onAdd, muscle = 'Todos' }: { onAdd?: (exercise
       <Field label="Buscar exercício, músculo ou aparelho" placeholder="Exercício ou músculo" value={query} onChangeText={setQuery} />
       <Gap h={10} />
       {chips(groups, group, setGroup)}
-      {chips(EQUIPS, equip, v => setEquip(v === equip ? '' : v))}
+      {chips([HOME, ...EQUIPS], equip, v => setEquip(v === equip ? '' : v))}
       <Muted size={13} num style={{ marginTop: 4 }}>{found.length} {found.length === 1 ? 'exercício' : 'exercícios'}</Muted>
       <ScrollView style={onAdd ? { maxHeight: 380 } : undefined} keyboardShouldPersistTaps="handled">
         {!found.length && <PyreEmpty move="procurar">Nenhum exercício neste filtro.</PyreEmpty>}

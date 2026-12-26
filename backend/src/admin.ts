@@ -16,6 +16,9 @@ try {
       await client.query('commit');
       console.log(`usuários apagados: ${r.rowCount}`);
     } catch (e) { await client.query('rollback'); throw e; }
+  } else if (cmd === 'moderator' && arg && (item === 'on' || item === 'off')) {
+    const r = await client.query('update users set moderator=$2 where email=$1',[arg.trim().toLowerCase(),item==='on']);
+    console.log(`usuários atualizados: ${r.rowCount}`);
   } else if (cmd === 'reports') {
     const r = await client.query(`select r.target,r.target_id,count(*)::int reports,array_agg(r.reason order by r.created_at) reasons,min(r.created_at) first_report
       from social_reports r group by r.target,r.target_id order by first_report desc limit 100`);
@@ -30,7 +33,7 @@ try {
       (select count(*) from docs) as registros`);
     console.log(JSON.stringify(r.rows[0]));
   } else {
-    console.error('uso: admin delete-user <email> | stats | reports | hide|restore <post|comentario|clube> <id>');
+    console.error('uso: admin delete-user <email> | moderator <email> on|off | stats | reports | hide|restore <post|comentario|clube> <id>');
     process.exitCode = 2;
   }
 } finally {

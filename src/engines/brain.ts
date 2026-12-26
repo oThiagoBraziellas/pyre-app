@@ -12,7 +12,7 @@ import type { Block, Interval, Weekday } from './types';
 
 export const P = {
   shortNight: 90, minSession: 20, wind: 45, pauseDays: 14, overload: 1.4, tiredMuscle: 0.6, restedMuscle: 0.85,
-  weakDay: 0.4, minTries: 4, quiet: 7, longQuiet: 28, keepDays: 90, painRepeat: 3, protein: 25,
+  weakDay: 0.4, minTries: 4, quiet: 7, longQuiet: 28, keepDays: 90, painRepeat: 3, protein: 25, loadWeeks: 6,
 } as const;
 
 export type Origin = 'informado' | 'registrado' | 'estimado' | 'inferido' | 'desconhecido';
@@ -306,6 +306,17 @@ const rules: Record<string, Rule> = {
       options: [{ label: short && !missed ? 'Ver o sono' : 'Ver a ficha', act: { type: 'abrir', route: short && !missed ? '/sono' : '/treino' } }, { label: 'Deixar assim', act: { type: 'manter' } }],
     };
   },
+  semanas: (i) => {
+    if (!i.plan || i.decisions.some((d) => d.key === 'semanas' && ago(i.date, d.date) < P.longQuiet)) return null;
+    const weeks = Array.from({ length: P.loadWeeks }, (_, w) => i.history.filter((h) => { const d = ago(i.date, h.date); return d > w * 7 && d <= (w + 1) * 7 && h.sets > 0; }));
+    const sets = weeks.map((w) => w.reduce((n, h) => n + h.sets, 0)); const mean = sets.reduce((a, b) => a + b, 0) / sets.length;
+    if (weeks.some((w) => w.length < 3) || sets.some((n) => n < mean * 0.7)) return null;
+    return {
+      mode: 'sugerir', priority: 3, pillar: 'treino', title: `${P.loadWeeks} semanas sem aliviar`, note: 'Uma semana com menos séries ajuda a recuperar antes de subir de novo.',
+      why: [{ text: `Cerca de ${Math.round(mean)} séries por semana, sem nenhuma semana leve.`, from: 'registrado' }], benefit: 'Você descansa sem parar de treinar.',
+      unknown: 'Se você se sente bem e a carga ainda sobe, pode seguir.', options: [{ label: 'Treinar mais leve hoje', act: { type: 'leve', cut: 30 } }, KEEP],
+    };
+  },
   mais: (i) => {
     const last = [...i.tries].filter((t) => t.date < i.date).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
     const tired = i.feelings.some((f) => ago(i.date, f.id) >= 0 && ago(i.date, f.id) < 7 && (f.energy === 1 || f.signal || f.strain === 3));
@@ -319,7 +330,7 @@ const rules: Record<string, Rule> = {
   },
 };
 /** Mudam o treino de hoje: depois de a pessoa aceitar uma versão, o plano fica quieto. */
-const TODAY = new Set(['jogo', 'volta', 'tempo', 'cansaco', 'carga', 'descansada', 'manutencao']);
+const TODAY = new Set(['jogo', 'volta', 'tempo', 'cansaco', 'carga', 'descansada', 'manutencao', 'semanas']);
 
 /** Uma escolha vale o dia. Dispensar cala o assunto por uma semana; duas vezes seguidas, por quatro. */
 function silent(i: BrainInput, key: string, priority: number): boolean {

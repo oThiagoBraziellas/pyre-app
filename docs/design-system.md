@@ -9,6 +9,7 @@ Decisões do Thiago em 26/12/2026: identidade própria (nada de parecer cópia d
 
 ## Navegação
 - Barra flutuante com sete abas, só ícones com nome acessível: Início, Treino, Comida, Comunidade, Sono, Estudos e Perfil. Módulo desligado some. O conteúdo reserva espaço por `BarSpace` (`src/ui/layout/bar.ts`).
+- O botão de mais fica no topo no celular: flutuando ele cobria botões. No computador, no canto.
 - Início abre em Explorar e Clubes, com busca, conversas e notificações no topo. "Seus cartões" é escolhido e ordenado pela pessoa (`settings.cards`).
 - Fotos de banco (`assets/fotos`, CC0) só em "Para se inspirar", com crédito. Nunca como se fossem usuários.
 
@@ -23,6 +24,8 @@ Decisões do Thiago em 26/12/2026: identidade própria (nada de parecer cópia d
 - Frase curta, de gente. Sem estatística de terceiros e sem número que não saia dos dados da pessoa.
 
 ## Desenhos (`src/ui/figure`)
+- 307 exercícios. Refazer: `scripts/exercise-art.py`, depois `scripts/box-jump.py` e `scripts/scene-art.py`. O traço original é mantido: nada de esqueleto, que quebrava as linhas.
+- A troca de quadro é seca. Passagem suave mostra dois corpos ao mesmo tempo.
 - `Figure` alterna três posições; exercícios em `assets/exercicios`, cenas do dia a dia em `assets/cenas`. Nunca imagem gerada por IA.
 - Licença CC BY-SA 4.0 (Everkinetic e Bryl Lim), com crédito em Termos de uso.
 

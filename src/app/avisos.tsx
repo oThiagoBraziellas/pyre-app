@@ -12,7 +12,7 @@ import { ago, Avatar, Loading } from '@/ui/social';
 import { usePages, useSocial } from '@/ui/social/state';
 import { colors } from '@/ui/theme';
 
-const SAID: Record<Notice['kind'], string> = { curtida: 'curtiu sua publicação', comentario: 'comentou na sua publicação', seguidor: 'começou a seguir você', clube: 'entrou no seu clube' };
+const SAID: Record<Notice['kind'], string> = { curtida: 'curtiu sua publicação', comentario: 'comentou na sua publicação', seguidor: 'começou a seguir você', clube: 'entrou no seu clube', moderacao: '' };
 
 export default function Avisos() {
   const { date, min } = useNow();
@@ -25,6 +25,7 @@ export default function Avisos() {
   const next = blocks.find((b) => b.start > min);
   return <Screen>
     <TopBar scene="celular" title="Notificações" onBack={() => goBack()} />
+    <LinkRow title="Escolher o que me avisa" icon="options-outline" to="/notificacoes" />
     <Section title="Seu dia" />
     {next ? <LinkRow title={next.title.replace(' — ', ' · ')} note={`Próximo horário · ${hm(next.start)}`} icon="time-outline" to="/hoje" /> : null}
     {due ? <LinkRow title={`${due} ${due === 1 ? 'cartão' : 'cartões'} para revisar`} icon="book-outline" to="/estudos/revisao" /> : null}
@@ -41,8 +42,8 @@ function People() {
   useEffect(() => { if (seen) void social.readNotices().then(load).catch(() => {}); }, [seen, load]);
   if (!items) return error ? <ListItem title={error} subtitle="Toque para tentar de novo" onPress={reload} /> : <Loading />;
   if (!items.length) return <Muted>Curtidas, comentários e seguidores aparecem aqui.</Muted>;
-  return <>{items.map((n) => <ListItem key={n.id} left={<Avatar person={n.actor} size={44} />} title={`${n.actor.name} ${SAID[n.kind]}`} subtitle={ago(n.at)}
+  return <>{items.map((n) => <ListItem key={n.id} left={n.actor ? <Avatar person={n.actor} size={44} /> : <Icon name="shield-checkmark-outline" size={26} color={colors.textMuted} />} title={n.actor ? `${n.actor.name} ${SAID[n.kind]}` : n.text ?? 'Aviso da moderação'} subtitle={ago(n.at)}
     right={n.read ? undefined : <Icon name="ellipse" size={10} color={colors.accent} />}
-    onPress={() => router.push((n.postId ? `/post/${n.postId}` : n.clubId ? `/clube/${n.clubId}` : `/pessoa/${n.actor.handle}`) as never)} />)}
+    onPress={() => router.push((n.postId ? `/post/${n.postId}` : n.clubId ? `/clube/${n.clubId}` : n.actor ? `/pessoa/${n.actor.handle}` : '/denuncias') as never)} />)}
     {more ? <Button title="Ver mais" variant="outline" small loading={busy} onPress={more} style={{ marginTop: 14 }} /> : null}</>;
 }

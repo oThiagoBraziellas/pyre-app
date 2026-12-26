@@ -27,3 +27,6 @@ export * from './intervals';
 export * from './superset';
 export * from './coach';
 export * from './brain';
+export * from './montar';
+export * from './cardio';
+export * from './desafios';

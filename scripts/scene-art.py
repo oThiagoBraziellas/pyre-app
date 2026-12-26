@@ -7,9 +7,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, map_coordinates
-from skimage.morphology import closing, dilation, disk, remove_small_objects, skeletonize
+from skimage.morphology import remove_small_objects
 SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2])
-Z, SIDE, PEN = 2, 512, 5  # desenha no dobro e reduz; traço final de 5
+Z, SIDE, PEN = 2, 512, 6  # desenha no dobro e reduz; traço final de 6
+# Onde cada figura fica na folha de 512: as coordenadas dos objetos abaixo contam com isto.
+AT = {'borboleta-1': (54, 55, 458, 450), 'russo-2': (85, 43, 478, 467), 'caminhada-1': (57, 20, 456, 493), 'ponte-gluteo-3': (20, 147, 492, 369), 'swing-1': (136, 20, 377, 494),
+      'abducao-sentada-elastico-3': (96, 20, 326, 494), 'rosca-concentrada-1': (112, 20, 403, 494), 'cardio-3': (175, 21, 335, 494), 'cardio-1': (106, 22, 407, 489), 'agachamento-livre-peso-1': (118, 42, 380, 473), 'abdominal-2': (17, 151, 492, 361)}
 
 def curve(pts, close=False, n=14):
     """Curva que passa por todos os pontos."""
@@ -33,12 +36,11 @@ class Art:
     def __init__(s): s.im = Image.new('L', (SIDE * Z, SIDE * Z)); s.d = ImageDraw.Draw(s.im)
     def body(s, name, k=1, x=0, y=0, flip=False, cut=()):
         """Figura ampliada `k` vezes com o canto em (x, y). `cut` apaga antes, nas coordenadas do desenho original."""
-        a = Image.open(SRC / f'{name}.webp').convert('RGBA').split()[3]; d = ImageDraw.Draw(a)
-        for c in cut: d.polygon(c, fill=0)
+        art = Image.open(SRC / f'{name}.webp').convert('RGBA').split()[3]; x0, y0, x1, y1 = AT[name]
+        a = Image.new('L', (SIDE * 2, SIDE * 2)); a.paste(art.crop(art.point(lambda v: 255 * (v > 60)).getbbox()).resize(((x1 - x0) * 2, (y1 - y0) * 2), Image.LANCZOS), (x0 * 2, y0 * 2)); d = ImageDraw.Draw(a)
+        for c in cut: d.polygon([(px * 2, py * 2) for px, py in c], fill=0)
         if flip: a = a.transpose(Image.FLIP_LEFT_RIGHT)
-        side = round(SIDE * Z * k); m = np.asarray(a.resize((side, side), Image.LANCZOS)) > 110
-        m = remove_small_objects(m, max_size=60)
-        bone = dilation(skeletonize(closing(m, disk(3))), disk(PEN * Z // 2))
+        side = round(SIDE * Z * k); bone = remove_small_objects(np.asarray(a.resize((side, side), Image.LANCZOS)) > 110, max_size=60)
         full = Image.new('L', s.im.size); full.paste(Image.fromarray((bone * 255).astype('uint8')), (round(x * Z), round(y * Z)))
         s.im.paste(255, mask=full); return s
     def wipe(s, pts): s.d.polygon([(x * Z, y * Z) for x, y in pts], fill=0); return s
@@ -110,24 +112,19 @@ def dormir(i):
 
 def beber(i):
     a = Art().body('swing-1', 1, -56, 6, cut=[box(318, 0, 512, 512)])
-    a.solid([(272, 196), (272, 84), (284, 66), (284, 52), (312, 52), (312, 66), (324, 84), (324, 196)])
-    y = [160, 134, 104][i]; a.line(curve([(272, y), (285, y - 5), (298, y + 1), (311, y + 5), (324, y)]))
-    a.solid(curve([(256, 100), (282, 96), (296, 104), (296, 122), (280, 130), (256, 126)])); a.line([(282, 108), (296, 108)], [(282, 118), (296, 118)], w=3.4)
-    a.line([(298, 40), (298, y - 8)], w=6)
-    a.solid(box(376, 176, 492, 494)); a.solid(curve([(388, 176), (382, 140), (384, 60), (400, 34), (468, 34), (484, 60), (486, 140), (480, 176)]) + [(388, 176)])
-    a.line(curve([(384, 92), (410, 86), (434, 94), (458, 98), (484, 90)])); a.solid([(382, 8), (286, 8), (286, 40), (310, 40), (310, 28), (382, 28)]); a.line([(382, 18), (400, 34)])
-    for k in range(2): a.solid(ell(412 + 38 * k, 128 - 14 * ((i + k) % 3), 6, 6))
-    a.solid(box(398, 210, 470, 268)); a.line([(434, 210), (434, 232)]); return a
+    t = [40, 58, 52][i]; put = lambda pts: turn(pts, 290, 112, t)
+    a.solid(put([(262, 176), (262, 62), (276, 40), (276, 22), (304, 22), (304, 40), (318, 62), (318, 176)])); a.line(put([(276, 34), (304, 34)]))
+    a.solid(curve([(256, 102), (282, 96), (298, 104), (298, 124), (280, 132), (256, 126)])); a.line([(282, 109), (297, 109)], [(282, 119), (297, 119)], w=3.4)
+    x, y = put([(290, 18)])[0]; top = [276, 252, 226][i]
+    a.solid([(x - 34, 190), (x + 40, 190), (x + 32, 306), (x - 26, 306)]); a.line(curve([(x - 30, top), (x - 10, top - 5), (x + 14, top + 4), (x + 36, top)])); a.line(curve([(x, y + 6), (x + 4, y + 40), (x + 3, top - 8)]), w=8)
+    a.solid(box(296, 306, 506, 328)); a.line([(318, 328), (318, 494)], [(484, 328), (484, 494)]); return a
 
 def clock(a, x, y, r, m, h):
     a.solid(ell(x, y, r, r))
     for k in range(12): t = math.radians(30 * k); a.line([(x + (r - 12) * math.cos(t), y + (r - 12) * math.sin(t)), (x + (r - (20 if k % 3 == 0 else 15)) * math.cos(t), y + (r - (20 if k % 3 == 0 else 15)) * math.sin(t))], w=3.6)
     for ang, l in ((m, r - 24), (h, r - 38)): t = math.radians(ang - 90); a.line([(x, y), (x + l * math.cos(t), y + l * math.sin(t))])
-WALL = [box(118, 0, 142, 512), box(0, 0, 512, 52), [(130, 10), (330, 50), (330, 80), (240, 53), (130, 31)], box(304, 40, 330, 270), [(120, 425), (236, 402), (236, 460), (120, 470)], [(268, 405), (316, 390), (314, 422), (268, 436)]]
 def esperar(i):
-    a = Art().body('cadeirinha-1', 0.94, -40, 26, cut=WALL)
-    a.line([(120, 326), (84, 326), (84, 484), (194, 484)], [(84, 350), (112, 350)], [(148, 350), (190, 350)])
-    clock(a, 398, 122, 78, [0, 120, 240][i], [90, 94, 98][i]); return a
+    a = Art().body('abducao-sentada-elastico-3', 1, -70, 4); clock(a, 392, 130, 82, [0, 120, 240][i], [90, 94, 98][i]); return a
 
 def agenda(i):
     a = Art().body('swing-1', 1, -56, 6, cut=[[(318, 0), (512, 0), (512, 512), (318, 512)]])
@@ -145,11 +142,11 @@ def celular(i):
     a.line(curve([(166, 240), (178, 262), (212, 272)]), curve([(306, 150), (312, 200), (262, 210), (232, 214)]), curve([(296, 236), (262, 240), (236, 236)]))
     t = -14; p = turn(box(168, 168, 226, 258), 198, 214, t); a.solid(p); a.line(turn([(190, 178), (206, 178)], 198, 214, t), w=4)
     a.solid(curve([(214, 218), (232, 212), (240, 222), (232, 232), (216, 232)], True))
-    a.line([(96, 270), (96, 300)], w=0.1)
+    a.solid(box(212, 290, 318, 312)); a.line([(232, 312), (226, 470)], [(300, 312), (306, 440)])  # banco entre as pernas
     x, y, w = 24, 60 - 6 * i, 116
     a.solid(curve([(x + 14, y), (x + w - 14, y), (x + w, y + 14), (x + w, y + 54), (x + w - 14, y + 68), (x + 74, y + 68), (x + 88, y + 92), (x + 50, y + 68), (x + 14, y + 68), (x, y + 54), (x, y + 14)], True, 4))
     for k in range(3): r = 7 if k == i else 4.5; a.fill(ell(x + 34 + 24 * k, y + 34, r, r))
-    a.line([(120, 338), (120, 338)], w=0.1); return a
+    return a
 
 def balanca(i):
     a = Art().body('cardio-3', 0.86, 36, -8, cut=[])
@@ -185,7 +182,7 @@ def procurar(i):
     a.line([(332, 176), (356 + dx, 152)], w=10); a.solid(ell(402 + dx, 108, 62, 62)); a.line(ell(402 + dx, 108, 44, 44, 190, 250), w=4); return a
 
 def folga(i):
-    a = Art().body('abdominal-3', 0.96, 10, 60)
+    a = Art().body('abdominal-2', 0.96, 10, 60)
     a.line(curve([(0, 416), (180, 419), (512, 415)])); s = [0, 6, 2][i]
     a.solid(ell(404, 92, 38, 38))
     for k in range(8): t = math.radians(45 * k + 8 * i); a.line([(404 + (52 + s) * math.cos(t), 92 + (52 + s) * math.sin(t)), (404 + (68 + s) * math.cos(t), 92 + (68 + s) * math.sin(t))])
@@ -194,10 +191,9 @@ def folga(i):
 def pulso(i):
     a = Art().body('swing-1', 1, -56, 6, cut=[box(318, 0, 512, 512)]); a.solid(curve([(258, 100), (282, 96), (296, 104), (296, 120), (280, 128), (258, 126)]))
     a.solid(box(206, 88, 240, 132)); a.line([(214, 82), (232, 82)], [(214, 138), (232, 138)], w=8)
-    a.solid(box(372, 96, 456, 254)); a.line([(402, 110), (426, 110)], w=4); y = 180
-    a.line([(382, y), (396, y), (404, y - [18, 28, 12][i]), (416, y + 20), (424, y), (446, y)])
-    for k in range(3):
-        if k <= i: a.line(ell(222, 84, 26 + 18 * k, 26 + 18 * k, -58, -8), w=4.6)
+    a.solid([(382, 20), (448, 20), (456, 110), (374, 110)]); a.solid([(374, 270), (456, 270), (448, 362), (382, 362)]); a.line([(400, 40), (430, 40)], [(406, 342), (424, 342)], w=4)
+    a.solid(curve([(352, 104), (478, 104), (486, 112), (486, 268), (478, 276), (352, 276), (344, 268), (344, 112)], True, 4)); a.line([(494, 170), (494, 206)], w=8); y = 192
+    a.line([(358, y), (384, y), (397, y - [30, 52, 20][i]), (415, y + 34), (428, y), (472, y)], w=7)
     return a
 
 SCENES = {f.__name__: f for f in (ler, comer, cozinhar, dormir, beber, esperar, agenda, celular, balanca, entrar, vencer, trabalhar, procurar, folga, pulso)}

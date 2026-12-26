@@ -20,7 +20,8 @@ const S: Section[] = [
   ['Comunidade', [
     'Publique só o que é seu, ou com autorização de quem aparece. É proibido assédio, discurso de ódio, nudez, spam, venda de substâncias, incentivo a transtorno alimentar e se passar por outra pessoa.',
     'O que você publica continua seu. Você só autoriza o PYRE a mostrar para quem você escolheu, enquanto não apagar.',
-    'Você pode denunciar e bloquear. Conteúdo denunciado por três pessoas sai do ar até ser analisado, e perfis que desrespeitarem as regras podem ser removidos.',
+    'Você pode denunciar e bloquear. Conteúdo denunciado por três pessoas sai do ar até ser analisado por uma pessoa.',
+    'Quem desrespeitar as regras pode ter o conteúdo removido e ficar sem publicar, comentar e conversar por 1, 7 ou 30 dias. O motivo é informado e dá para contestar uma vez.',
   ]],
   ['Fotos de inspiração', ['As fotos de "Para se inspirar" vêm do StockSnap, em licença CC0. São fotos de banco de imagens, não de usuários do PYRE.']],
   ['Disponibilidade', [
@@ -29,7 +30,7 @@ const S: Section[] = [
   ]],
   ['Letra à mão', ['A fonte Covered By Your Grace é de Kimberly Geswein, sob a licença SIL Open Font License 1.1.']],
   ['Desenhos dos exercícios', [
-    'Os desenhos vêm do Everkinetic e do Workout Guide, de Bryl Lim, sob a licença Creative Commons BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). O PYRE igualou a espessura do traço, recortou e redimensionou as imagens, e montou com elas as cenas de comer, dormir, estudar e outras, que continuam sob a mesma licença.',
+    'Os desenhos vêm do Everkinetic e do Workout Guide, de Bryl Lim, sob a licença Creative Commons BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). O PYRE igualou a espessura do traço, recortou e redimensionou as imagens, desenhou a caixa do salto e montou com elas as cenas de comer, dormir, estudar e outras, que continuam sob a mesma licença.',
   ]],
   ['Encerramento', [
     'Você pode excluir sua conta a qualquer momento pelo Perfil. Se o PYRE for encerrado, avisamos com pelo menos 30 dias para você exportar seus dados.',

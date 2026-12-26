@@ -5,7 +5,7 @@ import Svg, { G, Path } from 'react-native-svg';
 import { colors } from './theme';
 
 
-export const MUSCLES = ['Ombro', 'Peito', 'Bíceps', 'Abdômen', 'Quadríceps', 'Costas', 'Tríceps', 'Glúteos', 'Posterior', 'Panturrilha'] as const;
+export const MUSCLES = ['Ombro', 'Peito', 'Bíceps', 'Abdômen', 'Quadríceps', 'Costas', 'Tríceps', 'Antebraço', 'Glúteos', 'Posterior', 'Panturrilha'] as const;
 export type Muscle = (typeof MUSCLES)[number];
 
 // Cada traçado representa um lado do corpo, espelhado no eixo central.
@@ -15,6 +15,7 @@ const front: Region[] = [
   shoulder,
   ['Peito', 'M69 50 Q50 44 45 63 Q55 75 69 67Z'],
   ['Bíceps', 'M42 66 Q29 69 31 92 Q44 84 42 66Z'],
+  ['Antebraço', 'M30 95 Q21 103 20 121 L24 122 L35 104 Q36 96 30 95Z'],
   ['Abdômen', 'M69 72 L59 73 L59 82 H69Z M69 84 H59 L60 93 H69Z M69 95 H60 Q60 110 69 116Z'],
   ['Quadríceps', 'M46 119 Q41 149 56 174 Q62 146 46 119Z M51 122 Q63 148 60 173 Q69 169 68 139Z'],
 ];
@@ -22,6 +23,7 @@ const back: Region[] = [
   shoulder,
   ['Costas', 'M69 36 L51 47 L69 73Z M47 53 Q50 68 68 77 L57 99 Q42 76 47 53Z'],
   ['Tríceps', 'M43 65 Q29 70 32 92 L37 81 L39 87 Q45 78 43 65Z'],
+  ['Antebraço', 'M30 95 Q21 103 20 121 L24 122 L35 104 Q36 96 30 95Z'],
   ['Glúteos', 'M69 115 Q47 100 46 133 Q53 144 69 135Z'],
   ['Posterior', 'M47 137 Q47 158 57 176 L60 144Z M62 143 L61 174 Q69 159 68 139Z'],
   ['Panturrilha', 'M56 186 Q49 208 61 220 L60 194 L65 211 Q69 199 56 186Z'],

@@ -8,11 +8,13 @@ import { DayCard, MyCards } from '@/ui/MyCards';
 import { PyreEmpty } from '@/ui/mascot';
 import { Avatar, ClubCard, Inside, KindChips, openPerson, Posts } from '@/ui/social';
 import { usePages, useRemote, useSocial } from '@/ui/social/state';
+import { QuickMenu } from '@/ui/QuickMenu';
 import { colors } from '@/ui/theme';
+import { breakpoints } from '@/ui/tokens';
 
 export default function Inicio() {
   const [tab, setTab] = useState<'explorar' | 'clubes'>('explorar');
-  const narrow = useWindowDimensions().width < 360;
+  const { width } = useWindowDimensions(); const narrow = width < 360;
   const { status, unread, load } = useSocial();
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   const inside = status === 'dentro';
@@ -21,7 +23,9 @@ export default function Inicio() {
       <Row accessibilityRole="tablist" style={{ flex: 1, gap: narrow ? 12 : 18 }}>{(['explorar', 'clubes'] as const).map((k) => <Pressable key={k} accessibilityRole="tab" aria-selected={tab === k} onPress={() => setTab(k)} style={{ minHeight: 44, justifyContent: 'center' }}>
         <Txt size={narrow ? 22 : 27} weight="display" color={tab === k ? colors.text : colors.textDim}>{k === 'explorar' ? 'Explorar' : 'Clubes'}</Txt></Pressable>)}</Row>
       <Row style={{ marginRight: -12 }}>
-        <IconButton name="search-outline" label="Buscar" size={22} onPress={() => router.push('/busca')} />
+        {width < breakpoints.desktop ? <QuickMenu plain /> : null}
+        {/* em tela estreita não cabem quatro: a busca segue no topo das outras abas */}
+        {width >= 385 ? <IconButton name="search-outline" label="Buscar" size={22} onPress={() => router.push('/busca')} /> : null}
         <IconButton name="chatbubble-outline" label="Conversas" size={22} dot={unread.messages > 0} onPress={() => router.push('/conversas' as never)} />
         <IconButton name="notifications-outline" label="Notificações" size={23} dot={unread.notices > 0} onPress={() => router.push('/avisos')} />
       </Row>

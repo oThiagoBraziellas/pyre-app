@@ -11,15 +11,22 @@ export interface Post { id: string; author: Person; kind: PostKind; text: string
 export interface Comment { id: string; author: Person; text: string; at: number; mine: boolean }
 export interface Club { id: string; name: string; about: string; city: string | null; photo: string | null; members: number; iAmIn: boolean; mine: boolean }
 export interface Message { id: string; text: string; at: number; mine: boolean }
-export interface Notice { id: string; kind: 'curtida' | 'comentario' | 'seguidor' | 'clube'; actor: Person; postId: string | null; clubId: string | null; at: number; read: boolean }
+export interface Notice { id: string; kind: 'curtida' | 'comentario' | 'seguidor' | 'clube' | 'moderacao'; /** só na moderação */ text?: string | null; actor: Person | null; postId: string | null; clubId: string | null; at: number; read: boolean }
 export type ReportTarget = 'post' | 'comentario' | 'pessoa' | 'clube' | 'mensagem';
+
+export type ReportStatus = 'aberta' | 'mantida' | 'removida';
+export interface MyReport { target: ReportTarget; reason: string; at: number; status: ReportStatus; note: string | null }
+export type CaseTarget = ReportTarget | 'contestacao';
+export interface Case { target: CaseTarget; targetId: string; reports: number; reasons: string[]; firstAt: number; hidden: boolean; status: 'aberta' | 'decidida'; person: Person | null; text: string; photo: string | null; clubName: string | null }
+export type Decision = 'manter' | 'remover' | 'suspender';
+export interface Me { profile: SocialProfile | null; moderator?: boolean; suspendedUntil?: number | null; unread: { messages: number; notices: number; reports?: number } }
 
 export const mediaUrl = (path: string) => `${API_URL}${path}`;
 const q = (o: Record<string, string | undefined | null>) => { const s = Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v!)}`).join('&'); return s ? `?${s}` : ''; };
 const upload = { timeoutMs: 45000 };
 
 export const social = {
-  me: () => api<{ profile: SocialProfile | null; unread: { messages: number; notices: number } }>('/social/me'),
+  me: () => api<Me>('/social/me'),
   saveMe: (body: { handle: string; name: string; bio: string; avatar?: Photo | null; accept?: true }) => api<{ profile: SocialProfile }>('/social/me', { body, ...upload }),
   leave: () => api('/social/me', { method: 'DELETE' }),
   feed: (scope: 'explorar' | 'clubes' | 'seguindo', o: { kind?: PostKind | null; club?: string; before?: string | null } = {}) => api<{ posts: Post[]; next: string | null }>(`/social/feed${q({ scope, ...o })}`),
@@ -36,6 +43,10 @@ export const social = {
   comment: (post: string, id: string, text: string) => api<{ comment: Comment }>(`/social/posts/${post}/comments`, { body: { id, text } }),
   removeComment: (id: string) => api(`/social/comments/${id}`, { method: 'DELETE' }),
   report: (target: ReportTarget, id: string, reason: string) => api('/social/report', { body: { target, id, reason } }),
+  myReports: () => api<{ reports: MyReport[] }>('/social/reports'),
+  cases: (status: 'aberta' | 'decidida', before?: string | null) => api<{ items: Case[]; next: string | null }>(`/social/moderation${q({ status, before })}`),
+  decide: (body: { target: CaseTarget; targetId: string; action: Decision; note: string; days?: 1 | 7 | 30 }) => api<{ status: ReportStatus }>('/social/moderation', { body }),
+  appeal: (text: string) => api('/social/appeal', { body: { text } }),
   clubs: (o: { q?: string; mine?: boolean } = {}) => api<{ clubs: Club[] }>(`/social/clubs${q({ q: o.q, mine: o.mine ? '1' : '' })}`),
   createClub: (body: { id: string; name: string; about: string; city?: string; photo?: Photo }) => api<{ club: Club }>('/social/clubs', { body, ...upload }),
   club: (id: string) => api<{ club: Club; ranking: { person: Person; days: number }[]; members: Person[] }>(`/social/clubs/${id}`),

@@ -3,9 +3,9 @@ import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
-import { newRecords, pairGroups, platesPerSide, sessionMetrics, suggestLoad, nextSet, warmup, type Effort } from '@/engines';
+import { newRecords, pairGroups, platesPerSide, sessionMetrics, suggestLoad, nextSet, trocas, warmup, type Effort } from '@/engines';
 import { alertAt } from '@/state/notify';
-import { amount, exerciseByName } from '@/state/catalog';
+import { amount, exerciseByKey, exerciseByName, MOVES, toMove } from '@/state/catalog';
 import { ExerciseLibrary } from '@/ui/ExerciseLibrary';
 import { Ring } from '@/ui/Ring';
 import { changeRest, restLeft, toggleRest, type RestClock } from '@/engines/workoutClock';
@@ -260,6 +260,7 @@ export default function Player() {
       <Sheet visible={swapping} onClose={() => setSwapping(false)}>
         <Txt weight="semibold" size={20}>Trocar {name}</Txt>
         <Muted size={14}>Só hoje. Sua ficha não muda.</Muted><Gap />
+        {info ? <Row style={{ gap: 8, marginBottom: 14, alignItems: 'flex-start' }}>{trocas(toMove(info), MOVES).map(k => { const e = exerciseByKey(k)!; return <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Trocar por ${e.name}`} style={{ flex: 1, alignItems: 'center', gap: 6 }} onPress={() => swap(e)}><ExerciseThumb name={e.name} /><Txt size={12} center numberOfLines={2}>{e.name}</Txt></Pressable>; })}</Row> : null}
         <ExerciseLibrary onAdd={swap} muscle={info?.muscle} />
       </Sheet>
       <Sheet visible={!!editing} onClose={() => setEditing(null)}>

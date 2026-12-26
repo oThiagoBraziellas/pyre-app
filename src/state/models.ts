@@ -23,11 +23,12 @@ export interface Settings {
   id: 'main';
   reduceMotion?: boolean; haptics?: boolean; highContrast?: boolean;
   /** Lembretes diários no celular; desligados até a pessoa ligar. */
-  reminders?: Partial<Record<'sono' | 'estudo' | 'agua', boolean>>;
+  reminders?: Partial<Record<'sono' | 'estudo' | 'agua' | 'treino', boolean>>;
   constancia?: { enabled: boolean; pauses?: { from: string; until?: string }[] };
   /** treinos curtos até este dia (semana de provas, viagem) */ focusUntil?: string;
   /** o cérebro sugere; desligado, só mostra o plano */ brain?: boolean;
   /** cartões do Início, na ordem que a pessoa escolheu; vazio usa a ordem do PYRE */ cards?: string[];
+  /** desafios que a pessoa começou, com o primeiro dia */ challenges?: { id: string; from: string }[];
   modules: Record<ModuleKey, boolean>;
   work: { start: number; end: number } | null;
   training: { start: number; end: number };

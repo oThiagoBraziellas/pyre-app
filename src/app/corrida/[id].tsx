@@ -31,6 +31,7 @@ export default function CorridaResumo() {
         <View style={{ flex: 1 }}><Txt size={72} num>{km(shown)}</Txt><Muted size={18} num>{run.goalKm ? `de ${run.goalKm} km` : 'km'}</Muted></View>
         <PyreHero mood="feliz" size={140} />
       </Row>
+      <Button title="Tempo provável em outras distâncias" variant="ghost" small onPress={() => router.push('/treino/ritmos')} />
       <Metric label="Tempo em movimento" value={mmss(m.activeSec)} />
       <Metric label="Ritmo médio" value={paceLabel(m.paceSec)} unit="/km" />
       <Metric label="Subida" value={String(m.climbM)} unit="m" />

@@ -14,7 +14,7 @@ import { goBack } from '@/ui/nav';
 import { Ring } from '@/ui/Ring';
 import { colors } from '@/ui/theme';
 
-const MOVES = ['cardio', 'corda', 'joelho-alto', 'escalador', 'prancha'] as const;
+const MOVES = ['cardio', 'corda', 'joelho-alto', 'escalador', 'burpee', 'agachamento-salto', 'salto-patinador', 'sprawl', 'prancha'] as const;
 const PRESETS: [string, Intervals][] = [['Tabata', { work: 20, rest: 10, rounds: 8 }], ['30 por 30', { work: 30, rest: 30, rounds: 10 }], ['40 por 20', { work: 40, rest: 20, rounds: 10 }]];
 
 function Awake() { useKeepAwake(undefined, { suppressDeactivateWarnings: true }); return null; }
