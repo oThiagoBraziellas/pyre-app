@@ -4,21 +4,17 @@ import { router } from 'expo-router';
 import { nowBlock } from '@/engines';
 import { consumedOn } from '@/state/plan';
 import { useList, useStore } from '@/state/store';
-import { fmtInt, greeting, hm, longDate, weekOf } from '@/state/time';
+import { fmtInt, greeting, hm, longDate, weekOf, weekdayOf } from '@/state/time';
 import { DayScore } from '@/ui/components/DayScore';
 import { Columns } from '@/ui/layout/Columns';
+import { HubActions } from '@/ui/layout/Hub';
 import { Reveal } from '@/ui/motion';
 import { Energy } from '@/ui/Energy';
-import { Bar, Button, Card, Gap, Icon, IconButton, IconName, LogoP, Muted, Row, Screen, Txt } from '@/ui/components';
+import { Timeline } from '@/ui/Timeline';
+import { WeekStrip } from '@/ui/WeekStrip';
+import { Bar, Button, Card, Gap, IconButton, ListItem, Muted, Row, Screen, Section, TopBar, Txt } from '@/ui/components';
 import { openBlock, setBlockStatus, useDayPlan, useNow, useSleepState } from '@/ui/hooks';
 import { colors } from '@/ui/theme';
-
-const Shortcut = ({ icon, label, to }: { icon: IconName; label: string; to: string }) => (
-  <Pressable accessibilityRole="button" onPress={() => router.push(to as never)} style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 10 }}>
-    <Icon name={icon} size={20} color={colors.textMuted} />
-    <Txt size={12} color={colors.textMuted}>{label}</Txt>
-  </Pressable>
-);
 
 export default function Hoje() {
   const now = useNow();
@@ -38,139 +34,81 @@ export default function Hoje() {
 
   const week = weekOf(now.date);
   const doneWeek = sessions.filter((x) => x.endedAt && week.includes(x.date)).length;
-  const plannedWeek = profile.trainingDays.length;
   const studyMin = studies.filter((x) => week.includes(x.date)).reduce((a, x) => a + x.minutes, 0);
   const blocks = plan?.blocks ?? [];
   const nb = nowBlock(blocks, now.min, 1440);
   const cur = nb.block;
+  const isNow = nb.state === 'agora';
   const eaten = consumedOn(now.date);
   const g = settings.goals;
   const trainBlock = blocks.find((b) => b.kind === 'treino');
   const pendingLeft = blocks.some((b) => b.status === 'pendente' && !b.fixed && b.start + b.durationMin <= now.min);
 
   return (
-    <Screen padded={false}>
-      <View style={{ paddingHorizontal: 20 }}>
-        <Row style={{ paddingTop: 12, gap: 12 }}>
-          <LogoP size={30} color={colors.accent} />
-          <View style={{ flex: 1 }}>
-            <Txt size={21} weight="bold">{greeting(now.min)}, {profile.name.split(' ')[0]}</Txt>
-            <Muted size={15}>{longDate(now.date)}</Muted>
-          </View>
-          <IconButton name="notifications-outline" label="Notificações" onPress={() => router.push('/avisos')} />
-          <IconButton name="search-outline" label="Busca global" onPress={() => router.push('/busca')} />
-          <Pressable onPress={() => router.push('/perfil')} accessibilityRole="button" accessibilityLabel="Meu perfil"
-            style={{ width: 44, height: 44, backgroundColor: colors.surface3, borderRadius: 22, justifyContent: 'center' }}>
-            <Txt center weight="bold">{profile.name.slice(0,1).toUpperCase()}</Txt>
-          </Pressable>
-        </Row>
-      </View>
-      <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>
-        <Columns main={<>
-          <Reveal><View>
+    <Screen>
+      <TopBar title={longDate(now.date).replace(' de ', ' ')} note={`${greeting(now.min)}, ${profile.name.split(' ')[0]}`} right={<>
+        <IconButton name="notifications-outline" label="Notificações" onPress={() => router.push('/avisos')} />
+        <HubActions />
+      </>} />
+      <Columns main={<>
         {/* Bloco Agora: responde "o que eu faço agora?" */}
-        {cur ? (
-          <Card highlight>
-            <View style={{ alignSelf: 'flex-start', backgroundColor: colors.accent, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Txt size={13} weight="bold" num>{nb.state === 'agora' ? 'AGORA' : `EM ${nb.startsInMin} MIN`} · {hm(cur.start)} – {hm(cur.start + cur.durationMin)}</Txt>
-            </View>
-            <Txt size={22} weight="bold" style={{ marginTop: 12 }}>{cur.title}</Txt>
-            {cur.subtitle ? <Muted size={15} num>{cur.subtitle}</Muted> : null}
-            <Gap h={8} />
-            <Muted size={14}>{cur.durationMin} min{cur.fixed ? ' · Horário fixo' : ''}</Muted>
-            <Row style={{ gap: 8, marginTop: 16 }}>
-              <Button title={cur.status === 'em_andamento' ? 'Continuar' : 'Iniciar'} variant="accent" flex small onPress={() => { setBlockStatus(now.date, cur.id, 'em_andamento', `${cur.title} iniciado.`); openBlock(cur); }} />
-              <Button title="Concluir" flex small onPress={() => setBlockStatus(now.date, cur.id, 'feito', `${cur.title} concluído.`)} />
-            </Row>
-          </Card>
-        ) : (
-          <Card featured><Txt size={20} weight="semibold">Sem próximo bloco</Txt>
-            <Muted>{pendingLeft ? 'Há atividades atrasadas. Revise os horários abaixo.' : 'Seu dia está livre até o fim da agenda.'}</Muted>
-          </Card>
-        )}
-          </View></Reveal>
-          <DayScore blocks={blocks} sleep={settings.modules.sono ? night?.minutes : undefined} goal={settings.sleepGoalMin} />
-        {settings.modules.sono && sleep && sleep.readiness.level !== 'normal' ? (
-          <Card accent style={{ paddingLeft: 22, marginBottom: 14 }} onPress={() => router.push('/treino')}>
-            <Row style={{ gap: 10 }}>
-              <Txt style={{ flex: 1 }} num>{sleep.readiness.message}</Txt>
-              <Txt weight="semibold" color={colors.accent}>Ver ajuste ›</Txt>
-            </Row>
-          </Card>
-        ) : null}
-
-        {routines.length > 0 && <Pressable accessibilityRole="button" onPress={() => router.push('/planejamento')} style={{ paddingVertical: 12 }}>
-          <Muted>{routines.length} pendências · Planejamento</Muted><Txt weight="semibold">{routines[0].title}</Txt>
-        </Pressable>}
-        {settings.modules.treino && (
-          <Card featured style={{ marginTop: 12 }} onPress={() => router.push('/treino')}>
-            <View style={{ gap: 8 }}>
-              <Muted size={13}>Treino de hoje{trainBlock ? ' · ' + hm(trainBlock.start) : ''}</Muted>
-              <Txt size={21} weight="bold">{trainBlock?.title ?? 'Descanso'}</Txt>
-              <Row style={{ gap: 6 }}>
-                {week.map((date,i) => {
-                  const trained = sessions.some(x => x.date === date && x.endedAt);
-                  return <View key={date} style={{ flex: 1, gap: 6, alignItems: 'center', paddingVertical: 6, borderBottomWidth: 2, borderColor: date === now.date ? colors.signal : colors.borderStrong }}>
-                    <Muted size={12}>{['S','T','Q','Q','S','S','D'][i]}</Muted>
-                    {trained ? <Icon name="checkmark" size={18} color={colors.ok} /> : <Txt size={14} num>{date.slice(-2)}</Txt>}
-                  </View>;
-                })}
+        <Reveal>
+          <Card>
+            {cur ? <>
+              <Row style={{ gap: 8 }}>
+                {isNow && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.signal }} />}
+                <Txt size={14} weight="medium" num color={isNow ? colors.signal : colors.textMuted} style={{ flex: 1 }}>
+                  {isNow ? 'Agora' : (nb.startsInMin ?? 60) < 60 ? `Em ${nb.startsInMin} min` : `Às ${hm(cur.start)}`}
+                </Txt>
+                <Muted size={14} num>{hm(cur.start)} – {hm(cur.start + cur.durationMin)}</Muted>
               </Row>
-              <Txt size={13} num>{trainBlock?.status === 'feito' ? 'Concluído · ' : ''}{doneWeek} de {plannedWeek} na semana</Txt>
-              <Bar value={doneWeek / Math.max(1, plannedWeek)} height={4} />
-            </View>
+              <Txt size={28} weight="semibold" style={{ marginTop: 10 }}>{cur.title.replace(' — ', ' · ')}</Txt>
+              <Muted num>{[cur.subtitle === `${cur.durationMin} min` ? null : cur.subtitle, `${cur.durationMin} min`, cur.fixed && 'horário fixo'].filter(Boolean).join(' · ')}</Muted>
+              {isNow && <View style={{ marginTop: 18 }}><Bar value={(now.min - cur.start) / cur.durationMin} color={colors.signal} /></View>}
+              <Row style={{ gap: 8, marginTop: 18 }}>
+                <Button title={cur.status === 'em_andamento' ? 'Continuar' : 'Iniciar'} variant={isNow ? 'accent' : 'primary'} flex small onPress={() => { setBlockStatus(now.date, cur.id, 'em_andamento', `${cur.title} iniciado.`); openBlock(cur); }} />
+                <Button title="Concluir" variant="outline" flex small onPress={() => setBlockStatus(now.date, cur.id, 'feito', `${cur.title} concluído.`)} />
+              </Row>
+            </> : <>
+              <Txt size={20} weight="semibold">Sem próximo bloco</Txt>
+              <Muted>{pendingLeft ? 'Há atividades atrasadas. Revise os horários abaixo.' : 'Seu dia está livre até o fim da agenda.'}</Muted>
+            </>}
           </Card>
+        </Reveal>
+        {settings.modules.sono && sleep && sleep.readiness.level !== 'normal' ? (
+          <ListItem title={sleep.readiness.message} subtitle="Ver ajuste do treino" onPress={() => router.push('/treino')} />
+        ) : null}
+        <Section title="Linha do tempo" right={blocks.some((b) => b.status === 'pendente' && !b.fixed)
+          ? <Button title="Replanejar" variant={pendingLeft ? 'outline' : 'ghost'} small onPress={() => router.push('/replan')} /> : null} />
+        <Gap h={8} />
+        {blocks.length === 0 ? <Muted>Sem blocos hoje.</Muted>
+          : <Timeline blocks={blocks} nowMin={now.min} currentId={cur?.id} isNow={isNow} onOpen={openBlock} />}
+      </>} detail={<>
+        <DayScore blocks={blocks} sleep={settings.modules.sono ? night?.minutes : undefined} goal={settings.sleepGoalMin} />
+        {settings.modules.treino && (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/treino')}>
+            <Section title="Treino" right={<Muted size={14} num>{doneWeek} de {profile.trainingDays.length} na semana</Muted>} />
+            <Txt weight="medium">{trainBlock?.title.replace(' — ', ' · ') ?? 'Descanso'}</Txt>
+            <Muted size={13} num>{trainBlock ? (trainBlock.status === 'feito' ? 'Concluído' : `Hoje às ${hm(trainBlock.start)}`) : 'Sem treino hoje'}</Muted>
+            <Gap h={8} />
+            <WeekStrip days={week} today={now.date} planned={(d) => profile.trainingDays.includes(weekdayOf(d))} done={(d) => sessions.some((x) => x.date === d && x.endedAt)} />
+          </Pressable>
         )}
         {settings.modules.dieta && (
-          <Card featured style={{ marginTop: 12 }} onPress={() => router.push('/dieta')}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/dieta')}>
+            <Section title="Alimentação" />
             <Energy kcal={eaten.kcal} goal={g.kcal} />
-            <Row style={{ gap: 12, marginTop: 8 }}>
-              {([['P', eaten.proteinG / g.proteinG], ['C', eaten.carbsG / g.carbsG], ['G', eaten.fatG / g.fatG]] as const).map(([l, v]) => (
-                <Row key={l} style={{ flex: 1, gap: 5 }}><Muted size={12}>{l}</Muted><View style={{ flex: 1 }}><Bar value={v} color={colors.textMuted} height={4} /></View></Row>
+            <Row style={{ gap: 16, marginTop: 14 }}>
+              {([['Proteína', eaten.proteinG, g.proteinG], ['Carboidrato', eaten.carbsG, g.carbsG], ['Gordura', eaten.fatG, g.fatG]] as const).map(([label, v, goal]) => (
+                <View key={label} style={{ flex: 1 }}><Muted size={12}>{label}</Muted><Txt size={14} num>{Math.round(v)}<Muted size={13}> / {goal} g</Muted></Txt></View>
               ))}
-            </Row>
-          </Card>
-        )}
-        {settings.modules.estudos && (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/estudos')}>
-            <Row style={{ gap: 10, paddingVertical: 16 }}>
-              <Icon name="book-outline" /><Txt style={{ flex: 1 }}>Estudos na semana</Txt>
-              <Txt weight="semibold" num>{fmtInt(studyMin)} min</Txt><Icon name="chevron-forward" size={15} />
             </Row>
           </Pressable>
         )}
-        <Row style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 4 }}>
-          {settings.modules.agenda ? <Shortcut icon="calendar-number-outline" label="Agenda" to="/agenda" /> : null}
-          {settings.modules.sono ? <Shortcut icon="moon-outline" label="Sono" to="/sono" /> : null}
-          <Shortcut icon="trending-up-outline" label="Progresso" to="/progresso" />
-          <Shortcut icon="phone-portrait-outline" label="Widget" to="/widget" />
-        </Row>
-
-        </>} detail={<>
-        <Row style={{ marginBottom: 14 }}><Txt size={20} weight="bold" style={{ flex: 1 }}>Linha do tempo</Txt></Row>
-        <Card>
-          {blocks.length === 0 ? <Muted>Sem blocos hoje.</Muted> : blocks.map((b) => {
-            const isNow = cur?.id === b.id && nb.state === 'agora';
-            return (
-              <Pressable key={b.id} onPress={() => openBlock(b)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, gap: 14 }}>
-                <Muted num style={{ width: 48 }}>{hm(b.start)}</Muted>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Txt weight="medium">{b.title}</Txt>
-                  <Txt size={13} color={isNow ? colors.signal : colors.textMuted}>
-                    {b.status === 'feito' ? 'Concluído' : b.status === 'pulado' ? 'Ignorado' : b.status === 'em_andamento' ? 'Em andamento' : isNow ? 'Agora' : b.start + b.durationMin <= now.min ? 'Atrasado' : cur?.id === b.id ? 'Próximo' : b.fixed ? 'Fixo' : 'Planejado'} · {b.durationMin} min
-                  </Txt>
-                </View>
-                {b.fixed ? <Icon name="lock-closed" size={14} color={colors.textDim} /> : null}
-              </Pressable>
-            );
-          })}
-          <Gap h={10} />
-          <Button title="Replanejar o que sobrou" variant="outline" small onPress={() => router.push('/replan')} disabled={!blocks.some((b) => b.status === 'pendente' && !b.fixed)} />
-          {pendingLeft ? <Muted size={12} center style={{ marginTop: 8 }}>Há blocos atrasados.</Muted> : null}
-        </Card>
-        </>} />
-      </View>
-      <Gap h={24} />
+        <Gap h={20} />
+        {settings.modules.estudos && <ListItem title="Estudos na semana" right={<Txt weight="semibold" num>{fmtInt(studyMin)} min</Txt>} onPress={() => router.push('/estudos')} />}
+        {routines.length > 0 && <ListItem title={routines[0].title} subtitle={routines.length > 1 ? `Mais ${routines.length - 1} em Planejamento` : 'Pendente em Planejamento'} onPress={() => router.push('/planejamento')} />}
+      </>} />
     </Screen>
   );
 }

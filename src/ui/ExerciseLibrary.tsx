@@ -58,7 +58,7 @@ export function ExerciseLibrary({ onAdd }: { onAdd?: (exercise: CatalogExercise)
                     <Icon name={onAdd ? 'add-circle-outline' : open ? 'chevron-up' : 'chevron-down'} size={18} />
                   </Row>
                 </Pressable>
-                <IconButton name={starred ? 'star' : 'star-outline'} label={(starred ? 'Desfavoritar ' : 'Favoritar ') + e.name} onPress={() => toggle(e.key)} />
+                <IconButton name={starred ? 'star' : 'star-outline'} color={starred ? colors.text : colors.textDim} label={(starred ? 'Desfavoritar ' : 'Favoritar ') + e.name} onPress={() => toggle(e.key)} />
               </Row>
               {open && <View style={{ paddingVertical: 12, gap: 8 }}>
                 <ExerciseDemonstration name={e.name} />

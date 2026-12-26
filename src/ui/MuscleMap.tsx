@@ -37,7 +37,7 @@ function Body({ regions, selected, onToggle }: { regions: Region[]; selected: st
           <Path stroke="#48484b" strokeWidth={1} fill="none" d="M30 95 L21 119 M50 81 L56 94 L54 106 M54 180 L61 183 M62 33 L70 38" />
           {regions.map(([name, path]) => (
             <Path key={name} d={path} {...(Platform.OS === 'web' ? { onClick: () => onToggle(name) } : { onPress: () => onToggle(name) })}
-              fill={selected.includes(name) ? colors.accent : '#45454a'} stroke="#151515" strokeWidth={0.7} />
+              fill={selected.includes(name) ? colors.text : '#45454a'} stroke="#151515" strokeWidth={0.7} />
           ))}
         </G>
       ))}

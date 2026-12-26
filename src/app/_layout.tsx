@@ -4,7 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
+import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { useStore } from '@/state/store';
 import { refreshSession, startSyncLoop } from '@/integration/sync';
 import { WebShell } from '@/ui/WebShell';
@@ -17,7 +17,7 @@ export default function RootLayout() {
 
 function AppRoot() {
   const reduced = React.useContext(Reduced);
-  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
+  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
   const ready = useStore((s) => s.ready);
   const init = useStore((s) => s.init);
   useEffect(() => { void init().then(async () => { await refreshSession(); startSyncLoop(); }); }, [init]);
@@ -28,7 +28,7 @@ function AppRoot() {
         <StatusBar style="light" />
         {!fontsLoaded || !ready ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.textMuted} />
           </View>
         ) : (
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: reduced ? 'none' : 'fade' }}>

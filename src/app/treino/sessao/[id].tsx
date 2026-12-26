@@ -106,7 +106,7 @@ export default function Player() {
   const go = (i: number) => save({ current: ids[i] });
   if (session.pausedAt) return (
     <Screen>
-      <Gap h={30} /><Txt weight="bold" size={26}>Treino pausado</Txt><Gap />
+      <Gap h={30} /><Txt weight="semibold" size={26}>Treino pausado</Txt><Gap />
       <Muted>{name} · {done} de {total} séries</Muted><Gap />
       <Button title="Retomar treino" onPress={() => {
         const at = Date.now();
@@ -123,13 +123,13 @@ export default function Player() {
         <IconButton name="add" label="Adicionar série" onPress={add} />
         {active ? <Button title={'Concluir ' + (active.setIndex + 1) + 'ª série'} onPress={() => complete(active)} flex />
           : next ? <Button title="Próximo exercício" iconRight="arrow-forward" flex onPress={() => go(index + 1)} />
-          : <Button title="Finalizar treino" variant="accent" flex onPress={askFinish} />}
+          : <Button title="Finalizar treino" flex onPress={askFinish} />}
       </Row>
     }>
       <Gap /><ProgressTop value={done / total} />
       <Row style={{ gap: 8, paddingVertical: 12 }}>
         <IconButton name="chevron-back" label="Voltar aos treinos" onPress={() => router.replace('/treino')} />
-        <View style={{ flex: 1 }}><Txt weight="bold" num>{mmss(elapsed)}</Txt><Muted size={12}>{done}/{total} séries</Muted></View>
+        <View style={{ flex: 1 }}><Txt weight="semibold" num>{mmss(elapsed)}</Txt><Muted size={12}>{done}/{total} séries</Muted></View>
         <IconButton name="pause" label="Pausar treino" onPress={() => save({ pausedAt: Date.now() })} />
         <Button title="Finalizar" variant="outline" small disabled={!done} onPress={askFinish} />
       </Row>
@@ -137,15 +137,15 @@ export default function Player() {
         {index > 0 && <IconButton name="chevron-back" label="Exercício anterior" onPress={() => go(index - 1)} />}
         <View style={{ flex: 1 }}>
           <Muted size={13}>Exercício {index + 1} de {ids.length}</Muted>
-          <Txt size={23} weight="bold">{name}</Txt>
+          <Txt size={23} weight="semibold">{name}</Txt>
         </View>
         {next && <IconButton name="chevron-forward" label="Próximo exercício" onPress={() => go(index + 1)} />}
       </Row>
       <ExerciseDemonstration key={current} name={name} />
       <Gap />
-      {rest && left > 0 ? <Card highlight style={{ marginBottom: 12 }}>
+      {rest && left > 0 ? <Card style={{ marginBottom: 12 }}>
         <Muted>Descanso</Muted>
-        <Txt weight="bold" size={36} num>{mmss(left)}</Txt>
+        <Txt weight="semibold" size={44} num>{mmss(left)}</Txt>
         <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
           <Button title="−15 s" variant="ghost" small onPress={() => save({ rest: changeRest(rest, -15, Date.now()) })} />
           <Button title={rest.pausedAt ? 'Retomar' : 'Pausar'} small onPress={() => save({ rest: toggleRest(rest, Date.now()) })} />
@@ -157,7 +157,7 @@ export default function Player() {
         <Row key={r.setIndex} style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 6 }}>
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: r.done }} accessibilityLabel={'Marcar série ' + (i + 1)}
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => complete(r)}>
-            <Icon name={r.done ? 'checkmark-circle' : r === active ? 'play-circle' : 'ellipse-outline'} size={26} color={r.done ? colors.ok : colors.text} />
+            <Icon name={r.done ? 'checkmark-circle' : r === active ? 'radio-button-on' : 'ellipse-outline'} size={24} color={r.done ? colors.textMuted : r === active ? colors.signal : colors.textDim} />
           </Pressable>
           <Pressable accessibilityRole="button" style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => {
             setEditing(r); setWeight(String(r.weightKg)); setReps(String(r.reps));
@@ -175,7 +175,7 @@ export default function Player() {
         <LineChart values={tops} height={130} startLabel={fmt1(tops[0])} endLabel={fmt1(tops[tops.length - 1]) + ' kg'} />
       </Card>}
       <Sheet visible={!!editing} onClose={() => setEditing(null)}>
-        <Txt weight="bold" size={20}>Editar série</Txt><Gap />
+        <Txt weight="semibold" size={20}>Editar série</Txt><Gap />
         <Muted>Carga (kg) · zero para peso corporal</Muted>
         <Field label="Carga" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} /><Gap />
         <Muted>Repetições</Muted><Field label="Repetições" keyboardType="numeric" value={reps} onChangeText={setReps} /><Gap />
@@ -189,10 +189,10 @@ export default function Player() {
         <Button title="Cancelar" variant="outline" onPress={() => setEditing(null)} />
       </Sheet>
       <Sheet visible={finishing} onClose={() => setFinishing(false)}>
-        <Txt weight="bold" size={21}>Finalizar treino?</Txt><Gap />
+        <Txt weight="semibold" size={21}>Finalizar treino?</Txt><Gap />
         <Muted>{done} de {total} séries feitas. O resumo inclui apenas as concluídas.</Muted><Gap />
         <Field value={notes} onChangeText={setNotes} placeholder="Anotações opcionais" /><Gap />
-        <Button title="Concluir treino" variant="accent" onPress={finish} /><Gap />
+        <Button title="Concluir treino" onPress={finish} /><Gap />
         <Button title="Continuar treinando" variant="outline" onPress={() => setFinishing(false)} />
       </Sheet>
     </Screen>

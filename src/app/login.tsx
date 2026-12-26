@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { apiConfigured, auth } from '@/integration/api';
 import { syncNow } from '@/integration/sync';
 import { useStore } from '@/state/store';
-import { Button, Field, Gap, Icon, IconButton, LogoP, Muted, ProgressTop, Row, Screen, Txt } from '@/ui/components';
+import { Button, Field, Gap, Icon, Muted, Screen, TopBar, Txt } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
 type Mode = 'entrar' | 'criar' | 'esqueci';
@@ -14,9 +14,9 @@ function Check({ value, onChange, children }: { value: boolean; onChange: (v: bo
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value }} onPress={() => onChange(!value)}
       style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 8 }}>
-      <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: value ? colors.accent : colors.borderStrong,
-        backgroundColor: value ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-        {value ? <Icon name="checkmark" size={15} /> : null}
+      <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: value ? colors.text : colors.textDim,
+        backgroundColor: value ? colors.text : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+        {value ? <Icon name="checkmark" size={15} color={colors.onPrimary} /> : null}
       </View>
       <View style={{ flex: 1 }}>{children}</View>
     </Pressable>
@@ -86,16 +86,12 @@ export default function Login() {
     : 'Use o e-mail e a senha da sua conta.';
 
   return (
-    <Screen footer={<Row><IconButton name="chevron-back" label="Voltar" onPress={() => {
-      if (busy) return;
-      if (mode === 'esqueci') return go('entrar');
-      if (router.canGoBack()) router.back(); else router.replace('/welcome');
-    }} /></Row>}>
-      <Gap h={8} />
-      <ProgressTop value={1} />
-      <View style={{ alignItems: 'center', marginVertical: 22 }}><LogoP size={32} /></View>
-      <Txt size={26} weight="bold">{title}</Txt>
-      <Gap h={8} />
+    <Screen>
+      <TopBar title={title} onBack={() => {
+        if (busy) return;
+        if (mode === 'esqueci') return go('entrar');
+        if (router.canGoBack()) router.back(); else router.replace('/welcome');
+      }} />
       <Muted>{sub}</Muted>
       <Gap h={22} />
       {!apiConfigured() ? (
@@ -118,19 +114,19 @@ export default function Login() {
           </Check>
           <Check value={adult} onChange={setAdult}><Txt size={14}>Tenho 18 anos ou mais.</Txt></Check>
         </>)}
-        {err ? <Txt accessibilityRole="alert" color="#FFA6A1" style={{ marginTop: 10 }}>{err}</Txt> : null}
+        {err ? <Txt accessibilityRole="alert" color={colors.signal} style={{ marginTop: 10 }}>{err}</Txt> : null}
         <Gap h={16} />
         <Button title={mode === 'entrar' ? 'Entrar' : mode === 'criar' ? 'Criar conta' : 'Enviar link'} onPress={submit} loading={busy}
           disabled={!email.trim() || (mode !== 'esqueci' && !pass)} />
         <Gap h={14} />
-        {mode === 'entrar' && <Button title="Esqueci a senha" variant="ghost" small onPress={() => go('esqueci')} style={{ borderColor: 'transparent' }} />}
-        {mode === 'entrar' && profile && <Button title="Criar conta nova" variant="ghost" small onPress={() => go('criar')} style={{ borderColor: 'transparent' }} />}
+        {mode === 'entrar' && <Button title="Esqueci a senha" variant="outline" small onPress={() => go('esqueci')} style={{ borderColor: 'transparent' }} />}
+        {mode === 'entrar' && profile && <Button title="Criar conta nova" variant="outline" small onPress={() => go('criar')} style={{ borderColor: 'transparent' }} />}
         {mode === 'entrar' && !profile && <Muted size={13} center>Ainda não tem conta? Toque em Voltar e depois em Começar.</Muted>}
-        {mode === 'criar' && <Button title="Já tenho conta" variant="ghost" small onPress={() => go('entrar')} style={{ borderColor: 'transparent' }} />}
+        {mode === 'criar' && <Button title="Já tenho conta" variant="outline" small onPress={() => go('entrar')} style={{ borderColor: 'transparent' }} />}
       </>)}
       {profile && mode !== 'esqueci' ? (<>
         <Gap h={8} />
-        <Button title="Usar sem conta por enquanto" variant="ghost" small disabled={busy} onPress={() => { setOnboarded(true); router.replace('/hoje'); }} style={{ borderColor: 'transparent' }} />
+        <Button title="Usar sem conta por enquanto" variant="outline" small disabled={busy} onPress={() => { setOnboarded(true); router.replace('/hoje'); }} style={{ borderColor: 'transparent' }} />
         <Muted size={12} center style={{ marginTop: 6 }}>Sem conta, os dados ficam só neste aparelho. Você cria a conta depois pelo Perfil e nada se perde.</Muted>
       </>) : null}
     </Screen>

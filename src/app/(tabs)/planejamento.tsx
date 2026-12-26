@@ -6,7 +6,7 @@ import { addDays } from '@/state/time';
 import { streak } from '@/engines/daily';
 import { isDue } from '@/engines';
 import { Hub, LinkRow } from '@/ui/layout/Hub';
-import { Button, Chip, Field, Gap, Icon, IconButton, Muted, Row, Txt } from '@/ui/components';
+import { Button, Chip, Field, Gap, Icon, IconButton, Muted, Row, Section, Txt } from '@/ui/components';
 import { useNow } from '@/ui/hooks';
 import { colors } from '@/ui/theme';
 
@@ -40,7 +40,7 @@ export default function Planejamento() {
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked, disabled: r.paused }} disabled={r.paused}
           style={{ flex: 1, flexDirection: 'row', gap: 12, minHeight: 48, alignItems: 'center' }}
           onPress={() => putWithUndo('routines', { ...r, done: checked ? (habit ? r.done.filter(d => d !== date) : []) : [...r.done, date] }, checked ? 'Marcação removida.' : 'Conclusão registrada.')}>
-          <Icon name={checked ? 'checkmark-circle' : 'ellipse-outline'} color={checked ? colors.signal : colors.textMuted} />
+          <Icon name={checked ? 'checkmark-circle' : 'ellipse-outline'} color={checked ? colors.text : colors.textDim} />
           <View style={{ flex: 1 }}><Txt style={{ textDecorationLine: checked ? 'line-through' : 'none' }}>{r.title}</Txt>
             {habit && <Muted size={12}>{r.paused ? 'Em pausa' : streak(r.done, date, d => addDays(d,-1)) + ' dias em sequência'}</Muted>}
           </View>
@@ -49,6 +49,7 @@ export default function Planejamento() {
       </Row>;
     })}
   </>} detail={<>
+    <Section title="Organizar" />
     {modules?.agenda && <LinkRow title="Agenda" note="Compromissos e horários" icon="calendar-outline" to="/agenda" />}
     {modules?.estudos && <LinkRow title="Estudos e foco" note={due ? due + ' cartões para revisar' : 'Disciplinas e Pomodoro'} icon="book-outline" to="/estudos" />}
     <LinkRow title="Replanejar o dia" icon="swap-horizontal-outline" to="/replan" />

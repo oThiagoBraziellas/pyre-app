@@ -4,8 +4,9 @@ import { router } from 'expo-router';
 import { isDue } from '@/engines';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { mmss, todayISO } from '@/state/time';
-import { Bar, Button, Card, Chip, Field, Gap, Icon, LogoP, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
+import { Bar, Button, Card, Chip, Field, Gap, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 import { setBlockStatus } from '@/ui/hooks';
+import { goBack } from '@/ui/nav';
 import { colors } from '@/ui/theme';
 
 const PRESETS = [[25, 5], [50, 10]] as const;
@@ -53,45 +54,39 @@ export default function Estudos() {
 
   return (
     <Screen>
-      <View style={{ marginTop: 14 }}><LogoP size={28} /></View>
-      <Row style={{ marginTop: 18 }}>
-        <Txt size={30} weight="bold" style={{ flex: 1 }}>Estudos</Txt>
-        <Button title="Matéria" icon="add" variant="outline" small onPress={() => setAdding(true)} />
-      </Row>
-      <Gap h={16} />
-      <Card accent style={{ paddingLeft: 22 }}>
-        <Row style={{ gap: 10 }}>
-          <Icon name="albums-outline" color={colors.textMuted} />
-          <Txt size={17} weight="semibold" style={{ flex: 1 }} num>{due ? `${due} cartões para revisar hoje` : 'Nenhum cartão pendente'}</Txt>
-          <Button title="Revisar" small onPress={() => router.push('/estudos/revisao')} disabled={!due} />
+      <TopBar title="Estudos" onBack={() => goBack('/planejamento')} right={<Button title="Matéria" icon="add" variant="outline" small onPress={() => setAdding(true)} />} />
+      <Card style={{ alignItems: 'center' }}>
+        <Row style={{ alignSelf: 'stretch', gap: 12 }}>
+          <Muted style={{ flex: 1 }} numberOfLines={1}>{active ? active.name : 'Nenhuma matéria'}</Muted>
+          <Chip label={`${focus} / ${pause} min`} onPress={timer ? undefined : () => setPreset((preset + 1) % PRESETS.length)} />
         </Row>
-      </Card>
-      <Gap h={14} />
-      <Card highlight style={{ alignItems: 'center' }}>
-        <Row style={{ alignSelf: 'stretch' }}>
-          <Muted style={{ flex: 1 }} numberOfLines={1}>{active ? active.name : 'Crie uma matéria'}</Muted>
-          <Chip label={`Pomodoro ${focus}/${pause}`} onPress={timer ? undefined : () => setPreset((preset + 1) % PRESETS.length)} />
-        </Row>
-        <Txt size={72} weight="bold" num style={{ lineHeight: 86, marginVertical: 8 }}>{mmss(timer ? timer.left : focus * 60)}</Txt>
+        <Txt size={76} weight="medium" num style={{ lineHeight: 90, marginVertical: 12 }}>{mmss(timer ? timer.left : focus * 60)}</Txt>
         {timer?.phase === 'pausa' ? <Muted>Pausa</Muted> : null}
         <Row style={{ gap: 12, marginTop: 6 }}>
-          {!timer ? <Button title="Iniciar" icon="play" small onPress={() => setTimer({ left: focus * 60, running: true, phase: 'foco', startedAt: Date.now() })} disabled={!active} />
-            : <Button title={timer.running ? 'Pausar' : 'Retomar'} icon={timer.running ? 'pause' : 'play'} small onPress={() => setTimer({ ...timer, running: !timer.running })} />}
-          <Button title="Concluir" icon="checkmark-circle-outline" variant="outline" small onPress={conclude} disabled={!timer} />
+          {!timer ? <Button title="Iniciar" small flex onPress={() => setTimer({ left: focus * 60, running: true, phase: 'foco', startedAt: Date.now() })} disabled={!active} />
+            : <Button title={timer.running ? 'Pausar' : 'Retomar'} small flex onPress={() => setTimer({ ...timer, running: !timer.running })} />}
+          <Button title="Concluir" variant="outline" small flex onPress={conclude} disabled={!timer} />
         </Row>
       </Card>
-      <Gap h={14} />
+      <Row style={{ gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderColor: colors.border }}>
+        <Txt weight="medium" style={{ flex: 1 }} num>{due ? `${due} cartões para revisar hoje` : 'Nenhum cartão para revisar'}</Txt>
+        {due ? <Button title="Revisar" small onPress={() => router.push('/estudos/revisao')} /> : null}
+      </Row>
+      {subjects.length > 0 && <Section title="Matérias" />}
       {subjects.map((s) => (
-        <Card key={s.id} style={{ marginBottom: 10, borderColor: active?.id === s.id ? colors.borderStrong : colors.border }}>
-          <Row><Pressable style={{ flex: 1 }} onPress={() => setSubjectId(s.id)} accessibilityRole="radio" accessibilityState={{ selected: active?.id === s.id }}><Txt size={18} weight="semibold">{s.name}</Txt></Pressable>
+        <View key={s.id} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
+          <Row style={{ gap: 12 }}>
+            <Pressable style={{ flex: 1 }} onPress={() => setSubjectId(s.id)} accessibilityRole="radio" accessibilityState={{ selected: active?.id === s.id }}>
+              <Txt weight={active?.id === s.id ? 'semibold' : 'medium'} color={active?.id === s.id ? colors.text : colors.textMuted}>{s.name}</Txt>
+              <Muted size={13} num>Peso {s.weight} · {s.progress}% · {sessions.filter((x) => x.subjectId === s.id).reduce((a, x) => a + x.minutes, 0)} min</Muted>
+            </Pressable>
             <Button title="Cartões" variant="ghost" small onPress={() => router.push(`/estudos/materia/${s.id}`)} />
           </Row>
-          <Muted num>Peso {s.weight} · {s.progress}% · {sessions.filter((x) => x.subjectId === s.id).reduce((a, x) => a + x.minutes, 0)} min</Muted>
-          <Gap h={10} /><Bar value={s.progress / 100} height={8} />
-        </Card>
+          <Gap h={10} /><Bar value={s.progress / 100} />
+        </View>
       ))}
       <Sheet visible={adding} onClose={() => setAdding(false)}>
-        <Txt size={20} weight="bold">Nova matéria</Txt>
+        <Txt size={20} weight="semibold">Nova matéria</Txt>
         <Gap />
         <Field value={name} onChangeText={setName} placeholder="Nome da matéria" autoFocus />
         <Gap />

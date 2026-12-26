@@ -8,8 +8,9 @@ import type { PlannedMeal } from '@/state/models';
 import { consumedOn } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmtInt, hm } from '@/state/time';
-import { Button, Card, Gap, Icon, LogoP, Muted, Row, Screen, Segments, Sheet, Txt } from '@/ui/components';
+import { Bar, Button, Card, Gap, Icon, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 import { setBlockStatus, useNow } from '@/ui/hooks';
+import { goBack } from '@/ui/nav';
 import { colors } from '@/ui/theme';
 
 const sign = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n))}${unit}`;
@@ -41,90 +42,82 @@ export default function Dieta() {
     setSwap(null);
   };
 
-  const macro = (label: string, v: number, goal: number, color: string) => (
-    <View style={{ marginTop: 14 }}>
-      <Row><Txt style={{ flex: 1 }}>{label}</Txt><Txt num>{Math.round(v)}g <Muted>/ {goal}g</Muted></Txt></Row>
-      <Gap h={8} /><Segments value={v / goal} color={color} />
+  const macro = (label: string, v: number, goal: number) => (
+    <View style={{ flex: 1, gap: 6 }}>
+      <Muted size={13}>{label}</Muted>
+      <Txt weight="semibold" num>{Math.round(v)}<Muted size={13}> / {goal} g</Muted></Txt>
+      <Bar value={v / goal} />
     </View>
   );
 
   return (
     <Screen>
-      <View style={{ alignItems: 'center', marginTop: 14 }}><LogoP size={28} /></View>
-      <Row style={{ marginTop: 18 }}>
-        <Txt size={30} weight="bold" style={{ flex: 1 }}>Dieta</Txt>
-        <Button title="Plano e lista" icon="calendar-outline" variant="outline" small onPress={() => router.push('/dieta/plano')} />
+      <TopBar title="Alimentação" onBack={() => goBack('/performance')} right={<Button title="Plano e lista" variant="outline" small onPress={() => router.push('/dieta/plano')} />} />
+      <Energy kcal={eaten.kcal} goal={g.kcal} />
+      <Row style={{ gap: 16, marginTop: 24 }}>
+        {macro('Proteína', eaten.proteinG, g.proteinG)}
+        {macro('Carboidrato', eaten.carbsG, g.carbsG)}
+        {macro('Gordura', eaten.fatG, g.fatG)}
       </Row>
-      <Gap h={16} />
-      <Card featured>
-        <Energy kcal={eaten.kcal} goal={g.kcal} />
-        {macro('Proteína', eaten.proteinG, g.proteinG, colors.accent)}
-        {macro('Carboidrato', eaten.carbsG, g.carbsG, colors.carb)}
-        {macro('Gordura', eaten.fatG, g.fatG, colors.ok)}
-      </Card>
-      <Gap h={12} />
-      <Card style={{ paddingVertical: 12 }}>
-        <Row style={{ gap: 8 }}>
-          <Icon name="water-outline" color={colors.textMuted} />
-          <Muted num style={{ flex: 1 }}>Água: <Txt num>{fmtInt(ml)}</Txt> / {fmtInt(g.waterMl)} ml</Muted>
-          <Button title="+250" variant="ghost" small onPress={() => addWater(250)} />
-          <Button title="+500" variant="ghost" small onPress={() => addWater(500)} />
-        </Row>
-      </Card>
-      <Gap h={16} />
+      <Row style={{ gap: 8, marginTop: 24, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
+        <View style={{ flex: 1 }}><Txt weight="medium">Água</Txt><Muted size={13} num>{fmtInt(ml)} de {fmtInt(g.waterMl)} ml</Muted></View>
+        <Button title="+250 ml" variant="ghost" small onPress={() => addWater(250)} />
+        <Button title="+500 ml" variant="ghost" small onPress={() => addWater(500)} />
+      </Row>
+      <Section title="Refeições de hoje" />
       {plan.map((m) => {
         const done = meals.some((x) => x.mealId === m.id);
         const kcal = nutrientsOf(m.option.items).kcal;
         const isNext = !done && m.timeMin <= now.min + 90 && plan.filter((p) => !meals.some((x) => x.mealId === p.id))[0]?.id === m.id;
         return (
-          <Card key={m.id} style={{ marginBottom: 10, paddingVertical: 14 }}>
-            <Row style={{ gap: 10 }}>
-              <Txt weight="bold" num>{hm(m.timeMin)}</Txt>
+          <View key={m.id} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.border }}>
+            <Row style={{ gap: 14 }}>
+              <Muted num style={{ width: 44 }}>{hm(m.timeMin)}</Muted>
               <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: '/dieta/registrar', params: { meal: m.id } })} accessibilityRole="button">
-                <Txt numberOfLines={1}>{m.title} <Muted num>· {fmtInt(kcal)} kcal</Muted></Txt>
-                <Muted size={12} numberOfLines={1}>{m.option.title}</Muted>
+                <Txt weight="medium" color={done ? colors.textMuted : colors.text}>{m.title}</Txt>
+                <Muted size={13} num>{m.option.title} · {fmtInt(kcal)} kcal</Muted>
               </Pressable>
-              {done ? <Icon name="checkmark-circle" size={24} color={colors.ok} /> : isNext ? (
-                <Row style={{ gap: 6 }}>
-                  <Button title="Registrar" small onPress={() => logPlanned(m)} />
-                  <Button title="Trocar" variant="outline" small onPress={() => openSwap(m)} />
-                </Row>
-              ) : (
-                <Pressable onPress={() => openSwap(m)} accessibilityLabel={`Trocar ${m.title}`} hitSlop={8}><Icon name="swap-horizontal" color={colors.textMuted} /></Pressable>
+              {done ? <Icon name="checkmark" color={colors.textMuted} /> : isNext ? null : (
+                <Pressable onPress={() => openSwap(m)} accessibilityRole="button" accessibilityLabel={`Trocar ${m.title}`} hitSlop={12}><Icon name="swap-horizontal" color={colors.textMuted} /></Pressable>
               )}
             </Row>
-          </Card>
+            {isNext ? (
+              <Row style={{ gap: 8, marginTop: 12, marginLeft: 58 }}>
+                <Button title="Registrar" small flex onPress={() => logPlanned(m)} />
+                <Button title="Trocar" variant="outline" small flex onPress={() => openSwap(m)} />
+              </Row>
+            ) : null}
+          </View>
         );
       })}
       {meals.filter((m) => !m.mealId).map((m) => (
-        <Card key={m.id} style={{ marginBottom: 10, paddingVertical: 14 }}>
-          <Row><Txt style={{ flex: 1 }}>{m.title} <Muted num>· {fmtInt(nutrientsOf(m.items).kcal)} kcal</Muted></Txt><Icon name="checkmark-circle" size={24} color={colors.ok} /></Row>
-        </Card>
+        <Row key={m.id} style={{ gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.border }}>
+          <View style={{ flex: 1 }}><Txt weight="medium" color={colors.textMuted}>{m.title}</Txt><Muted size={13} num>{fmtInt(nutrientsOf(m.items).kcal)} kcal</Muted></View>
+          <Icon name="checkmark" color={colors.textMuted} />
+        </Row>
       ))}
-      <Row style={{ gap: 10, marginTop: 6 }}>
-        <Button title="Registrar refeição" icon="camera-outline" flex onPress={() => router.push('/dieta/registrar')} />
-        <Button title="TACO" icon="search" variant="outline" onPress={() => router.push('/dieta/taco')} />
+      <Row style={{ gap: 10, marginTop: 20 }}>
+        <Button title="Outra refeição" variant="outline" flex onPress={() => router.push('/dieta/registrar')} />
+        <Button title="Alimentos" variant="outline" onPress={() => router.push('/dieta/taco')} />
       </Row>
 
       <Sheet visible={!!swap} onClose={() => setSwap(null)}>
         {swap ? (<>
-          <Txt size={24} weight="bold">Trocar {swap.title}</Txt>
+          <Txt size={24} weight="semibold">Trocar {swap.title}</Txt>
           <Muted num style={{ marginTop: 4 }}>Original: {swap.option.title} · {fmtInt(nutrientsOf(swap.option.items).kcal)} kcal · {Math.round(nutrientsOf(swap.option.items).proteinG)}g P</Muted>
           <Gap h={16} />
           {options.length === 0 ? <Muted>Sem alternativas próximas desta refeição.</Muted> : options.map((o) => {
             const on = choice?.id === o.option.id;
             return (
               <Pressable key={o.option.id} onPress={() => setChoice(o.option)} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-                <Card style={{ marginBottom: 10, borderColor: on ? colors.accent : colors.border }}>
+                <Card style={{ marginBottom: 10, borderWidth: 1, borderColor: on ? colors.text : colors.surface }}>
                   <Row style={{ gap: 12 }}>
-                    <Icon name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? colors.accent : colors.textDim} />
+                    <Icon name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? colors.text : colors.textDim} />
                     <View style={{ flex: 1 }}>
                       <Txt size={16} weight="semibold">{o.option.title}</Txt>
                       <Row style={{ gap: 8, marginTop: 6 }}>
                         <Txt num>{fmtInt(o.totals.kcal)} kcal</Txt>
-                        <View style={{ backgroundColor: on ? colors.accentSoft : colors.surface3, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
-                          <Txt size={12} num color={on ? '#FF8A80' : colors.textMuted}>{sign(o.delta.kcal, ' kcal')} · {sign(o.delta.proteinG, 'g P')} · {sign(o.delta.carbsG, 'g C')}</Txt>
-                        </View>
+                        <Muted size={13} num>{sign(o.delta.kcal, ' kcal')} · {sign(o.delta.proteinG, 'g P')} · {sign(o.delta.carbsG, 'g C')}</Muted>
                       </Row>
                     </View>
                   </Row>

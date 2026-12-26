@@ -38,8 +38,8 @@ export default function Widget() {
   };
 
   const Note = ({ title, time, body }: { title: string; time: string; body: string }) => (
-    <View style={{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 22, padding: 14, flexDirection: 'row', gap: 12 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><LogoP size={18} color={colors.accent} /></View>
+    <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 12 }}>
+      <View style={{ width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><LogoP size={24} /></View>
       <View style={{ flex: 1 }}>
         <Row><Txt weight="semibold" style={{ flex: 1 }}>PYRE</Txt><Muted size={13}>{time}</Muted></Row>
         <Muted size={13}>{title}</Muted>
@@ -50,18 +50,17 @@ export default function Widget() {
 
   return (
     <Screen>
-      <TopBar title="Widget e notificações" onBack={() => goBack()} />
+      <TopBar title="Widget e notificações" onBack={() => goBack('/perfil')} />
       <Txt center size={18}>{WEEK[d.getDay()]}, {d.getDate()} de {MONTHS[d.getMonth()]}</Txt>
       <Txt center size={84} weight="regular" num style={{ lineHeight: 96 }}>{hm(now.min)}</Txt>
       <Gap />
-      <View style={{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, padding: 16, paddingLeft: 20, overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: colors.accent }} />
-        <Row style={{ gap: 8 }}><LogoP size={14} color={colors.accent} /><Txt size={13} weight="bold" color={colors.accent} num>{b ? `${nb.state === 'agora' ? 'AGORA' : 'PRÓXIMO'} · ${hm(b.start)}` : 'LIVRE'}</Txt></Row>
-        <Row style={{ marginTop: 6 }}><Txt size={18} weight="bold" style={{ flex: 1 }}>{b ? b.title.replace(' — ', ' · ') : 'Sem bloco nas próximas 2 h'}</Txt><Icon name="arrow-forward" color={colors.textMuted} /></Row>
+      <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16 }}>
+        <Row><Txt size={13} weight="medium" color={nb.state === 'agora' ? colors.signal : colors.textMuted} num>{b ? `${nb.state === 'agora' ? 'Agora' : 'Próximo'} · ${hm(b.start)}` : 'Livre'}</Txt></Row>
+        <Row style={{ marginTop: 6 }}><Txt size={18} weight="semibold" style={{ flex: 1 }}>{b ? b.title.replace(' — ', ' · ') : 'Sem bloco nas próximas 2 h'}</Txt><Icon name="arrow-forward" color={colors.textMuted} /></Row>
         <Muted size={14}>{load}</Muted>
       </View>
       <Gap h={28} />
-      {b ? <Note title={`Bloco Agora · ${hm(b.start)}`} time="agora" body={`${b.title.split(' —')[0]} pronto. ${load}.`} /> : null}
+      {b ? <Note title={`Bloco Agora · ${hm(b.start)}`} time="agora" body={`${b.title.split(/ [—·]/)[0]} pronto. ${load}.`} /> : null}
       <Gap h={10} />
       {sleep && sleep.debt.debtMin ? <Note title={`Sono · ${hm(Math.max(0, (settings?.bedtimeMin ?? 1365) - 40))}`} time="hoje" body={`Dormir às ${hm(settings?.bedtimeMin ?? 1365).replace(':', 'h')} hoje recupera ${sleep.debt.recoveryMinIfBedAt} min da dívida.`} /> : null}
       <Gap h={20} />

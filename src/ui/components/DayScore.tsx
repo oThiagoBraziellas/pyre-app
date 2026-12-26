@@ -12,7 +12,7 @@ export function DayScore({ blocks, sleep, goal }: { blocks: Block[]; sleep?: num
   return <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ gap: 10, paddingVertical: 18 }}>
     <Row style={{ gap: 8 }}>
       <Txt size={17} weight="semibold" style={{ flex: 1 }}>Progresso de hoje</Txt>
-      <Txt size={24} weight="bold" num>{score}%</Txt><Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} />
+      <Txt size={24} weight="semibold" num>{score}%</Txt><Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} />
     </Row>
     <Bar value={score / 100} height={6} />
     {open && <Reveal><View style={{ gap: 4 }}>

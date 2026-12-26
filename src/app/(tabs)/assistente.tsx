@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { answer, permission, type Answer, type Access, type Proposal } from '@/engines/assistant';
 import { nutrientsOf } from '@/engines/dietSwap';
@@ -9,10 +9,10 @@ import { fn } from '@/integration/api';
 import { getState, useStore } from '@/state/store';
 import type { DayPlan } from '@/state/models';
 import { nowMin, todayISO } from '@/state/time';
-import { Bar, Button, Card, Field, Icon, IconButton, LogoP, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
+import { Bar, Button, Card, Field, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
 import { useDayPlan, useNow } from '@/ui/hooks';
-import { Reveal, useTween } from '@/ui/motion';
-import { colors, font } from '@/ui/theme';
+import { Reveal } from '@/ui/motion';
+import { colors, font, radius } from '@/ui/theme';
 
 const examples = [
   'Como foi minha evolução nos últimos 30 dias?',
@@ -30,21 +30,6 @@ const levels: Record<Access, string> = {
 };
 
 type Turn = Answer & { question: string; date: string; plan?: DayPlan; result?: string; online?: boolean; thinking?: boolean; key: string };
-
-function Core({ compact, saving }: { compact: boolean; saving: boolean }) {
-  const turn = useTween(saving ? 1 : compact ? 0.5 : 0, 340);
-  const size = compact ? 48 : 104;
-  return (
-    <Animated.View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center',
-      transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }] }}>
-      {[0, 1, 2].map(i => <View key={i} style={{ position: 'absolute', width: size * (1 - i * 0.15), height: size * (0.78 - i * 0.08),
-        borderRadius: size * 0.32, transform: [{ rotate: `${i * 52}deg` }], backgroundColor: [colors.bordeaux, colors.crimson, colors.accent][i] }} />)}
-      <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-90deg'] }) }] }}>
-        <LogoP size={compact ? 24 : 34} />
-      </Animated.View>
-    </Animated.View>
-  );
-}
 
 export default function Assistant() {
   const owner = useStore(s => s.auth?.userId);
@@ -119,22 +104,20 @@ function Conversation() {
     <Screen scroll={false} padded={false}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', maxWidth: 740, alignSelf: 'center' }}>
         <Row style={{ paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
-          {latest && <Core compact saving={saving} />}
-          <View style={{ flex: 1 }}><Txt size={21} weight="bold">Assistente</Txt><Muted size={13}>{access}</Muted></View>
+          <View style={{ flex: 1 }}><Txt size={26} weight="semibold">Assistente</Txt><Muted size={13}>{access}</Muted></View>
           <IconButton name="options-outline" label="Autonomia e privacidade" onPress={saving ? undefined : () => setPreferences(true)} />
         </Row>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => { if (latest) scroll.current?.scrollToEnd({ animated: false }); }}
           contentContainerStyle={{ padding: 18, gap: 14 }}>
           {!latest && <>
-            <View style={{ alignItems: 'center', paddingVertical: 16, gap: 14 }}>
-              <Core compact={false} saving={false} />
-              <Txt center weight="bold" size={26}>O que mudou no seu dia?</Txt>
-              <Muted center size={14}>Registros e horários são feitos no aparelho. Outras perguntas vão ao assistente online com um resumo do dia, sem nome nem e-mail.</Muted>
+            <View style={{ paddingTop: 8, paddingBottom: 20, gap: 8 }}>
+              <Txt weight="semibold" size={20}>O que mudou no seu dia?</Txt>
+              <Muted size={14}>Registros e horários são feitos no aparelho. Outras perguntas vão ao assistente online com um resumo do dia, sem nome nem e-mail.</Muted>
             </View>
             {examples.map(example => (
               <Pressable key={example} accessibilityRole="button" accessibilityLabel={example} onPress={() => setInput(example)}
-                style={({ pressed }) => ({ paddingVertical: 12, borderTopWidth: 1, borderColor: colors.border, opacity: pressed ? 0.65 : 1 })}>
+                style={({ pressed }) => ({ paddingVertical: 14, borderTopWidth: 1, borderColor: colors.border, opacity: pressed ? 0.65 : 1 })}>
                 <Row style={{ gap: 10 }}><Txt style={{ flex: 1 }}>{example}</Txt><Icon name="arrow-up-outline" size={18} color={colors.textMuted} /></Row>
               </Pressable>
             ))}
@@ -142,7 +125,7 @@ function Conversation() {
           {turns.map((turn) => (
             <Reveal key={turn.key}>
               <View style={{ gap: 10 }}>
-                <View style={{ alignSelf: 'flex-end', maxWidth: '88%', padding: 14, backgroundColor: colors.surface3, borderRadius: 18 }}>
+                <View style={{ alignSelf: 'flex-end', maxWidth: '88%', paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.surface3, borderRadius: radius.lg }}>
                   <Txt>{turn.question}</Txt>
                 </View>
                 <Txt accessibilityLiveRegion="polite" size={16} color={turn.thinking ? colors.textMuted : colors.text}>{turn.text}</Txt>
@@ -173,19 +156,19 @@ function Conversation() {
           </Card>}
           {!!error && <Txt accessibilityRole="alert">{error}</Txt>}
         </ScrollView>
-        <Row style={{ gap: 8, marginHorizontal: 14, marginBottom: 16, padding: 6, paddingLeft: 16, backgroundColor: colors.surface3, borderRadius: 28 }}>
-          <TextInput accessibilityLabel="Mensagem para o assistente" value={input} onChangeText={setInput} maxLength={500}
+        <Row style={{ gap: 8, marginHorizontal: 14, marginBottom: 16, padding: 6, paddingLeft: 16, backgroundColor: colors.surface3, borderRadius: radius.lg }}>
+          <TextInput testID="composer" accessibilityLabel="Mensagem para o assistente" value={input} onChangeText={setInput} maxLength={500}
             placeholder="Escreva seu pedido" placeholderTextColor={colors.textMuted} returnKeyType="send"
             onSubmitEditing={() => ask(input)} style={{ flex: 1, minWidth: 0, fontSize: 16, height: 44, color: colors.text, fontFamily: font.regular }} />
           <Pressable disabled={!input.trim() || saving} accessibilityRole="button" accessibilityLabel="Enviar pedido"
-            onPress={() => ask(input)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: input.trim() ? colors.accent : colors.borderStrong, borderRadius: 22 }}>
-            <Icon name="arrow-up" />
+            onPress={() => ask(input)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: input.trim() ? colors.text : 'transparent', borderRadius: radius.md }}>
+            <Icon name="arrow-up" color={input.trim() ? colors.onPrimary : colors.textDim} />
           </Pressable>
         </Row>
       </KeyboardAvoidingView>
       <Sheet visible={preferences} onClose={() => setPreferences(false)}>
         <ScrollView contentContainerStyle={{ gap: 14 }}>
-          <Row><Txt size={20} weight="bold" style={{ flex: 1 }}>Autonomia</Txt><IconButton label="Fechar painel" name="close" onPress={() => setPreferences(false)} /></Row>
+          <Row><Txt size={20} weight="semibold" style={{ flex: 1 }}>Autonomia</Txt><IconButton label="Fechar painel" name="close" onPress={() => setPreferences(false)} /></Row>
           {(Object.keys(levels) as Access[]).map(level => (
             <Pressable key={level} accessibilityRole="radio" accessibilityState={{ selected: access === level }}
               onPress={() => { setAccess(level); setPreferences(false); }} style={{ gap: 6, paddingVertical: 8 }}>

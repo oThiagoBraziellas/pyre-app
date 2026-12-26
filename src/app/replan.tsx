@@ -5,8 +5,8 @@ import { goBack } from '@/ui/nav';
 import { replan } from '@/engines';
 import { putWithUndo, useStore } from '@/state/store';
 import { addDays, hm, nowMin, todayISO } from '@/state/time';
-import { Button, Card, Gap, Icon, Label, Muted, Row, Toggle, Txt } from '@/ui/components';
-import { colors } from '@/ui/theme';
+import { Button, Gap, Icon, Muted, Row, Toggle, Txt } from '@/ui/components';
+import { colors, radius } from '@/ui/theme';
 
 // Replanejamento do restante do dia: mostra Antes → Novo e só aplica após confirmação (P3).
 export default function Replan() {
@@ -48,44 +48,44 @@ export default function Replan() {
   return (
     <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' }}>
       <Pressable style={{ flex: 1 }} onPress={close} accessibilityLabel="Fechar" />
-      <View style={{ backgroundColor: colors.surface2, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, borderColor: colors.border, padding: 22, maxHeight: '86%' }}>
-        <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, marginBottom: 18 }} />
+      <View style={{ backgroundColor: colors.surface2, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, width: '100%', maxWidth: 560, alignSelf: 'center', padding: 22, maxHeight: '86%' }}>
+        <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginBottom: 18 }} />
         <ScrollView>
-          <Txt size={24} weight="bold">Replanejar o restante do dia</Txt>
+          <Txt size={24} weight="semibold">Replanejar o restante do dia</Txt>
           <Muted size={15} style={{ marginTop: 6 }} num>
             {result.moves.length === 0 ? 'Nenhum bloco precisa mudar de horário.' : `${result.moves.length} blocos serão movidos respeitando trabalho, sono (${hm(settings.bedtimeMin).replace(':', 'h')}) e eventos fixos.`}
           </Muted>
           <Gap h={16} />
           {result.moves.map((m) => (
-            <Card key={m.blockId} style={{ marginBottom: 10, paddingVertical: 16 }}>
-              <Row>
-                <Txt weight="semibold" style={{ flex: 1 }} numberOfLines={1}>{m.title}</Txt>
+            <View key={m.blockId} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.border }}>
+              <Row style={{ gap: 6 }}>
+                <Txt weight="semibold" style={{ flex: 1 }} numberOfLines={1}>{m.title.replace(' — ', ' · ')}</Txt>
                 <Txt num color={colors.textDim} style={{ textDecorationLine: 'line-through' }}>{hm(m.before)}</Txt>
-                <Icon name="arrow-forward" size={16} color={colors.accent} />
-                <Txt num weight="bold" size={17}>{' '}{hm(m.after)}</Txt>
+                <Icon name="arrow-forward" size={14} color={colors.textDim} />
+                <Txt num weight="semibold" size={17}>{' '}{hm(m.after)}</Txt>
               </Row>
-            </Card>
+            </View>
           ))}
           {missedMeals.length ? (
             <Muted size={14} style={{ marginBottom: 10 }}>{missedMeals.map((m) => m.title).join(', ')}: horário passou, {missedMeals.length > 1 ? 'ficam marcadas' : 'fica marcada'} como pulada.</Muted>
           ) : null}
           {result.overflow.length ? (<>
             <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 14 }} />
-            <Label>Não coube hoje — mover para amanhã?</Label>
+            <Txt size={17} weight="semibold">Não coube hoje. Mover para amanhã?</Txt>
             <Gap h={10} />
             {result.overflow.map((o) => (
-              <Card key={o.blockId} style={{ marginBottom: 10 }}>
+              <View key={o.blockId} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
                 <Row>
-                  <View style={{ flex: 1 }}><Txt weight="semibold">{o.title}</Txt><Muted size={13}>Amanhã de manhã</Muted></View>
+                  <View style={{ flex: 1 }}><Txt weight="semibold">{o.title.replace(' — ', ' · ')}</Txt><Muted size={13}>Amanhã de manhã</Muted></View>
                   <Toggle label={`Mover ${o.title} para amanhã`} value={moveTomorrow[o.blockId] ?? true} onChange={(v) => setMoveTomorrow((x) => ({ ...x, [o.blockId]: v }))} />
                 </Row>
-              </Card>
+              </View>
             ))}
           </>) : null}
         </ScrollView>
         <Row style={{ gap: 12, marginTop: 16 }}>
           <Button title="Cancelar" variant="outline" onPress={close} flex />
-          <Button title="Aplicar mudanças" variant="accent" onPress={apply} flex disabled={!result.moves.length && !result.overflow.length && !missedMeals.length} />
+          <Button title="Aplicar" onPress={apply} flex disabled={!result.moves.length && !result.overflow.length && !missedMeals.length} />
         </Row>
       </View>
     </View>

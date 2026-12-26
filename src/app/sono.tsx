@@ -6,7 +6,7 @@ import { apiConfigured, fn } from '@/integration/api';
 import { putWithUndo, useStore } from '@/state/store';
 import { addDays, dur, hm, parseHM, todayISO, WEEK_SHORT, weekdayOf } from '@/state/time';
 import { BarChart } from '@/ui/charts';
-import { Button, Card, Chip, Field, Gap, Icon, ListItem, Muted, Row, Screen, Sheet, TopBar, Txt } from '@/ui/components';
+import { Button, Chip, Field, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 import { useSleepState } from '@/ui/hooks';
 import { colors } from '@/ui/theme';
 
@@ -38,31 +38,21 @@ export default function Sono() {
 
   return (
     <Screen>
-      <TopBar title="Sono" onBack={() => goBack('/hoje')} right={<Button title="Registrar" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
-      <Card accent style={{ paddingLeft: 22 }}>
-        <Row><Txt size={18} weight="semibold" style={{ flex: 1 }}>Dívida atual:</Txt><Txt size={32} weight="bold" num>{st.debt.debtMin ? `-${st.debt.debtMin} min` : '0 min'}</Txt></Row>
-        {st.debt.debtMin ? (
-          <View style={{ backgroundColor: colors.surface3, borderRadius: 12, padding: 14, marginTop: 12 }}>
-            <Txt num>Dormir <Txt weight="bold" color={colors.accent} num>{hm(settings.bedtimeMin).replace(':', 'h')}</Txt> hoje recupera <Txt weight="bold" color={colors.accent} num>{st.debt.recoveryMinIfBedAt} min</Txt></Txt>
-          </View>
-        ) : null}
-        <Muted size={14} num style={{ marginTop: 12 }}>Média 7d: {st.debt.avg7dMin ? dur(st.debt.avg7dMin) : '–'}  ·  Meta: {dur(st.debt.goalMin)}</Muted>
-        <Muted size={13} style={{ marginTop: 6 }}>{st.readiness.message}</Muted>
-      </Card>
-      <Gap h={14} />
-      <Card featured>
-        <Txt size={19} weight="bold">Últimos 7 dias</Txt>
-        <Muted num>Meta: {dur(settings.sleepGoalMin)}</Muted>
-        <Gap h={8} />
-        <BarChart bars={bars} goal={settings.sleepGoalMin} />
-      </Card>
-      <Gap h={14} />
+      <TopBar title="Sono" onBack={() => goBack('/performance')} right={<Button title="Registrar" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
+      <Muted>Dívida de sono</Muted>
+      <Txt size={40} weight="semibold" num>{st.debt.debtMin ? dur(st.debt.debtMin) : 'Em dia'}</Txt>
+      {st.debt.debtMin ? <Txt num style={{ marginTop: 4 }}>Dormir às {hm(settings.bedtimeMin)} hoje recupera {st.debt.recoveryMinIfBedAt} min.</Txt> : null}
+      <Muted size={14} num style={{ marginTop: 4 }}>{st.readiness.message}</Muted>
+      <Section title="Últimos 7 dias" right={<Muted size={14} num>{st.debt.avg7dMin ? `Média ${dur(st.debt.avg7dMin)} · ` : ''}Meta {dur(settings.sleepGoalMin)}</Muted>} />
+      {bars.some((x) => x.value) ? <BarChart bars={bars} goal={settings.sleepGoalMin} />
+        : <Muted style={{ paddingBottom: 12 }}>Registre a primeira noite para ver a semana aqui.</Muted>}
+      <Gap />
       <ListItem title="Registrar sono por automação" subtitle={link ? 'Link criado · toque para ver' : apiConfigured() ? 'Cria um link para apps de rotina e automação' : 'Precisa de conta'}
-        left={<View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="layers-outline" color={colors.accent} /></View>}
+        left={<Icon name="link-outline" color={colors.textMuted} />}
         onPress={link ? () => toast(link) : connect} />
       {link ? <Muted size={12} selectable style={{ marginTop: 8 }}>No app Atalhos: obter conteúdo de URL → POST com JSON {'{ "date": "AAAA-MM-DD", "minutes": N }'} para: {link}</Muted> : null}
       <Sheet visible={open} onClose={() => setOpen(false)}>
-        <Txt size={20} weight="bold">Registrar sono</Txt>
+        <Txt size={20} weight="semibold">Registrar sono</Txt>
         <Gap />
         <Row style={{ gap: 8 }}>{[0, -1].map((o) => { const d = addDays(today, o); return <Chip key={d} label={o === 0 ? 'Esta noite (hoje)' : 'Ontem'} active={day === d} onPress={() => setDay(d)} />; })}</Row>
         <Gap />

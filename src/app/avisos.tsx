@@ -18,9 +18,9 @@ export default function Avisos() {
   return <Screen>
     <TopBar title="Notificações" onBack={() => router.canGoBack() ? router.back() : router.replace('/hoje')} />
     <Muted>Avisos de hoje neste aparelho</Muted>
-    {next && <LinkRow title={next.title} note={'Próximo horário · ' + hm(next.start)} icon="time-outline" to="/hoje" />}
+    {next && <LinkRow title={next.title.replace(' — ', ' · ')} note={'Próximo horário · ' + hm(next.start)} icon="time-outline" to="/hoje" />}
     {due > 0 && <LinkRow title={due + ' cartões para revisar'} icon="book-outline" to="/estudos/revisao" />}
-    {!!late.length && <LinkRow title={'Em atraso · ' + late.length} note={late.map(b => b.title).join(', ')} icon="calendar-outline" to="/replan" />}
+    {!!late.length && <LinkRow title={'Em atraso · ' + late.length} note={late.map(b => b.title.replace(' — ', ' · ')).join(', ')} icon="calendar-outline" to="/replan" />}
     {!late.length && !due && !next && <Muted>Nenhum aviso pendente.</Muted>}
   </Screen>;
 }

@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { adjustLoad } from '@/engines';
 import { templateForDay } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
-import { WEEK_SHORT, weekOf, weekdayOf } from '@/state/time';
-import { Button, Card, Gap, Icon, ListItem, LogoP, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
+import { weekOf, weekdayOf } from '@/state/time';
+import { Button, Card, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 import { useDayPlan, useNow, useSleepState } from '@/ui/hooks';
 import { fmtInt, mmss } from '@/state/time';
-import { colors, radius } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
+import { WeekStrip } from '@/ui/WeekStrip';
+import { colors } from '@/ui/theme';
 
 export default function Treino() {
   const now = useNow();
@@ -41,81 +43,54 @@ export default function Treino() {
 
   return (
     <Screen>
-      <Row style={{ paddingTop: 12, gap: 12 }}>
-        <LogoP size={28} />
-        <Txt size={30} weight="bold" style={{ flex: 1 }}>Treino</Txt>
-        <Button title="Nova ficha" icon="add" variant="outline" small onPress={() => router.push('/treino/ficha/novo')} />
-      </Row>
-      <Row style={{ justifyContent: 'space-between', marginTop: 18 }}>
-        {week.map((d) => {
-          const on = d === day; const training = profile.trainingDays.includes(weekdayOf(d));
-          return (
-            <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="button" accessibilityState={{ selected: on }}
-              style={{ flex: 1, paddingVertical: 8, borderRadius: radius.sm, alignItems: 'center', backgroundColor: on ? colors.accent : 'transparent' }}>
-              <Txt size={13} color={on ? colors.text : colors.textMuted}>{WEEK_SHORT[weekdayOf(d)]}</Txt>
-              <Txt size={17} weight="bold" num>{Number(d.slice(8))}</Txt>
-              <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 3, backgroundColor: training && !on ? colors.accent : 'transparent' }} />
-            </Pressable>
-          );
-        })}
-      </Row>
-      <Gap h={18} />
+      <TopBar title="Treino" onBack={() => goBack('/performance')} right={<Button title="Nova ficha" icon="add" variant="outline" small onPress={() => router.push('/treino/ficha/novo')} />} />
+      <WeekStrip days={week} today={now.date} selected={day} onSelect={setDay}
+        planned={(d) => profile.trainingDays.includes(weekdayOf(d))} done={(d) => completed.some((s) => s.date === d)} />
+      <Gap h={16} />
       {r && r.level !== 'normal' && day === now.date && isTrainingDay && preview?.changes.length ? (
-        <Card accent style={{ paddingLeft: 22, marginBottom: 14 }} onPress={adjusted ? undefined : () => setShowAdjust(true)}>
+        <Card style={{ marginBottom: 12 }} onPress={adjusted ? undefined : () => setShowAdjust(true)}>
           <Row style={{ gap: 10 }}>
             <Icon name="warning-outline" color={colors.text} />
             <View style={{ flex: 1 }}>
-              <Txt size={17} weight="bold">Prontidão: aliviar {r.volumeCutPct}% hoje</Txt>
+              <Txt weight="semibold">Prontidão: aliviar {r.volumeCutPct}% hoje</Txt>
               <Muted size={14} num>{adjusted ? 'Ajuste aplicado. Desfazer pelo aviso ou reabra a ficha.' : r.message}</Muted>
             </View>
-            {!adjusted ? <Txt weight="semibold" color={colors.accent}>Aplicar ›</Txt> : <Icon name="checkmark" color={colors.ok} />}
+            {!adjusted ? <Txt weight="semibold">Aplicar</Txt> : <Icon name="checkmark" color={colors.textMuted} />}
           </Row>
         </Card>
       ) : null}
 
       {open.map(s => (
-        <Card highlight key={s.id} style={{ marginBottom: 12 }} onPress={() => router.push(`/treino/sessao/${s.templateId}`)}>
+        <Card key={s.id} style={{ marginBottom: 12 }} onPress={() => router.push(`/treino/sessao/${s.templateId}`)}>
           <Muted num>{s.date.split('-').reverse().join('/')} · {s.sets.filter(r => r.done).length}/{s.sets.length} séries</Muted>
-          <Txt size={20} weight="bold">Retomar {templates.find(t => t.id === s.templateId)?.title ?? 'treino'} →</Txt>
+          <Txt size={20} weight="semibold">Retomar {templates.find(t => t.id === s.templateId)?.title ?? 'treino'}</Txt>
         </Card>
       ))}
       {shown && isTrainingDay && !open.some(s => s.templateId === shown.id) ? (
-        <Card featured style={{ padding: 0 }}>
-          <Row style={{ alignItems: 'stretch' }}>
-            <View style={{ flex: 1, padding: 18 }}>
-              <View style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
-                <Txt size={12} weight="semibold" color={colors.textMuted}>TREINO {shown.letter}</Txt>
-              </View>
-              <Txt size={26} weight="bold" style={{ marginTop: 12 }}>{shown.title}</Txt>
-              <Muted num>{shown.exercises.length} exercícios · ~{shown.estMin} min</Muted>
-              <Gap h={16} />
-              {doneToday ? <Txt color={colors.ok}>Concluído hoje ✓</Txt> : (
-                <Button title="Iniciar Treino" iconRight="arrow-forward" small onPress={() => router.push(`/treino/sessao/${shown.id}`)} style={{ alignSelf: 'flex-start' }} disabled={day !== now.date} />
-              )}
-            </View>
-          </Row>
+        <Card>
+          <Txt size={24} weight="semibold">{shown.title}</Txt>
+          <Muted num>Treino {shown.letter} · {shown.exercises.length} exercícios · ~{shown.estMin} min</Muted>
+          <Gap h={18} />
+          {doneToday ? <Row style={{ gap: 6 }}><Icon name="checkmark" size={18} color={colors.textMuted} /><Muted>Concluído hoje</Muted></Row> : (
+            <Button title="Iniciar treino" onPress={() => router.push(`/treino/sessao/${shown.id}`)} disabled={day !== now.date} />
+          )}
         </Card>
       ) : (
         !isTrainingDay ? <Card><Txt size={18} weight="semibold">Dia de descanso</Txt><Muted>Sem treino programado para esta data.</Muted></Card> : null
       )}
-      <Gap h={14} />
-      <Row style={{ gap: 10 }}>
-        <View style={{ flex: 1 }}><Muted size={13}>Nesta semana</Muted><Txt num weight="bold" size={21}>{thisWeek.length} treinos</Txt></View>
-        <View style={{ flex: 1 }}><Muted size={13}>Volume registrado</Muted><Txt num weight="bold" size={21}>{fmtInt(volume)} kg</Txt></View>
+      <Row style={{ gap: 10, marginTop: 24 }}>
+        <View style={{ flex: 1 }}><Muted size={13}>Nesta semana</Muted><Txt num weight="semibold" size={20}>{thisWeek.length} de {profile.trainingDays.length} treinos</Txt></View>
+        <View style={{ flex: 1 }}><Muted size={13}>Volume registrado</Muted><Txt num weight="semibold" size={20}>{fmtInt(volume)} kg</Txt></View>
       </Row>
-      <Gap />
-      <Button title="Biblioteca de exercícios" variant="ghost" icon="barbell-outline" onPress={() => router.push('/treino/biblioteca')} />
-      <Gap />
-      {templates.filter((t) => t.id !== shown?.id || !isTrainingDay).map((t) => (
-        <View key={t.id} style={{ marginBottom: 10 }}>
-          <ListItem title={`Treino ${t.letter} — ${t.title}`} subtitle={`${t.exercises.length} exercícios · ~${t.estMin} min`} onPress={() => router.push(`/treino/ficha/${t.id}`)} />
-        </View>
-      ))}
-      {shown && isTrainingDay ? <Button title="Editar ficha do dia" variant="outline" small onPress={() => router.push(`/treino/ficha/${shown.id}`)} /> : null}
 
-      <Gap h={24} />
-      <Txt weight="bold" size={20}>Histórico</Txt>
-      <Gap />
+      <Section title="Fichas" />
+      {templates.map((t) => (
+        <ListItem key={t.id} left={<Txt weight="semibold" center color={colors.textMuted} style={{ width: 20 }}>{t.letter}</Txt>}
+          title={t.title} subtitle={`${t.exercises.length} exercícios · ~${t.estMin} min`} onPress={() => router.push(`/treino/ficha/${t.id}`)} />
+      ))}
+      <ListItem left={<Icon name="barbell-outline" color={colors.textMuted} />} title="Biblioteca de exercícios" onPress={() => router.push('/treino/biblioteca')} />
+
+      <Section title="Histórico" />
       {!completed.length && <Muted>Seus treinos concluídos aparecerão aqui.</Muted>}
       {completed.filter(s => s.metrics).slice(0, 8).map(s => (
         <ListItem key={s.id} title={templates.find(t => t.id === s.templateId)?.title ?? 'Treino'}
@@ -123,22 +98,20 @@ export default function Treino() {
           onPress={() => router.push(`/treino/resumo/${s.id}`)} />
       ))}
       <Sheet visible={showAdjust} onClose={() => setShowAdjust(false)}>
-        <Txt size={22} weight="bold">Ajuste por prontidão</Txt>
+        <Txt size={22} weight="semibold">Ajuste por prontidão</Txt>
         <Muted style={{ marginTop: 4 }} num>{r?.message}</Muted>
         <Gap h={14} />
         {preview?.changes.map((c, i) => (
-          <Card key={i} style={{ marginBottom: 8, paddingVertical: 14 }}>
-            <Row>
+          <Row key={i} style={{ paddingVertical: 14, gap: 6, borderBottomWidth: 1, borderColor: colors.border }}>
               <Txt style={{ flex: 1 }} weight="semibold" numberOfLines={1}>{c.name}</Txt>
               <Txt num color={colors.textDim} style={{ textDecorationLine: 'line-through' }}>{c.field === 'sets' ? `${c.before} séries` : `${c.before} kg`}</Txt>
-              <Icon name="arrow-forward" size={16} color={colors.accent} />
-              <Txt num weight="bold"> {c.field === 'sets' ? `${c.after} séries` : `${c.after} kg`}</Txt>
-            </Row>
-          </Card>
+              <Icon name="arrow-forward" size={14} color={colors.textDim} />
+              <Txt num weight="semibold"> {c.field === 'sets' ? `${c.after} séries` : `${c.after} kg`}</Txt>
+          </Row>
         ))}
         <Row style={{ gap: 12, marginTop: 12 }}>
           <Button title="Cancelar" variant="outline" flex onPress={() => setShowAdjust(false)} />
-          <Button title="Aplicar" variant="accent" flex onPress={applyAdjust} />
+          <Button title="Aplicar" flex onPress={applyAdjust} />
         </Row>
       </Sheet>
     </Screen>

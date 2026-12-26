@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { auth } from '@/integration/api';
 import { syncNow } from '@/integration/sync';
 import { useStore } from '@/state/store';
-import { Button, Gap, LogoP, Muted, Screen, Txt } from '@/ui/components';
+import { Button, Gap, Muted, Screen, Txt, Wordmark } from '@/ui/components';
 
 export default function Verificar() {
   const { token } = useLocalSearchParams<{ token?: string }>();
@@ -58,24 +58,24 @@ export default function Verificar() {
 
   return (
     <Screen>
-      <View style={{ alignItems: 'center', marginVertical: 30 }}><LogoP size={32} /></View>
-      {state === 'checking' && <Txt size={22} weight="bold">Confirmando seu e-mail…</Txt>}
+      <View style={{ marginTop: 24, marginBottom: 40 }}><Wordmark /></View>
+      {state === 'checking' && <Txt size={22} weight="semibold">Confirmando seu e-mail…</Txt>}
       {state === 'ok' && (<>
-        <Txt size={26} weight="bold">E-mail confirmado</Txt>
+        <Txt size={26} weight="semibold">E-mail confirmado</Txt>
         <Gap h={10} />
         <Muted>Sua conta está ativa.</Muted>
         <Gap h={24} />
         <Button title={session ? 'Continuar' : 'Entrar'} loading={busy} onPress={enter} />
       </>)}
       {state === 'error' && (<>
-        <Txt size={26} weight="bold">Não deu para confirmar</Txt>
+        <Txt size={26} weight="semibold">Não deu para confirmar</Txt>
         <Gap h={10} />
         <Muted>{msg}</Muted>
         <Gap h={24} />
         {session ? <Button title="Enviar um link novo" loading={busy} onPress={resend} /> : <Button title="Entrar" onPress={() => router.replace({ pathname: '/login', params: { mode: 'login' } })} />}
       </>)}
       {state === 'idle' && (<>
-        <Txt size={26} weight="bold">Confirme seu e-mail</Txt>
+        <Txt size={26} weight="semibold">Confirme seu e-mail</Txt>
         <Gap h={10} />
         <Txt>Enviamos um link para {session?.email ?? 'o seu e-mail'}. Abra o link neste ou em outro aparelho e depois volte aqui.</Txt>
         <Gap h={8} />

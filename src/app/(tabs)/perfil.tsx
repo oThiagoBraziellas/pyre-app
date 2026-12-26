@@ -8,16 +8,18 @@ import type { ModuleKey, Settings } from '@/state/models';
 import { buildMealPlan } from '@/state/plan';
 import { useList, useStore } from '@/state/store';
 import { fmtInt, hm, parseHM, todayISO } from '@/state/time';
-import { Button, Card, Field, Gap, Icon, IconName, Label, LogoP, Muted, Row, Screen, Sheet, Toggle, Txt } from '@/ui/components';
+import { Button, Card, Field, Gap, Icon, IconName, Muted, Row, Screen, Section, Sheet, Toggle, TopBar, Txt } from '@/ui/components';
+import { goBack } from '@/ui/nav';
 import { colors } from '@/ui/theme';
 
 const MODULES: [ModuleKey, string][] = [['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda']];
 
-const Line = ({ icon, label, value, onPress, accent, sub }: { icon: IconName; label: string; value?: string; onPress?: () => void; accent?: boolean; sub?: string }) => (
-  <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: 1, borderColor: colors.border }}>
+const Line = ({ icon, label, value, onPress, sub }: { icon: IconName; label: string; value?: string; onPress?: () => void; sub?: string }) => (
+  <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
     <Icon name={icon} size={18} color={colors.textMuted} />
     <View style={{ flex: 1 }}><Txt>{label}</Txt>{sub ? <Muted size={12}>{sub}</Muted> : null}</View>
-    {value ? <View style={accent ? { backgroundColor: colors.accentSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 } : undefined}><Txt num size={14} color={accent ? '#FF8A80' : colors.textMuted}>{value}</Txt></View> : null}
+    {value ? <Txt num size={14} color={colors.textMuted}>{value}</Txt> : null}
+    {onPress ? <Icon name="chevron-forward" size={16} color={colors.textDim} /> : null}
   </Pressable>
 );
 
@@ -94,71 +96,50 @@ export default function Perfil() {
 
   return (
     <Screen>
-      <View style={{ alignItems: 'center', paddingTop: 24, gap: 6 }}>
-        <View style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 2, borderColor: colors.accent,
-          backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
-          <LogoP size={30} />
-        </View>
-        <Txt center size={25} weight="bold">{profile.name}</Txt>
-        <Muted>{auth ? auth.email : 'Perfil offline'}</Muted>
-      </View>
-      <Row style={{ marginVertical: 22 }}>
-        {[[profile.trainingDays.length + '×', 'Por semana'], [hm(settings.training.start), 'Treino'], [hm(settings.bedtimeMin), 'Dormir']].map(([value, label], i) => (
-          <View key={label} style={{ flex: 1, alignItems: 'center', gap: 4, borderLeftWidth: i ? 1 : 0, borderColor: colors.border }}>
-            <Txt num size={18} weight="semibold">{value}</Txt>
-            <Muted size={13}>{label}</Muted>
-          </View>
-        ))}
-      </Row>
-      <Txt size={20} weight="bold">Ajustes</Txt>
-      <Gap h={16} />
+      <TopBar title={profile.name} note={auth ? auth.email : 'Perfil offline'} onBack={() => goBack()} />
       <Card>
-        <Row style={{ gap: 8 }}><Icon name="cloud-outline" color={colors.textMuted} /><Txt weight="semibold">Conta e sincronização</Txt></Row>
+        <Row style={{ gap: 8 }}><Txt weight="semibold">Conta e sincronização</Txt></Row>
         <Row style={{ gap: 6, marginTop: 6 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sync.error ? colors.accent : pending ? colors.carb : colors.ok }} />
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sync.error ? colors.signal : pending ? colors.textDim : colors.text }} />
           <Muted size={13} num style={{ flex: 1 }}>
             {!apiConfigured() ? 'Servidor não configurado' : !auth ? 'Sem conta: dados só neste aparelho' : auth.emailVerified === false ? 'Confirme o e-mail para sincronizar' : sync.error ? sync.error : sync.at || pending === 0 ? 'Tudo salvo na nuvem' : 'Enviando'}{pending ? ` · ${pending} a enviar` : ''}
           </Muted>
         </Row>
         <Row style={{ gap: 10, marginTop: 12 }}>
-          {auth ? <Button title="Sincronizar agora" small flex loading={busy} onPress={doSync} /> : <Button title="Criar conta ou entrar" small flex onPress={() => router.push('/login')} disabled={!apiConfigured()} />}
+          {auth ? <Button title="Sincronizar agora" small flex loading={busy} onPress={doSync} /> : <Button title="Criar conta" small flex onPress={() => router.push('/login')} disabled={!apiConfigured()} />}
           {auth ? <Button title="Conta" variant="outline" small flex onPress={() => router.push('/conta')} /> : <Button title="Baixar dados" variant="outline" small flex onPress={doExport} />}
         </Row>
       </Card>
-      <Gap h={18} /><Label>Módulos ativos</Label><Gap h={8} />
-      <Card style={{ paddingVertical: 4 }}>
-        {MODULES.map(([k, l], i) => (
-          <Row key={k} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: colors.border }}>
+      <Section title="Módulos ativos" />
+      <View>
+        {MODULES.map(([k, l]) => (
+          <Row key={k} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
             <Txt style={{ flex: 1 }}>{l}</Txt>
             <Toggle label={l} value={settings.modules[k]} onChange={(v) => save({ ...settings, modules: { ...settings.modules, [k]: v } })} />
           </Row>
         ))}
-      </Card>
-      <Gap h={18} /><Label>Horários</Label><Gap h={8} />
-      <Card style={{ paddingVertical: 0 }}>
-        <View style={{ marginTop: -1 }}>
+      </View>
+      <Section title="Horários" />
+        <View>
           <Line icon="briefcase-outline" label="Trabalho / Aula" value={settings.work ? `${hm(settings.work.start)} – ${hm(settings.work.end)}` : 'Nenhuma'} onPress={() => open('work')} />
-          <Line icon="barbell-outline" label="Treino" value={`${hm(settings.training.start)} – ${hm(settings.training.end)}`} accent onPress={() => open('training')} />
+          <Line icon="barbell-outline" label="Treino" value={`${hm(settings.training.start)} – ${hm(settings.training.end)}`} onPress={() => open('training')} />
           <Line icon="moon-outline" label="Dormir" value={hm(settings.bedtimeMin)} onPress={() => open('bed')} />
         </View>
-      </Card>
-      <Gap h={18} /><Label>Metas e integrações</Label><Gap h={8} />
-      <Card style={{ paddingVertical: 0 }}>
-        <View style={{ marginTop: -1 }}>
+      <Section title="Metas e integrações" />
+        <View>
           <Line icon="locate-outline" label="Metas diárias" sub={profile.bodyKnown === false ? 'Aproximadas. Informe peso e altura para ajustar.' : undefined} value={`${fmtInt(settings.goals.kcal)} kcal · ${settings.goals.proteinG}g P · ${(settings.goals.waterMl / 1000).toFixed(1).replace('.', ',')}L`} onPress={() => open('goals')} />
-          <Line icon="link-outline" label="Link do widget" sub="Mostra o próximo bloco do dia fora do app" value="Gerar" accent onPress={auth ? tokens : () => toast('Entre na conta para gerar o link.')} />
+          <Line icon="link-outline" label="Link do widget" sub="Mostra o próximo bloco do dia fora do app" value="Gerar" onPress={auth ? tokens : () => toast('Entre na conta para gerar o link.')} />
           <Line icon="notifications-outline" label="Notificações" value={`Até ${settings.pushCap} por dia`} onPress={() => save({ ...settings, pushCap: settings.pushCap >= 6 ? 1 : settings.pushCap + 1 })} />
           <Line icon="phone-portrait-outline" label="Prévia do widget" onPress={() => router.push('/widget')} />
         </View>
-      </Card>
-      <Gap h={18} />
+      <Gap h={24} />
       <Button title="Refazer a configuração inicial" variant="outline" small onPress={() => router.push('/onboarding')} />
       <Gap h={10} />
       <Button title={auth ? 'Sair da conta' : 'Apagar dados do aparelho'} variant="danger" onPress={logout} />
       <Muted size={12} center style={{ marginTop: 8 }}>{auth ? 'Sair limpa este aparelho. Seus dados continuam na conta.' : 'Sem conta, apagar remove tudo para sempre.'} {pending && auth ? `${pending} registros ainda não enviados serão perdidos.` : ''}</Muted>
 
       <Sheet visible={editing !== null} onClose={() => setEditing(null)}>
-        <Txt size={20} weight="bold">{{ work: 'Trabalho / Aula', training: 'Janela de Treino', bed: 'Sono', goals: 'Metas diárias' }[editing ?? 'work']}</Txt>
+        <Txt size={20} weight="semibold">{{ work: 'Trabalho / Aula', training: 'Janela de Treino', bed: 'Sono', goals: 'Metas diárias' }[editing ?? 'work']}</Txt>
         <Gap />
         <Row style={{ gap: 10 }}>
           <View style={{ flex: 1 }}><Muted size={13}>{editing === 'goals' ? 'kcal' : editing === 'bed' ? 'Deitar' : 'Início'}</Muted><Field value={a} onChangeText={setA} keyboardType={editing === 'goals' ? 'numeric' : 'default'} /></View>

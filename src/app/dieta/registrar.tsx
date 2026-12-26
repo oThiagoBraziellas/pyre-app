@@ -8,7 +8,7 @@ import { apiConfigured, fn } from '@/integration/api';
 import { putWithUndo, useStore } from '@/state/store';
 import { foodById, matchFood, TACO } from '@/state/taco';
 import { fmtInt, todayISO } from '@/state/time';
-import { Button, Card, Field, Gap, Icon, IconButton, LogoP, Muted, ProgressTop, Row, Screen, Txt } from '@/ui/components';
+import { Button, Card, Field, Gap, Icon, Muted, Row, Screen, TopBar, Txt } from '@/ui/components';
 import { setBlockStatus } from '@/ui/hooks';
 import { colors, radius } from '@/ui/theme';
 
@@ -93,23 +93,16 @@ export default function Registrar() {
   return (
     <Screen footer={
       <View>
-        <Txt center num style={{ marginBottom: 12 }}><Txt weight="bold">Total:</Txt> <Muted num>{fmtInt(totals.kcal)} kcal · {Math.round(totals.proteinG)}g P · {Math.round(totals.carbsG)}g C · {Math.round(totals.fatG)}g G</Muted></Txt>
+        <Txt center num style={{ marginBottom: 12 }}><Txt weight="semibold">Total:</Txt> <Muted num>{fmtInt(totals.kcal)} kcal · {Math.round(totals.proteinG)}g P · {Math.round(totals.carbsG)}g C · {Math.round(totals.fatG)}g G</Muted></Txt>
         <Button title="Confirmar registro" onPress={confirm} disabled={!reviewList.length} />
       </View>
     }>
-      <Gap h={6} /><ProgressTop value={0.6} />
-      <Row style={{ paddingVertical: 12 }}>
-        <IconButton name="chevron-back" label="Voltar" onPress={() => goBack('/dieta')} />
-        <View style={{ flex: 1, alignItems: 'center' }}><LogoP size={28} /></View>
-        <View style={{ width: 44 }} />
-      </Row>
-      <Txt size={30} weight="bold">{planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'}</Txt>
-      <Muted num>Leituras de foto hoje: {quota.label}</Muted>
+      <TopBar title={planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'} note={`Leituras de foto hoje: ${quota.label}`} onBack={() => goBack('/dieta')} />
       <Gap h={14} />
-      <Row style={{ backgroundColor: colors.surface, borderRadius: radius.pill, padding: 4 }}>
+      <Row style={{ backgroundColor: colors.surface3, borderRadius: radius.md, padding: 3 }}>
         {(['foto', 'galeria', 'texto'] as Mode[]).map((m) => (
           <Pressable key={m} onPress={() => { setMode(m); if (m !== 'texto') void pickImage(m); }} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}
-            style={{ flex: 1, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? colors.text : 'transparent' }}>
+            style={{ flex: 1, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? colors.text : 'transparent' }}>
             <Txt weight="semibold" color={mode === m ? colors.onPrimary : colors.textMuted}>{m[0].toUpperCase() + m.slice(1)}</Txt>
           </Pressable>
         ))}
@@ -124,11 +117,11 @@ export default function Registrar() {
         </Card>
       )}
       {msg ? <Txt color={colors.textMuted} style={{ marginTop: 8 }}>{msg}</Txt> : null}
-      <Txt size={19} weight="bold" style={{ marginTop: 22, marginBottom: 10 }}>Confira os alimentos</Txt>
+      <Txt size={19} weight="semibold" style={{ marginTop: 22, marginBottom: 10 }}>Confira os alimentos</Txt>
       {reviewList.length === 0 ? <Muted>Nenhum alimento ainda.</Muted> : reviewList.map((it, i) => {
         const n = nutrientsOf([it]);
         return (
-          <Card key={`${it.food.id}-${i}`} style={{ marginBottom: 8, paddingVertical: 12 }}>
+          <View key={`${it.food.id}-${i}`} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
             <Row style={{ gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Txt numberOfLines={2}>{it.food.name}</Txt>
@@ -136,21 +129,21 @@ export default function Registrar() {
               </View>
               <Row style={{ gap: 4 }}>
                 <Pressable onPress={() => editGrams(i, -10)} accessibilityRole="button" accessibilityLabel={`Menos 10 g de ${it.food.name}`} hitSlop={6}
-                  style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="remove" size={16} /></Pressable>
+                  style={{ width: 30, height: 30, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="remove" size={16} /></Pressable>
                 <Txt size={13} num style={{ minWidth: 44, textAlign: 'center' }}>{it.grams} g</Txt>
                 <Pressable onPress={() => editGrams(i, 10)} accessibilityRole="button" accessibilityLabel={`Mais 10 g de ${it.food.name}`} hitSlop={6}
-                  style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="add" size={16} /></Pressable>
+                  style={{ width: 30, height: 30, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="add" size={16} /></Pressable>
               </Row>
               <Pressable onPress={() => removeItem(i)} accessibilityLabel={`Remover ${it.food.name}`} hitSlop={8}><Icon name="close" color={colors.textMuted} /></Pressable>
             </Row>
-          </Card>
+          </View>
         );
       })}
       {(text.trim() ? parsed?.unmatched ?? [] : unmatched).length ? (
         <Muted size={13}>Sem correspondência na tabela TACO, adicione à mão: {(text.trim() ? parsed?.unmatched ?? [] : unmatched).join(', ')}</Muted>
       ) : null}
       <Pressable onPress={() => router.push({ pathname: '/dieta/taco', params: { pick: '1', meal: meal ?? '' } })} accessibilityRole="button" style={{ marginTop: 12 }}>
-        <Row style={{ gap: 8 }}><Icon name="add" color={colors.accent} /><Txt color={colors.accent} size={16}>Adicionar alimento</Txt></Row>
+        <Row style={{ gap: 8 }}><Icon name="add" /><Txt weight="medium">Adicionar alimento</Txt></Row>
       </Pressable>
     </Screen>
   );

@@ -11,9 +11,9 @@ import { getState } from '@/state/store';
 import { DRAFT_KEY, MODULES, initialSetup, routine, validTime as time, type Setup } from '@/state/setup';
 import { parseHM, fmt1, dur } from '@/state/time';
 import { LineChart } from '@/ui/charts';
-import { Button, Card, Field, Icon, IconButton, IconName, LogoP, Muted, ProgressTop, Row, Txt } from '@/ui/components';
+import { Button, Card, Field, Icon, IconButton, IconName, Muted, ProgressTop, Row, Txt } from '@/ui/components';
 import { MuscleMap } from '@/ui/MuscleMap';
-import { colors } from '@/ui/theme';
+import { colors, radius } from '@/ui/theme';
 import { Reveal } from '@/ui/motion';
 
 const GOALS: [Goal, string][] = [['hipertrofia', 'Hipertrofia'], ['perda', 'Perder gordura'], ['manutencao', 'Manter o peso'], ['performance', 'Performance']];
@@ -65,8 +65,8 @@ function Conversation({ initial }: { initial: Setup }) {
   function choices<T extends string>(items: [T, string, IconName?][], select: (v: T) => void) {
     return items.map(([id, label, icon]) => (
       <Pressable key={id} accessibilityLabel={label} accessibilityRole="button" onPress={() => { select(id); advance(); }}
-        style={({ pressed }) => ({ backgroundColor: pressed ? colors.borderStrong : colors.surface3,
-          borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 })}>
+        style={({ pressed }) => ({ backgroundColor: pressed ? colors.surface3 : colors.surface,
+          borderRadius: radius.md, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 })}>
         {icon && <Icon name={icon} />}
         <Txt weight="medium" style={{ flex: 1 }}>{label}</Txt>
         <Icon name="chevron-forward" size={16} color={colors.textMuted} />
@@ -156,16 +156,15 @@ function Conversation({ initial }: { initial: Setup }) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingHorizontal: 18, paddingTop: 12, gap: 12, alignItems: 'center' }}>
           <View style={{ width: '100%' }}><ProgressTop value={(step + 1) / (turns.length + 1)} /></View>
-          <LogoP size={24} />
         </View>
         <ScrollView ref={scroll} onContentSizeChange={bottom} onLayout={bottom} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 18, gap: 16 }}>
           {turns.slice(0, step).map((turn, i) => (
             <React.Fragment key={i}>
-              <Txt size={16}>{turn.ask}</Txt>
-              <View style={{ alignSelf: 'flex-end', backgroundColor: colors.text, borderRadius: 17, borderBottomRightRadius: 5,
+              <Txt color={colors.textMuted}>{turn.ask}</Txt>
+              <View style={{ alignSelf: 'flex-end', backgroundColor: colors.surface3, borderRadius: radius.lg,
                 maxWidth: '86%', paddingHorizontal: 14, paddingVertical: 10 }}>
-                <Txt color={colors.onPrimary} weight="semibold">{turn.answer}</Txt>
+                <Txt weight="medium">{turn.answer}</Txt>
               </View>
               {turn.kind === 'target' && projection.length > 1 && (
                 <Card>
@@ -177,7 +176,7 @@ function Conversation({ initial }: { initial: Setup }) {
             </React.Fragment>
           ))}
           <Reveal key={step}>
-            <Txt accessibilityLiveRegion="polite" size={17} weight="medium">{current.ask}</Txt>
+            <Txt accessibilityLiveRegion="polite" size={24} weight="semibold">{current.ask}</Txt>
           </Reveal>
           {current.kind === 'modules' && <View style={{ gap: 6 }}>
             <Muted size={14}>A escolha muda sua tela Hoje. Você pode ajustar os módulos no perfil.</Muted>
@@ -224,8 +223,8 @@ function Conversation({ initial }: { initial: Setup }) {
               const on = days.includes(d);
               return <Pressable key={d} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
                 onPress={() => { setError(''); update('days')(on ? days.filter(x => x !== d) : [...days, d]); }}
-                style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 14, backgroundColor: on ? colors.accent : colors.surface3 }}>
-                <Txt size={13} weight="semibold">{label}</Txt>
+                style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: radius.md, backgroundColor: on ? colors.text : colors.surface3 }}>
+                <Txt size={13} weight="medium" color={on ? colors.onPrimary : colors.text}>{label}</Txt>
               </Pressable>;
             })}
           </Row>}
@@ -235,13 +234,13 @@ function Conversation({ initial }: { initial: Setup }) {
           {!!error && <Txt accessibilityRole="alert" size={14}>{error}</Txt>}
           <Row style={{ gap: 10 }}>
             <IconButton label="Voltar" name="chevron-back" onPress={back} />
-            {current.field && <Row style={{ flex: 1, backgroundColor: '#292929', borderRadius: 24, padding: 5 }}>
-              <TextInput key={step} maxLength={step === 0 ? 120 : 300} accessibilityLabel={current.ask} autoFocus value={current.field[0]}
+            {current.field && <Row style={{ flex: 1, backgroundColor: colors.surface3, borderRadius: radius.lg, padding: 4 }}>
+              <TextInput testID="composer" key={step} maxLength={step === 0 ? 120 : 300} accessibilityLabel={current.ask} autoFocus value={current.field[0]}
                 onChangeText={v => { setError(''); current.field?.[1](v); }} placeholder={current.field[2]}
-                keyboardType={current.field[3]} placeholderTextColor="#aaa" returnKeyType="send" onSubmitEditing={send}
+                keyboardType={current.field[3]} placeholderTextColor={colors.textDim} returnKeyType="send" onSubmitEditing={send}
                 style={{ flex: 1, minWidth: 0, paddingHorizontal: 12, color: colors.text, fontSize: 16, height: 44 }} />
               <Pressable accessibilityRole="button" accessibilityLabel="Enviar" onPress={send}
-                style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}>
+                style={{ width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="arrow-up" color={colors.bg} />
               </Pressable>
             </Row>}

@@ -15,12 +15,12 @@ export function ToastHost() {
   }, [toast, hide]);
   if (!toast) return null;
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: 96, zIndex: 100 }}>
-      <View accessibilityLiveRegion="polite" style={{ backgroundColor: colors.surface3, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: 88, zIndex: 100, alignItems: 'center' }}>
+      <View accessibilityLiveRegion="polite" style={{ width: '100%', maxWidth: 480, backgroundColor: colors.surface3, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center' }}>
         <Txt style={{ flex: 1 }}>{toast.text}</Txt>
         {toast.undo ? (
           <Pressable accessibilityRole="button" hitSlop={10} onPress={() => { toast.undo?.(); hide(); }}>
-            <Txt weight="bold" color={colors.accent}>Desfazer</Txt>
+            <Txt weight="semibold" >Desfazer</Txt>
           </Pressable>
         ) : null}
       </View>

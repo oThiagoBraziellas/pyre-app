@@ -1,36 +1,26 @@
-// Tokens do PYRE (Brand Book + telas de referência). Tema único OLED dark.
+// Tokens do PYRE. Regras de uso em docs/design-system.md.
+// Vermelho é estado: "agora" ou ação destrutiva. Nunca decoração.
 export const colors = {
-  bg: '#0A0A0A',
-  outside: '#050505',
-  surface: '#141414',
-  surface2: '#121212',
-  surface3: '#1C1C1C',
-  border: '#242424',
-  borderStrong: '#333333',
-  accent: '#B90B14',
-  signal: '#FF726D',
-  accentDeep: '#B90B14',
-  crimson: '#8F0912',
-  bordeaux: '#680712',
-  accentSoft: 'rgba(185,11,20,0.14)',
+  bg: '#000000',
+  surface: '#0F0F10',
+  surface2: '#141416',
+  surface3: '#1C1C1F',
+  border: '#1F1F22',
+  borderStrong: '#343439',
+  accent: '#B90B14', // preenchimento, com texto branco
+  signal: '#F2474D', // o mesmo vermelho legível como texto, ícone ou traço no preto
   text: '#FFFFFF',
-  textMuted: '#B8B8BC',
-  textDim: '#99999F',
+  textMuted: '#A3A3AA',
+  textDim: '#85858D',
   onPrimary: '#000000',
-  ok: '#22C55E',
-  okSoft: 'rgba(34,197,94,0.14)',
-  carb: '#F97316',
 } as const;
 
-export const radius = { sm: 10, md: 14, lg: 18, pill: 999 } as const;
-export const space = (n: number) => n * 4;
+export const radius = { sm: 8, md: 10, lg: 14, sheet: 20, pill: 999 } as const;
 
 export const font = {
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
   semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
-  extrabold: 'Inter_800ExtraBold',
 } as const;
 
 // Números tabulares obrigatórios em relógios, cargas, kcal, macros e contadores.

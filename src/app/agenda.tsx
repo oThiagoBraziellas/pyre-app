@@ -7,16 +7,12 @@ import { apiConfigured, fn } from '@/integration/api';
 import type { AgendaEvent } from '@/state/models';
 import { eventsForDay, minOfDay } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
-import { addDays, fullDate, hm, parseHM, todayISO, WEEK_SHORT, weekOf, weekdayOf } from '@/state/time';
-import { Button, Card, Chip, Field, Gap, Icon, IconButton, Label, LogoP, Muted, Row, Screen, Sheet, Toggle, Txt } from '@/ui/components';
-import { colors, radius } from '@/ui/theme';
+import { addDays, fullDate, hm, parseHM, todayISO, weekOf } from '@/state/time';
+import { Button, Chip, Field, Gap, IconButton, Muted, Row, Screen, Section, Sheet, Toggle, TopBar, Txt } from '@/ui/components';
+import { WeekStrip } from '@/ui/WeekStrip';
+import { colors } from '@/ui/theme';
 
-const Tag = ({ text, accent, icon }: { text: string; accent?: boolean; icon?: React.ComponentProps<typeof Icon>['name'] }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: accent ? colors.accent : colors.surface3, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
-    {icon ? <Icon name={icon} size={12} color={colors.text} /> : null}
-    <Txt size={12} color={accent ? colors.text : colors.textMuted}>{text}</Txt>
-  </View>
-);
+const Tag = ({ text }: { text: string }) => <Muted size={13}>{text}</Muted>;
 
 export default function Agenda() {
   const today = todayISO();
@@ -42,8 +38,8 @@ export default function Agenda() {
   type Row_ = { key: string; start: number; end: number; title: string; tags: React.ReactNode; pyre?: boolean; ev?: AgendaEvent };
   const rows: Row_[] = [
     ...list.map((e) => ({ key: e.id, start: minOfDay(e.start), end: minOfDay(e.end), title: e.title, ev: e,
-      tags: <>{e.source === 'ical' ? <Tag text="iCal externo · Somente leitura" /> : <Tag text={`Local${e.daily ? ' · Diário' : ''}`} icon="location-outline" />}<Tag text="Bloqueio de tempo" accent icon="lock-closed" />{e.recurring ? <Tag text="↻" /> : null}</> })),
-    ...pyre.map((b) => ({ key: b.id, start: b.start, end: b.start + b.durationMin, title: b.title.replace(' — ', ' · '), pyre: true, tags: <Tag text="Planejador PYRE" icon="flame-outline" /> })),
+      tags: <>{e.source === 'ical' ? <Tag text="iCal externo · Somente leitura" /> : <Tag text={`Local${e.daily ? ' · Diário' : ''}`} />}<Tag text="Bloqueia o horário" />{e.recurring ? <Tag text="Repete" /> : null}</> })),
+    ...pyre.map((b) => ({ key: b.id, start: b.start, end: b.start + b.durationMin, title: b.title.replace(' — ', ' · '), pyre: true, tags: <Tag text="Planejado pelo PYRE" /> })),
   ].sort((a, b) => a.start - b.start);
 
   const sync = async () => {
@@ -79,49 +75,32 @@ export default function Agenda() {
 
   return (
     <Screen>
-      <Row style={{ paddingTop: 12, gap: 10 }}>
-        <IconButton name="chevron-back" label="Voltar" onPress={() => goBack()} />
-        <LogoP size={26} color={colors.accent} />
-        <Txt size={28} weight="bold" style={{ flex: 1 }}>Agenda</Txt>
-        <Button title="Novo" icon="add" small onPress={() => setAdding(true)} />
+      <TopBar title="Agenda" onBack={() => goBack('/planejamento')} right={<>
         <IconButton name="settings-outline" label="Configurar iCal" onPress={() => setCfg(true)} />
-      </Row>
-      <Row style={{ justifyContent: 'space-between', marginTop: 16 }}>
-        {weekOf(today).map((d) => {
-          const on = d === day;
-          return (
-            <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="button" style={{ width: 44, paddingVertical: 8, borderRadius: radius.sm, alignItems: 'center', backgroundColor: on ? colors.accent : 'transparent' }}>
-              <Txt size={12} weight="semibold" color={on ? colors.text : colors.textMuted}>{WEEK_SHORT[weekdayOf(d)].toUpperCase()}</Txt>
-              <Txt size={18} weight="bold" num>{Number(d.slice(8))}</Txt>
-            </Pressable>
-          );
-        })}
-      </Row>
-      <Gap h={18} />
-      <Label>{day === today ? `Hoje, ${fullDate(day)}` : fullDate(day)}</Label>
-      <Gap h={10} />
+        <Button title="Novo" icon="add" variant="outline" small onPress={() => setAdding(true)} />
+      </>} />
+      <WeekStrip days={weekOf(today)} today={today} selected={day} onSelect={setDay} />
+      <Section title={day === today ? `Hoje, ${fullDate(day)}` : fullDate(day)} />
       {rows.length === 0 ? <Muted>Sem compromissos.</Muted> : rows.map((r) => (
-        <Card key={r.key} style={{ marginBottom: 10, borderColor: r.pyre ? colors.accent : colors.border }}
+        <Pressable key={r.key} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.border }} accessibilityRole={r.ev?.source === 'local' ? 'button' : undefined} accessibilityHint={r.ev?.source === 'local' ? 'Remove o evento' : undefined} disabled={r.ev?.source !== 'local'}
           onPress={r.ev?.source === 'local' ? () => { const ev = r.ev!; remove('events', ev.id); if (day === today) remove('blocks', today); toast('Evento removido.', () => put('events', ev)); } : undefined}>
           <Row style={{ alignItems: 'flex-start', gap: 14 }}>
-            <View style={{ width: 62 }}><Txt size={18} weight="bold" num>{hm(r.start)}</Txt><Muted num size={14}>– {hm(r.end)}</Muted></View>
-            <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: colors.border }} />
-            <View style={{ flex: 1, gap: 8 }}>
-              <Txt size={17} weight="semibold">{r.title}</Txt>
-              <Row style={{ gap: 6, flexWrap: 'wrap' }}>{r.tags}</Row>
+            <View style={{ width: 62 }}><Txt weight="semibold" num>{hm(r.start)}</Txt><Muted num size={14}>– {hm(r.end)}</Muted></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt weight="medium">{r.title}</Txt>
+              <Row style={{ gap: 10, flexWrap: 'wrap' }}>{r.tags}</Row>
             </View>
           </Row>
-        </Card>
+        </Pressable>
       ))}
-      <Card style={{ paddingVertical: 12 }}>
+      <View style={{ paddingVertical: 16 }}>
         <Row style={{ gap: 8 }}>
-          <Icon name="sync-outline" size={16} color={colors.textMuted} />
           <Muted style={{ flex: 1 }} size={14} num>{settings.icalUrl ? `Feed iCal ${settings.icalEnabled ? 'conectado' : 'pausado'}${minsAgo !== null ? ` · Última sync há ${minsAgo} min` : ''}` : 'Nenhum feed iCal conectado'}</Muted>
           {settings.icalUrl ? <Toggle label="Feed iCal" value={settings.icalEnabled} onChange={(v) => { put('settings', { ...settings, icalEnabled: v }); if (!v) { events.filter((e) => e.source === 'ical').forEach((e) => remove('events', e.id)); remove('blocks', today); } }} /> : <Button title="Conectar" small variant="outline" onPress={() => setCfg(true)} />}
         </Row>
-      </Card>
+      </View>
       <Sheet visible={adding} onClose={() => setAdding(false)}>
-        <Txt size={20} weight="bold">Novo evento local</Txt>
+        <Txt size={20} weight="semibold">Novo evento local</Txt>
         <Gap />
         <Field value={title} onChangeText={setTitle} placeholder="Título" autoFocus />
         <Gap h={8} />
@@ -135,7 +114,7 @@ export default function Agenda() {
         <Button title="Criar" disabled={!title.trim()} onPress={addLocal} />
       </Sheet>
       <Sheet visible={cfg} onClose={() => setCfg(false)}>
-        <Txt size={20} weight="bold">Feed iCal</Txt>
+        <Txt size={20} weight="semibold">Feed iCal</Txt>
         <Muted style={{ marginTop: 4 }}>Cole o endereço secreto do calendário (Google, Outlook, iCloud). A leitura passa pelo ical-proxy.</Muted>
         <Gap />
         <Field value={url} onChangeText={setUrl} placeholder="https://.../basic.ics" />

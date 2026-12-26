@@ -107,12 +107,12 @@ export function ensureDayPlan(date = todayISO()): DayPlan | null {
   if (mods.treino) {
     const { template, isTrainingDay } = templateForDay(date, profile);
     if (template && isTrainingDay) {
-      blocks.push({ id: `train-${template.id}`, kind: 'treino', title: `Treino ${template.letter} — ${template.title}`, subtitle: `${template.exercises.length} exercícios · ~${template.estMin} min`, start: profile.trainingTimeMin, durationMin: template.estMin, fixed: false, status: 'pendente', priority: 4 });
+      blocks.push({ id: `train-${template.id}`, kind: 'treino', title: `Treino ${template.letter} · ${template.title}`, subtitle: `${template.exercises.length} exercícios · ~${template.estMin} min`, start: profile.trainingTimeMin, durationMin: template.estMin, fixed: false, status: 'pendente', priority: 4 });
     }
   }
   if (mods.estudos) {
     const due = Object.values(s.data.cards).filter((c) => isDue(c.sm2, Date.now() + 86400000)).length;
-    blocks.push({ id: 'study-main', kind: 'estudo', title: 'Estudo · Pomodoro', subtitle: '50 min', start: profile.studyTimeMin, durationMin: 50, fixed: false, status: 'pendente', priority: 3 });
+    blocks.push({ id: 'study-main', kind: 'estudo', title: 'Estudo · Pomodoro', start: profile.studyTimeMin, durationMin: 50, fixed: false, status: 'pendente', priority: 3 });
     if (due > 0) blocks.push({ id: 'study-review', kind: 'revisao', title: 'Revisão SM-2', subtitle: `${due} cartões`, start: profile.studyTimeMin + 55, durationMin: 20, fixed: false, status: 'pendente', priority: 3 });
   }
   if (mods.agenda) {

@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { auth } from '@/integration/api';
 import { useStore } from '@/state/store';
-import { Button, Field, Gap, LogoP, Muted, Screen, Txt } from '@/ui/components';
+import { Button, Field, Gap, Muted, Screen, Txt, Wordmark } from '@/ui/components';
+import { colors } from '@/ui/theme';
 
 export default function RedefinirSenha() {
   const { token } = useLocalSearchParams<{ token?: string }>();
@@ -29,26 +30,26 @@ export default function RedefinirSenha() {
 
   return (
     <Screen>
-      <View style={{ alignItems: 'center', marginVertical: 30 }}><LogoP size={32} /></View>
+      <View style={{ marginTop: 24, marginBottom: 40 }}><Wordmark /></View>
       {!token ? (<>
-        <Txt size={24} weight="bold">Link incompleto</Txt>
+        <Txt size={24} weight="semibold">Link incompleto</Txt>
         <Gap h={10} />
         <Muted>Abra o link exatamente como chegou no e-mail ou peça outro.</Muted>
         <Gap h={20} />
         <Button title="Pedir outro link" onPress={() => router.replace({ pathname: '/login', params: { mode: 'login' } })} />
       </>) : done ? (<>
-        <Txt size={24} weight="bold">Senha trocada</Txt>
+        <Txt size={24} weight="semibold">Senha trocada</Txt>
         <Gap h={10} />
         <Muted>Por segurança, saímos da conta nos outros aparelhos. Entre com a senha nova.</Muted>
         <Gap h={20} />
         <Button title="Entrar" onPress={() => router.replace({ pathname: '/login', params: { mode: 'login' } })} />
       </>) : (<>
-        <Txt size={24} weight="bold">Crie uma senha nova</Txt>
+        <Txt size={24} weight="semibold">Crie uma senha nova</Txt>
         <Gap h={18} />
         <Field label="Nova senha" value={pass} onChangeText={setPass} placeholder="Nova senha (mínimo 8 caracteres)" secure autoFocus />
         <Gap h={10} />
         <Field label="Repita a senha" value={again} onChangeText={setAgain} placeholder="Repita a senha" secure />
-        {err ? <Txt accessibilityRole="alert" color="#FFA6A1" style={{ marginTop: 10 }}>{err}</Txt> : null}
+        {err ? <Txt accessibilityRole="alert" color={colors.signal} style={{ marginTop: 10 }}>{err}</Txt> : null}
         <Gap h={16} />
         <Button title="Salvar senha" loading={busy} disabled={!pass || !again} onPress={submit} />
       </>)}

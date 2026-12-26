@@ -6,9 +6,9 @@ import type { PlanExercise, WorkoutTemplate } from '@/engines/types';
 import { ExerciseLibrary } from '@/ui/ExerciseLibrary';
 import { exerciseByName, estimateMinutes, toPlanExercise } from '@/state/catalog';
 import { useList, useStore } from '@/state/store';
-import { Button, Card, Chip, Gap, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
+import { Button, Gap, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
 import { Mannequin } from '@/ui/Mannequin';
-import { colors, font, radius } from '@/ui/theme';
+import { colors, font } from '@/ui/theme';
 
 function Stepper({ label, value, onChange, step = 1, min = 0, unit = '' }: { label: string; value: number; onChange: (v: number) => void; step?: number; min?: number; unit?: string }) {
   return (
@@ -16,7 +16,7 @@ function Stepper({ label, value, onChange, step = 1, min = 0, unit = '' }: { lab
       <Muted size={12}>{label}</Muted>
       <Row style={{ gap: 6, marginTop: 4 }}>
         <IconButton name="remove" label={`Diminuir ${label}`} onPress={() => onChange(Math.max(min, +(value - step).toFixed(1)))} />
-        <Txt num weight="bold" style={{ minWidth: 40, textAlign: 'center' }}>{value}{unit}</Txt>
+        <Txt num weight="semibold" style={{ minWidth: 40, textAlign: 'center' }}>{value}{unit}</Txt>
         <IconButton name="add" label={`Aumentar ${label}`} onPress={() => onChange(+(value + step).toFixed(1))} />
       </Row>
     </View>
@@ -51,36 +51,29 @@ export default function EditarFicha() {
     <Screen footer={<Button title="Salvar" onPress={save} disabled={!tpl.exercises.length} />}>
       <Row style={{ paddingVertical: 12 }}>
         <Pressable onPress={() => goBack('/treino')} accessibilityRole="button"><Row style={{ gap: 6 }}><Icon name="arrow-back" /><Txt size={17}>Cancelar</Txt></Row></Pressable>
-        <Txt size={20} weight="bold" center style={{ flex: 1 }}>{existing ? 'Editar Ficha' : 'Nova Ficha'}</Txt>
-        {existing && all.length > 1 ? <IconButton name="trash-outline" label="Excluir ficha" color={colors.accent} onPress={() => { remove('templates', tpl.id); toast('Ficha excluída.', () => put('templates', existing)); goBack('/treino'); }} /> : <View style={{ width: 44 }} />}
+        <Txt size={20} weight="semibold" center style={{ flex: 1 }}>{existing ? 'Editar ficha' : 'Nova ficha'}</Txt>
+        {existing && all.length > 1 ? <IconButton name="trash-outline" label="Excluir ficha" onPress={() => { remove('templates', tpl.id); toast('Ficha excluída.', () => put('templates', existing)); goBack('/treino'); }} /> : <View style={{ width: 44 }} />}
       </Row>
-      <Card>
-        <Muted>Título do Treino</Muted>
+      <View>
+        <Muted>Título do treino</Muted>
         <Row style={{ gap: 8, marginTop: 6 }}>
-          <Txt size={24} weight="bold">Treino {tpl.letter} —</Txt>
+          <Txt size={24} weight="semibold">{tpl.letter}</Txt>
           <TextInput value={tpl.title} onChangeText={(t) => setTpl({ ...tpl, title: t })} placeholder="Nome" placeholderTextColor={colors.textDim} accessibilityLabel="Título"
-            style={{ flex: 1, color: colors.text, fontFamily: font.bold, fontSize: 24 }} />
+            style={{ flex: 1, minWidth: 0, color: colors.text, fontFamily: font.semibold, fontSize: 24 }} />
         </Row>
-        <Row style={{ gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-          {Array.from(new Set(tpl.exercises.map((e) => e.muscle))).map((m) => <Chip key={m} label={m} tone="accent" />)}
-        </Row>
-      </Card>
+        {tpl.exercises.length > 0 && <Muted size={13}>{Array.from(new Set(tpl.exercises.map((e) => e.muscle))).join(' · ')}</Muted>}
+      </View>
       <Muted style={{ marginTop: 22, marginBottom: 10 }}>Exercícios</Muted>
       {tpl.exercises.map((e, i) => {
         const s0 = e.sets[0];
         return (
-          <Card key={e.id} style={{ marginBottom: 10 }}>
+          <View key={e.id} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
             <Pressable onPress={() => setOpen(open === e.id ? null : e.id)} accessibilityRole="button">
               <Row style={{ gap: 12 }}>
                 <Mannequin k={exerciseByName(e.name)?.mannequin} size={52} />
                 <View style={{ flex: 1 }}>
-                  <Txt size={17} weight="semibold">{e.name}</Txt>
-                  <Row style={{ gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-                    <Chip label={`${e.sets.length} séries`} />
-                    <Chip label={`${e.repsLabel === '8-10' ? '8-10' : s0?.reps} reps`} />
-                    <Chip label={s0?.weightKg == null ? 'PC' : `${s0.weightKg} kg`} />
-                    <Chip label={`${s0?.restSec}s`} />
-                  </Row>
+                  <Txt weight="medium">{e.name}</Txt>
+                  <Muted size={13} num>{[`${e.sets.length} × ${e.repsLabel === '8-10' ? '8-10' : s0?.reps}`, s0?.weightKg == null ? 'peso corporal' : `${s0.weightKg} kg`, `${s0?.restSec} s de descanso`].join(' · ')}</Muted>
                 </View>
                 <Icon name={open === e.id ? 'chevron-up' : 'chevron-forward'} color={colors.textMuted} />
               </Row>
@@ -102,15 +95,14 @@ export default function EditarFicha() {
                 </Row>
               </View>
             ) : null}
-          </Card>
+          </View>
         );
       })}
-      <Pressable accessibilityRole="button" onPress={() => setPicker(true)} style={{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.lg, height: 64, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-        <Icon name="add" color={colors.accent} /><Txt size={18} weight="semibold" color={colors.accent}>Adicionar exercício</Txt>
-      </Pressable>
+      <Gap h={16} />
+      <Button title="Adicionar exercício" icon="add" variant="outline" onPress={() => setPicker(true)} />
       <Gap h={20} />
       <Sheet visible={picker} onClose={() => setPicker(false)}>
-        <Txt size={20} weight="bold">Adicionar exercício</Txt>
+        <Txt size={20} weight="semibold">Adicionar exercício</Txt>
         <Gap />
         <ExerciseLibrary onAdd={e => {
           const exercise = toPlanExercise(e);

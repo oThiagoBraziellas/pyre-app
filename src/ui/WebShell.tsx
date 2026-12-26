@@ -1,11 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
-import { colors } from './theme';
+import { colors, radius } from './theme';
 import { breakpoints, sizes } from './tokens';
-import { Icon, IconButton, LogoP, Row, Txt, Wordmark, type IconName } from './components';
+import { Icon, IconButton, Row, Txt, Wordmark, type IconName } from './components';
 import { destinations, section } from './navigation/destinations';
 import { useStore } from '@/state/store';
+
+// Campo dentro de caixa (testID composer): o foco aparece na caixa inteira.
+// O que o navegador desenha sozinho também segue a paleta.
+const CSS = `
+*{scrollbar-width:thin;scrollbar-color:${colors.borderStrong} transparent}
+::selection{background:${colors.accent};color:#fff}
+input,textarea{caret-color:${colors.signal}}
+:focus-visible{outline:2px solid ${colors.textMuted}!important;outline-offset:2px}
+[data-testid=composer]:focus-visible{outline:none!important}
+:has(>[data-testid=composer]:focus-visible){outline:2px solid ${colors.textMuted}}`;
 
 const links: readonly { key: string; title: string; icon: IconName }[] = [
   ...destinations,
@@ -22,6 +32,13 @@ export function WebShell({ children }: { children: React.ReactNode }) {
   const desktop = !entry && width >= breakpoints.desktop;
   const wide = ['hoje','performance','planejamento','evolucao','agenda'].includes(route);
   useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const style = document.createElement('style');
+    style.textContent = CSS;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, []);
+  useEffect(() => {
     if (Platform.OS !== 'web' || entry) return;
     const shortcut = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return;
@@ -33,8 +50,8 @@ export function WebShell({ children }: { children: React.ReactNode }) {
   }, [entry, route]);
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
-      {desktop && <View style={{ width: compact ? sizes.narrowRail : sizes.rail, padding: 14, gap: 6, borderRightWidth: 1, borderColor: colors.border, backgroundColor: colors.outside }}>
-        <Row style={{ justifyContent: 'space-between', paddingVertical: 14, marginBottom: 24 }}>
+      {desktop && <View style={{ width: compact ? sizes.narrowRail : sizes.rail, padding: 12, gap: 2, borderRightWidth: 1, borderColor: colors.border }}>
+        <Row style={{ justifyContent: 'space-between', paddingLeft: compact ? 0 : 10, marginBottom: 20 }}>
           {!compact && <Wordmark />}
           <IconButton label={compact ? 'Expandir menu' : 'Recolher menu'} name="menu" onPress={() => setCompact(!compact)} />
         </Row>
@@ -42,16 +59,16 @@ export function WebShell({ children }: { children: React.ReactNode }) {
           const active = section(route) === key;
           return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" accessibilityState={{ selected: active }}
             onPress={() => router.navigate(('/' + key) as never)}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 11, minHeight: 52,
-              borderRadius: 15, backgroundColor: active ? colors.surface3 : pressed ? colors.surface : 'transparent',
-              marginTop: key === 'busca' ? 30 : 0 })}>
-            {key === 'assistente' ? <LogoP size={24} color={colors.signal} /> : <Icon name={icon} size={23} color={active ? colors.signal : colors.textMuted} />}
-            {!compact && <Txt weight={active ? 'bold' : 'medium'} color={active ? colors.text : colors.textMuted}>{title}</Txt>}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 44,
+              borderRadius: radius.md, backgroundColor: active ? colors.surface3 : pressed ? colors.surface : 'transparent',
+              marginTop: key === 'busca' ? 20 : 0 })}>
+            <Icon name={icon} size={sizes.icon} color={active ? colors.text : colors.textMuted} />
+            {!compact && <Txt weight="medium" color={active ? colors.text : colors.textMuted}>{title}</Txt>}
           </Pressable>;
         })}
       </View>}
       <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-        <View style={{ flex: 1, width: '100%', maxWidth: entry ? 580 : wide ? 1480 : 820 }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: entry ? 480 : wide ? 1080 : 720 }}>
           {children}
         </View>
       </View>
