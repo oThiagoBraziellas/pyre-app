@@ -3,13 +3,15 @@ import { View, type ViewStyle } from 'react-native';
 import { Button, Card, Icon, Muted, Row, Txt } from '../components';
 import { Reveal } from '../motion';
 import { colors } from '../theme';
+import { Ator } from '../Palco';
+import type { ArtKey } from '../figure';
 import { PyreFace, type Mood } from './Pyre';
 
 export { PyreFace, type Mood } from './Pyre';
 
 /** O Pyre em destaque: só a cabeça. */
 export function PyreHero({ size = 200, mood, label, style }: { size?: number; mood?: Mood; label?: string; style?: ViewStyle }) {
-  return <View pointerEvents="none" style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}>
+  return <View style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}>
     <Reveal from="escala"><PyreFace mood={mood} label={label} size={size * 0.8} /></Reveal>
   </View>;
 }
@@ -23,10 +25,10 @@ export function PyreSays({ children, note, mood = 'feliz', onPress, style }: { c
   </Row></Card>;
 }
 
-/** Tela ou lista vazia. */
-export function PyreEmpty({ children, mood, action, onAction }: { children: React.ReactNode; mood?: Mood; action?: string; onAction?: () => void }) {
+/** Tela ou lista vazia: a figura procura junto. */
+export function PyreEmpty({ children, move = 'procurar', action, onAction }: { children: React.ReactNode; move?: ArtKey; action?: string; onAction?: () => void }) {
   return <View style={{ alignItems: 'center', gap: 12, paddingVertical: 18 }}>
-    <PyreFace mood={mood} size={104} /><Txt size={23} weight="hand" center style={{ maxWidth: 290 }}>{children}</Txt>
+    <Ator move={move} size={150} /><Txt size={17} weight="medium" center style={{ maxWidth: 300 }}>{children}</Txt>
     {action ? <Button title={action} small onPress={onAction} style={{ marginTop: 4 }} /> : null}
   </View>;
 }

@@ -3,17 +3,19 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { goBack } from '@/ui/nav';
 import { apiConfigured, fn } from '@/integration/api';
-import type { EnergyLevel } from '@/engines/readiness';
-import { nightsByDate } from '@/state/plan';
-import { putWithUndo, useStore } from '@/state/store';
+import type { EnergyLevel } from '@/engines/types';
+import { earlierBed, sleepDebt } from '@/engines';
+import { eventsForDay, minOfDay, nightsByDate } from '@/state/plan';
+import { putWithUndo, useList, useStore } from '@/state/store';
 import { addDays, dur, hm, parseHM, todayISO, WEEK_SHORT, weekdayOf } from '@/state/time';
 import { BarChart } from '@/ui/charts';
-import { Button, Card, Chip, Field, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
+import { Button, Card, Chip, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 import { useSleepState } from '@/ui/hooks';
-import { PyreHero } from '@/ui/mascot';
+import { Hora } from '@/ui/Hora';
 import { Reveal } from '@/ui/motion';
 import { colors } from '@/ui/theme';
 
+const isoOf = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const ENERGY: [EnergyLevel, string][] = [[1, 'Com cansaço'], [2, 'Normal'], [3, 'Com energia']];
 
 export default function Sono() {
@@ -21,6 +23,7 @@ export default function Sono() {
   const nights = nightsByDate(useStore((s) => s.data.sleep));
   const checkins = useStore((s) => s.data.checkins);
   const put = useStore((s) => s.put);
+  const events = useList('events');
   const [energy, setEnergy] = useState<EnergyLevel | null>(null);
   const toast = useStore((s) => s.showToast);
   const st = useSleepState();
@@ -33,6 +36,10 @@ export default function Sono() {
   const today = todayISO();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const bars = days.map((d) => { const m = nights.get(d)?.minutes ?? 0; return { label: WEEK_SHORT[weekdayOf(d)], value: m, top: m ? dur(m).replace(' 0', ' ') : '–' }; });
+  const debt = sleepDebt(bars.map((x) => x.value), settings.sleepGoalMin);
+  const tomorrow = addDays(today, 1);
+  const first = settings.modules.agenda ? eventsForDay(tomorrow, events).filter((e) => isoOf(e.start) === tomorrow && minOfDay(e.start) > 0)[0] : undefined;
+  const early = earlierBed({ firstMin: first ? minOfDay(first.start) : null, bedMin: settings.bedtimeMin, wakeMin: settings.wakeMin, goalMin: settings.sleepGoalMin });
   const b = parseHM(bed); const w = parseHM(wake);
   const minutes = b !== null && w !== null ? ((w - b + 1440) % 1440) : 0;
 
@@ -49,9 +56,8 @@ export default function Sono() {
 
   return (
     <Screen>
-      <TopBar title="Sono" onBack={() => goBack('/evolucao')} />
+      <TopBar scene="dormir" title="Sono" onBack={() => goBack('/evolucao')} />
       <Reveal><Card style={{ overflow: 'hidden', padding: 22 }}>
-      <PyreHero mood="sono" size={130} style={{ alignSelf: 'center', marginBottom: 8 }} />
       {st.night ? <>
         <Txt size={48} num>{dur(st.night.minutes)}</Txt>
         <Muted num>na última noite{checkins[today] ? ` · acordou ${ENERGY.find(([v]) => v === checkins[today].energy)![1].toLowerCase()}` : ''}</Muted>
@@ -69,8 +75,10 @@ export default function Sono() {
           <Card style={{ flex: 1 }}><Txt size={26} weight="bold" num>{st.stats.avgMin === null ? '–' : dur(st.stats.avgMin)}</Txt><Muted size={13} num>média de {st.stats.nights} {st.stats.nights === 1 ? 'noite' : 'noites'}</Muted></Card>
           <Card style={{ flex: 1 }}><Txt size={26} weight="bold" num>{st.stats.varyMin === null ? '–' : `±${st.stats.varyMin} min`}</Txt><Muted size={13}>{st.stats.varyMin === null ? 'regularidade: faltam noites' : 'variação de horário'}</Muted></Card>
         </Row>
+        {debt >= 30 ? <Muted size={14} num style={{ marginTop: 12 }}>Faltaram {dur(debt)} para a meta nas noites que você anotou.</Muted> : null}
       </> : <Muted>A primeira noite anotada aparece aqui.</Muted>}
       <Section title="Hoje à noite" />
+      {early ? <ListItem left={<Icon name="alarm-outline" color={colors.accentSoft} />} title={`Amanhã começa cedo: deite às ${hm(early.bed)}`} subtitle={`${first!.title} às ${hm(minOfDay(first!.start))}. Acordando às ${hm(early.wake)} você cumpre a meta`} /> : null}
       <ListItem left={<Icon name="moon-outline" color={colors.textMuted} />} title={`Deitar às ${hm(settings.bedtimeMin)}`} subtitle="Manter o horário pesa tanto quanto as horas" />
       <ListItem left={<Icon name="cafe-outline" color={colors.textMuted} />} title={`Último café até ${hm(settings.bedtimeMin - 9 * 60)}`} subtitle="Cerca de 9 horas antes de deitar" />
       <Gap />
@@ -83,10 +91,7 @@ export default function Sono() {
         <Gap />
         <Row style={{ gap: 8 }}>{[0, -1].map((o) => { const d = addDays(today, o); return <Chip key={d} label={o === 0 ? 'Esta noite (hoje)' : 'Ontem'} active={day === d} onPress={() => setDay(d)} />; })}</Row>
         <Gap />
-        <Row style={{ gap: 10 }}>
-          <View style={{ flex: 1 }}><Muted size={13}>Deitou</Muted><Field value={bed} onChangeText={setBed} placeholder="23:00" /></View>
-          <View style={{ flex: 1 }}><Muted size={13}>Acordou</Muted><Field value={wake} onChangeText={setWake} placeholder="06:45" /></View>
-        </Row>
+        <View style={{ gap: 10 }}><Hora label="Deitou" value={bed} onChange={setBed} step={5} /><Hora label="Acordou" value={wake} onChange={setWake} step={5} /></View>
         <Txt center num size={18} weight="semibold" style={{ marginVertical: 16 }}>{minutes ? dur(minutes) : 'Horário inválido'}</Txt>
         <Muted size={14}>Como você acordou? Opcional.</Muted>
         <Row style={{ gap: 8, marginTop: 8, marginBottom: 18, flexWrap: 'wrap' }}>{ENERGY.map(([v, l]) => <Chip key={v} label={l} active={(energy ?? checkins[day]?.energy) === v} onPress={() => setEnergy(v)} />)}</Row>

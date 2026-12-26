@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { bests } from '@/engines';
+import { onePerDate, weightsByDate } from '@/engines/health';
 import { useList, useStore } from '@/state/store';
 import { addDays, dur, fmt1, fmtInt, weekOf } from '@/state/time';
 import { Hub, LinkRow } from '@/ui/layout/Hub';
@@ -9,9 +10,9 @@ import { useNow } from '@/ui/hooks';
 import { useTraining } from '@/ui/training';
 import { Card, Chip, Gap, Muted, Row, Section, Tile, Txt } from '@/ui/components';
 import { ExerciseThumb } from '@/ui/figure';
-import { PyreFace } from '@/ui/mascot';
 import { Constancia } from '@/ui/Constancia';
-import { Paper, Tally } from '@/ui/Caneta';
+import { Tally } from '@/ui/Marca';
+import { Palco } from '@/ui/Palco';
 import { colors } from '@/ui/theme';
 
 const PERIODS = [[7, '7 dias'], [30, '30 dias'], [90, '3 meses'], [365, '1 ano']] as const;
@@ -24,11 +25,11 @@ export default function Evolucao() {
   const on = useStore((s) => s.data.settings.main?.modules);
   const { done, runs, days: active, goal, perWeek, streak } = useTraining(date);
   const studies = useList('study_sessions');
-  const nights = useList('sleep').filter((s) => s.minutes > 0);
+  const nights = [...onePerDate(useList('sleep')).values()].filter((s) => s.minutes > 0);
   const meals = useList('meals');
   const tracking = useStore((s) => s.data.settings.main?.constancia?.enabled);
   const habits = useList('routines').filter((r) => r.kind === 'habit').flatMap((r) => r.done);
-  const weights = useList('weight').sort((a, b) => a.date.localeCompare(b.date));
+  const weights = weightsByDate(useList('weight'));
 
   const totals = (end: string) => {
     const from = addDays(end, 1 - days);
@@ -55,23 +56,21 @@ export default function Evolucao() {
     const monday = weekOf(addDays(date, -7 * i))[0];
     return { label: i ? `${Number(monday.slice(8))}/${Number(monday.slice(5, 7))}` : 'Agora', value: n, top: String(n) };
   }).reverse();
+  const tons = bars.map((bar, i) => {
+    const days7 = weekOf(addDays(date, -7 * (7 - i)));
+    const kg = done.filter((x) => days7.includes(x.date)).reduce((v, x) => v + (x.metrics?.volumeKg ?? 0), 0);
+    return { label: bar.label, value: kg, top: kg ? fmt1(kg / 1000) : '–' };
+  });
   const weight = weights[weights.length - 1];
   const records = Object.entries(bests(done.flatMap((s) => s.sets))).filter(([, b]) => b.weightKg > 0).sort((a, b) => (b[1].rm ?? 0) - (a[1].rm ?? 0)).slice(0, 5);
 
   return <Hub title="Evolução" main={<>
     {on?.treino ? <>
-      <Paper holes tilt={-0.8} style={{ marginTop: 8, marginBottom: 10 }}>
-        <Row style={{ gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Txt size={13} weight="semibold" color={colors.paperText}>Treinos em {date.slice(0, 4)}</Txt>
-            <Txt size={32} weight="hand" color={colors.accent}>{!year ? 'O primeiro risco é o mais difícil' : `${year} ${year === 1 ? 'treino' : 'treinos'}${streak.weeks ? `, ${streak.weeks} ${streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : ''}`}</Txt>
-          </View>
-          <PyreFace mood={year ? 'forca' : 'curioso'} size={92} />
-        </Row>
-        {year ? <View style={{ marginTop: 12 }}><Tally n={year} width={290} size={22} color={colors.accent} /></View> : null}
-      </Paper>
+      <Palco move={year ? 'vencer' : 'terra'} title={year ? `${year} ${year === 1 ? 'treino' : 'treinos'} em ${date.slice(0, 4)}` : 'O primeiro é o mais difícil'} note={streak.weeks ? `${streak.weeks} ${streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : undefined}
+        bottom={year ? <View style={{ marginTop: 14 }}><Tally n={year} width={290} size={22} color={colors.onPrimary} /></View> : null} />
       <Muted size={14} style={{ marginVertical: 12 }}>{streak.forgiven ? 'Uma semana parada foi perdoada e a sequência continua.' : `Meta: ${goal} dias por semana. Uma falha a cada quatro semanas não quebra a sequência.`}</Muted>
       <Card><BarChart bars={bars} goal={goal} height={210} /></Card>
+      {tons.some((x) => x.value) ? <><Section title="Carga por semana" right={<Muted size={13}>em toneladas</Muted>} /><Card><BarChart bars={tons} height={170} /></Card></> : null}
     </> : null}
     <Gap h={24} />
   </>} detail={<>

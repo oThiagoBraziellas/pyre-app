@@ -20,7 +20,8 @@ export function dayContext(data: Data, date: string, minute: number): string {
     lines.push(`Comida: ${meals.length} refeições, ${Math.round(n.kcal)} de ${s.goals.kcal} kcal, ${Math.round(n.proteinG)} de ${s.goals.proteinG} g de proteína.`);
   }
   if (on.sono) {
-    const last = Object.values(data.sleep).sort((a, b) => b.date.localeCompare(a.date))[0];
+    // O sono importado do Apple Saúde ou do Health Connect não sai do aparelho.
+    const last = Object.values(data.sleep).filter((n) => !n.id.startsWith('saude-')).sort((a, b) => b.date.localeCompare(a.date))[0];
     lines.push(last ? `Última noite registrada (${last.date}): ${(last.minutes / 60).toFixed(1)} h. Meta ${(s.sleepGoalMin / 60).toFixed(1)} h.` : 'Sono: sem registro.');
   }
   if (on.treino) {

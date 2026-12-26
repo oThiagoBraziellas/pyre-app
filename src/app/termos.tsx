@@ -23,7 +23,7 @@ const S: Section[] = [
   ]],
   ['Letra à mão', ['A fonte Covered By Your Grace é de Kimberly Geswein, sob a licença SIL Open Font License 1.1.']],
   ['Desenhos dos exercícios', [
-    'Os desenhos vêm do Everkinetic e do Workout Guide, de Bryl Lim, sob a licença Creative Commons BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). O PYRE igualou a espessura do traço, recortou e redimensionou as imagens, que continuam sob a mesma licença.',
+    'Os desenhos vêm do Everkinetic e do Workout Guide, de Bryl Lim, sob a licença Creative Commons BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). O PYRE igualou a espessura do traço, recortou e redimensionou as imagens, e montou com elas as cenas de comer, dormir, estudar e outras, que continuam sob a mesma licença.',
   ]],
   ['Encerramento', [
     'Você pode excluir sua conta a qualquer momento pelo Perfil. Se o PYRE for encerrado, avisamos com pelo menos 30 dias para você exportar seus dados.',

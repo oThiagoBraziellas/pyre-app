@@ -31,6 +31,14 @@ export function suggestLoad(history: DoneSet[][], targetReps: number, daysSince:
   return { weightKg: kg, reps: Math.min(targetReps, Math.max(low, reps + 1)), reason: hard ? 'Última vez foi difícil. Mantém a carga.' : 'Mesma carga, uma repetição a mais.' };
 }
 
+/** Depois de uma série, o esforço informado ajusta a próxima. Nada muda sem a pessoa aceitar. */
+export function nextSet(done: DoneSet, next: DoneSet): Suggestion | null {
+  if (!done.effort || done.effort === 'ok' || !done.weightKg || next.weightKg !== done.weightKg) return null;
+  const up = done.effort === 'facil';
+  const kg = half(done.weightKg + loadStep(done.weightKg) * (up ? 1 : -1));
+  return kg > 0 ? { weightKg: kg, reps: next.reps, reason: up ? 'A última foi fácil. Sobe um pouco nas próximas.' : 'A última foi difícil. Alivia para manter as repetições.' } : null;
+}
+
 const INDIRECT: Record<string, string[]> = {
   Peito: ['Tríceps', 'Ombro'], Ombro: ['Tríceps'], Costas: ['Bíceps'], Quadríceps: ['Glúteos'], Posterior: ['Glúteos'],
 };

@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { apiConfigured, auth } from '@/integration/api';
+import { ApiError, apiConfigured, auth } from '@/integration/api';
 import { syncNow } from '@/integration/sync';
 import { useStore } from '@/state/store';
-import { Ask } from '@/ui/Caneta';
 import { Button, Field, Gap, Icon, Muted, Screen, TopBar, Txt } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
@@ -15,9 +14,9 @@ function Check({ value, onChange, children }: { value: boolean; onChange: (v: bo
   return (
     <Pressable accessibilityRole="checkbox" aria-checked={value} onPress={() => onChange(!value)}
       style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 8 }}>
-      <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: value ? colors.text : colors.textDim,
-        backgroundColor: value ? colors.text : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-        {value ? <Icon name="checkmark" size={15} color={colors.onLight} /> : null}
+      <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: value ? colors.accent : colors.textDim,
+        backgroundColor: value ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+        {value ? <Icon name="checkmark" size={15} color={colors.onPrimary} /> : null}
       </View>
       <View style={{ flex: 1 }}>{children}</View>
     </Pressable>
@@ -30,11 +29,10 @@ const Link = ({ label, onPress }: { label: string; onPress: () => void }) => (
 
 export default function Login() {
   const params = useLocalSearchParams<{ mode?: string }>();
-  const profile = useStore((s) => s.data.profile.me);
-  const setAuth = useStore((s) => s.setAuth);
-  const setOnboarded = useStore((s) => s.setOnboarded);
-  const toast = useStore((s) => s.showToast);
-  const [mode, setMode] = useState<Mode>(params.mode === 'login' || !profile ? 'entrar' : 'criar');
+  const kept = useStore((s) => s.data.profile.me);
+  const { signIn, setAuth, setOnboarded, showToast: toast } = useStore.getState();
+  const [mode, setMode] = useState<Mode>(params.mode === 'criar' ? 'criar' : 'entrar');
+  const [name, setName] = useState(kept?.name ?? '');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [consent, setConsent] = useState(false);
@@ -45,19 +43,10 @@ export default function Login() {
 
   const go = (m: Mode) => { setMode(m); setErr(null); setSent(false); };
 
-  const finish = async (verified: boolean) => {
-    if (!verified) { router.replace('/verificar'); return; }
-    const result = await syncNow();
-    if (!result.ok) toast(result.message);
-    const p = useStore.getState().data.profile.me;
-    if (!p) { router.replace('/onboarding'); return; }
-    setOnboarded(true);
-    router.replace('/hoje');
-  };
-
   const submit = async () => {
     if (busy || !apiConfigured()) return;
     const e = email.trim().toLowerCase();
+    if (mode === 'criar' && !name.trim()) return setErr('Como a gente te chama?');
     if (!EMAIL_RE.test(e)) return setErr('Confira o endereço de e-mail.');
     if (mode === 'esqueci') {
       setErr(null); setBusy(true);
@@ -71,43 +60,43 @@ export default function Login() {
     if (mode === 'criar' && !adult) return setErr('O PYRE é para maiores de 18 anos.');
     setErr(null); setBusy(true);
     try {
-      const r = mode === 'entrar' ? await auth.login(e, pass) : await auth.signup(e, pass, profile?.name, consent, adult);
-      setAuth({ token: r.token, userId: r.userId, email: e, emailVerified: r.emailVerified, refreshedAt: Date.now() });
-      await finish(r.emailVerified);
+      const r = mode === 'entrar' ? await auth.login(e, pass) : await auth.signup(e, pass, name.trim(), consent, adult);
+      await signIn({ token: r.token, userId: r.userId, email: e, name: r.name ?? (mode === 'criar' ? name.trim() : undefined), refreshedAt: Date.now() });
+      const sync = await syncNow();
+      const ready = !!useStore.getState().data.profile.me;
+      // Sem baixar os dados da conta, começar do zero apagaria o que já existe nela.
+      if (!sync.ok && !ready && mode === 'entrar') { setAuth(null); return setErr('Entrei, mas não consegui baixar seus dados. Confira a internet e tente de novo.'); }
+      if (!sync.ok) toast(sync.message);
+      if (ready) setOnboarded(true);
+      router.replace(ready ? '/hoje' : '/onboarding');
     } catch (x) {
-      setErr(x instanceof Error ? x.message : 'Falha ao entrar.');
+      const m = x instanceof ApiError && x.code === 'rede' ? 'Sem conexão. Para entrar é preciso internet.' : x instanceof Error ? x.message : 'Falha ao entrar.';
+      setErr(m);
     } finally { setBusy(false); }
   };
 
-  const title = mode === 'esqueci' ? 'Esqueceu a *senha?*'
-    : mode === 'criar' ? 'Guarda a sua *ficha*'
-    : 'Que bom te ver *de novo*';
-  const sub = mode === 'esqueci' ? 'A gente manda um link para criar outra.'
-    : mode === 'criar' ? 'Com uma conta, ela aparece em qualquer aparelho.'
-    : 'Use o e-mail e a senha da sua conta.';
+  const title = mode === 'esqueci' ? 'Esqueceu a senha?' : mode === 'criar' ? 'Faça sua carteirinha' : 'Bem-vindo de volta';
+  const sub = mode === 'esqueci' ? 'A gente manda um link para criar outra.' : mode === 'criar' ? 'Leva um minuto. Depois o app é todo seu.' : 'Passe o cartão e entre.';
 
   return (
     <Screen>
-      <TopBar onBack={() => {
+      <TopBar scene={mode === 'esqueci' ? 'esperar' : 'entrar'} title={title} note={sub} onBack={() => {
         if (busy) return;
         if (mode === 'esqueci') return go('entrar');
         if (router.canGoBack()) router.back(); else router.replace('/welcome');
       }} />
-      <Gap h={16} />
-      <Ask>{title}</Ask>
-      <Muted center style={{ marginTop: 16 }}>{sub}</Muted>
-      <Gap h={26} />
       {!apiConfigured() ? (
-        <Muted>Este aparelho está sem servidor configurado. Você pode usar o PYRE sem conta.</Muted>
+        <Muted>O servidor não está configurado nesta versão do app.</Muted>
       ) : sent ? (<>
         <Txt>Se existir uma conta com {email.trim()}, o link chega em alguns minutos. Confira também a caixa de spam.</Txt>
         <Gap h={18} />
         <Button title="Voltar para entrar" variant="outline" onPress={() => go('entrar')} />
       </>) : (<>
-        <Field label="E-mail" value={email} onChangeText={setEmail} placeholder="E-mail" keyboardType="email-address" autoFocus />
+        {mode === 'criar' ? <><Field label="Seu nome" value={name} onChangeText={setName} placeholder="Como te chamamos?" autoFocus words /><Gap h={10} /></> : null}
+        <Field label="E-mail" value={email} onChangeText={setEmail} placeholder="E-mail" keyboardType="email-address" autoFocus={mode !== 'criar'} onSubmit={mode === 'esqueci' ? submit : undefined} />
         {mode !== 'esqueci' && (<>
           <Gap h={10} />
-          <Field label="Senha" value={pass} onChangeText={setPass} placeholder={mode === 'criar' ? 'Senha (mínimo 8 caracteres)' : 'Senha'} secure />
+          <Field label="Senha" value={pass} onChangeText={setPass} placeholder={mode === 'criar' ? 'Senha (mínimo 8 caracteres)' : 'Senha'} secure onSubmit={submit} />
         </>)}
         {mode === 'criar' && (<>
           <Gap h={12} />
@@ -119,19 +108,13 @@ export default function Login() {
         </>)}
         {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
         <Gap h={16} />
-        <Button title={mode === 'entrar' ? 'Entrar' : mode === 'criar' ? 'Criar conta' : 'Enviar link'} variant="light" onPress={submit} loading={busy}
+        <Button title={mode === 'entrar' ? 'Entrar' : mode === 'criar' ? 'Criar conta' : 'Enviar link'} onPress={submit} loading={busy}
           disabled={!email.trim() || (mode !== 'esqueci' && !pass)} />
         <Gap h={14} />
         {mode === 'entrar' && <Button title="Esqueci a senha" variant="outline" small onPress={() => go('esqueci')} plain />}
-        {mode === 'entrar' && profile && <Button title="Criar conta nova" variant="outline" small onPress={() => go('criar')} plain />}
-        {mode === 'entrar' && !profile && <Muted size={13} center>Ainda não tem conta? Toque em Voltar e depois em Começar.</Muted>}
+        {mode === 'entrar' && <Button title="Criar conta" variant="outline" small onPress={() => go('criar')} plain />}
         {mode === 'criar' && <Button title="Já tenho conta" variant="outline" small onPress={() => go('entrar')} plain />}
       </>)}
-      {profile && mode !== 'esqueci' ? (<>
-        <Gap h={8} />
-        <Button title="Usar sem conta por enquanto" variant="outline" small disabled={busy} onPress={() => { setOnboarded(true); router.replace('/hoje'); }} plain />
-        <Muted size={12} center style={{ marginTop: 6 }}>Sem conta, os dados ficam só neste aparelho. Você cria a conta depois pelo Perfil e nada se perde.</Muted>
-      </>) : null}
     </Screen>
   );
 }

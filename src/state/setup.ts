@@ -4,12 +4,12 @@ import { hm, parseHM } from './time';
 export const MODULES: [ModuleKey, string][] = [
   ['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda'],
 ];
-export const DRAFT_KEY = 'setup.v4';
+export const DRAFT_KEY = 'setup.v5';
 
-export function initialSetup(p?: Profile, settings?: Settings) {
+export function initialSetup(p?: Profile, settings?: Settings, name = '') {
   return {
-    version: 4, step: 0,
-    name: p?.name ?? '',
+    version: 5, at: '', seen: [] as string[],
+    name: p?.name ?? name,
     sex: p?.sex ?? 'M' as NonNullable<Profile['sex']>,
     age: p ? String(p.ageYears) : '',
     height: p && p.bodyKnown !== false ? String(p.heightCm) : '',
@@ -36,11 +36,25 @@ export function initialSetup(p?: Profile, settings?: Settings) {
 
 export type Setup = ReturnType<typeof initialSetup>;
 
-/** Rascunho antigo sem treino nem dieta volta às áreas, sem perder respostas. */
+const ORDER = ['nome', 'areas', 'objetivo', 'treino', 'experiencia', 'lugar', 'musculos', 'dias', 'ano', 'sexo', 'idade', 'altura', 'peso', 'meta', 'caminho', 'movimento', 'comida', 'sono', 'estudo', 'trabalho', 'fim'] as const;
+export type StepKey = (typeof ORDER)[number];
+
+/** Perguntas que valem para estas respostas, em ordem. O passo é guardado pela chave: mudar uma resposta não desloca as outras. */
+export function stepsOf(d: Setup, initial: Setup, editing: boolean): StepKey[] {
+  const { treino, dieta, sono, estudos, agenda } = d.modules;
+  const physical = treino || dieta;
+  const goal = physical && !!d.height && !!d.weight && d.goal !== 'manutencao';
+  const on: Partial<Record<StepKey, boolean>> = {
+    nome: editing || !initial.name.trim(), // quem acabou de criar a conta já disse o nome
+    objetivo: physical, treino, experiencia: treino, lugar: treino && d.type === 'musculacao', musculos: treino && d.type === 'musculacao', dias: treino, ano: treino && d.days.length > 0,
+    sexo: physical, altura: physical, peso: physical, meta: goal, caminho: goal && !!d.target && d.target !== d.weight, movimento: physical, comida: dieta, sono, estudo: estudos, trabalho: agenda,
+  };
+  return ORDER.filter((k) => on[k] !== false);
+}
+
+/** Rascunho salvo por cima dos valores atuais. */
 export function restoreSetup(defaults: Setup, saved: Partial<Setup>): Setup {
-  const draft = { ...defaults, ...saved };
-  if (saved.version !== defaults.version && !draft.modules.treino && !draft.modules.dieta && draft.step > 1) draft.step = 1;
-  return { ...draft, version: defaults.version };
+  return { ...defaults, ...saved, version: defaults.version };
 }
 
 export const validTime = (s: string) => /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(s.trim());

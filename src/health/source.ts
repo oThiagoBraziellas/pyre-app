@@ -10,6 +10,8 @@ export async function status(): Promise<'ok' | 'falta' | 'nao'> { return 'nao'; 
 /** Pede as permissões. Falso quando a pessoa recusou tudo. */
 export async function connect(): Promise<boolean> { return false; }
 export async function read(_from: number, _to: number): Promise<HealthData> { return { sleep: [], weight: [], steps: [], restingBpm: null }; }
+/** O que a pessoa não liberou. `all`: nada foi liberado. */
+export async function missing(): Promise<{ list: string[]; all: boolean }> { return { list: [], all: false }; }
 /** Repetir o mesmo `id` atualiza o registro, não cria outro. */
 export async function write(_w: HealthWorkout[]): Promise<void> {}
 /** Abre os ajustes de saúde do aparelho, onde a permissão é retirada. */

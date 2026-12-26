@@ -1,16 +1,10 @@
-import { adjustLoad } from './loadAdjust';
-import { readiness } from './readiness';
+import { adjustLoad, shorten } from './loadAdjust';
 import { tplA } from './__fixtures__/workout';
 
-const r = (cut: number) => readiness(cut < 30 ? {} : cut < 90 ? { energy: 1 } : { energy: 1, sleepMin: 300 });
-
-test('normal não muda a ficha', () => {
-  expect(adjustLoad(tplA, r(0))).toEqual({ template: tplA, changes: [] });
-});
 
 test('15%: tira 1 série só dos compostos, mínimo 1', () => {
   const snapshot = JSON.stringify(tplA);
-  const res = adjustLoad(tplA, r(40));
+  const res = adjustLoad(tplA, 15);
   expect(res.changes).toEqual([{ exerciseId: 'supino', name: 'Supino reto', field: 'sets', before: 3, after: 2 }]);
   expect(res.template.exercises[0].sets).toHaveLength(2);
   expect(res.template.exercises[1].sets).toHaveLength(3);
@@ -20,7 +14,7 @@ test('15%: tira 1 série só dos compostos, mínimo 1', () => {
 });
 
 test('30%: 1 série de todos e −10% nos compostos a 0,5 kg', () => {
-  const res = adjustLoad(tplA, r(100));
+  const res = adjustLoad(tplA, 30);
   expect(res.changes).toEqual([
     { exerciseId: 'supino', name: 'Supino reto', field: 'sets', before: 3, after: 2 },
     { exerciseId: 'supino', name: 'Supino reto', field: 'weightKg', before: 62.5, after: 56.5 },
@@ -34,5 +28,15 @@ test('30%: 1 série de todos e −10% nos compostos a 0,5 kg', () => {
 
 test('ficha vazia', () => {
   const empty = { ...tplA, exercises: [] };
-  expect(adjustLoad(empty, r(100)).template.estMin).toBe(60);
+  expect(adjustLoad(empty, 30).template.estMin).toBe(60);
+});
+
+test('curta: cabe no tempo, mantém o composto e não mexe na ficha', () => {
+  const est = (e: { sets: unknown[] }[]) => e.reduce((n, x) => n + x.sets.length * 5, 0);
+  const snapshot = JSON.stringify(tplA);
+  const cut = shorten(tplA, 20, est);
+  expect(est(cut.exercises)).toBeLessThanOrEqual(20);
+  expect(cut.exercises[0].id).toBe('supino');
+  expect(shorten(tplA, 10, est).exercises.map((e) => [e.id, e.sets.length])).toEqual([['supino', 2]]);
+  expect(JSON.stringify(tplA)).toBe(snapshot);
 });

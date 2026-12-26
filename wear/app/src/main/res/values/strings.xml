@@ -1,0 +1,6 @@
+<resources>
+  <string name="app_name" translatable="false">PYRE</string>
+  <string-array name="android_wear_capabilities" translatable="false">
+    <item>pyre_relogio</item>
+  </string-array>
+</resources>

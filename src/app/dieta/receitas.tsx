@@ -24,9 +24,9 @@ export default function Receitas() {
   const target = open && plan.find((m) => m.id === open.slot);
   return (
     <Screen>
-      <TopBar title="Receitas" note={avoid.length ? `Sem ${avoid.join(', ').toLowerCase()}` : 'Ingredientes da tabela TACO'} onBack={() => goBack('/dieta')} />
+      <TopBar scene="cozinhar" title="Receitas" note={avoid.length ? `Sem ${avoid.join(', ').toLowerCase()}` : 'Ingredientes da tabela TACO'} onBack={() => goBack('/dieta')} />
       <Row style={{ gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>{[...SLOTS, ['proteina', 'Muita proteína'], ['rapida', 'Até 10 minutos']].map(([k, l]) => <Chip key={k} label={l} active={slot === k} onPress={() => setSlot(slot === k ? null : k as typeof slot)} />)}</Row>
-      {!list.length ? <PyreEmpty mood="pensando">Nenhuma receita com esse filtro.</PyreEmpty> : null}
+      {!list.length ? <PyreEmpty move="procurar">Nenhuma receita com esse filtro.</PyreEmpty> : null}
       {list.map((r) => { const t = nutrientsOf(r.items); return (
         <Card key={r.id} style={{ marginBottom: 10, paddingVertical: 14 }} onPress={() => setOpen(r)}><Row style={{ gap: 16 }}>
           <Ring size={74} stroke={7} value={(t.proteinG * 4) / t.kcal}><Txt size={18} weight="bold" num>{Math.round(t.proteinG)}</Txt><Muted size={11}>g prot.</Muted></Ring>

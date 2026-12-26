@@ -1,4 +1,4 @@
-import { changed, nightsFrom, weightsFrom } from './health';
+import { changed, nightsFrom, onePerDate, readFrom, weightsByDate, weightsFrom, workoutsToSend } from './health';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime();
 const span = (start: number, end: number, source = 'relogio') => ({ start, end, source });
@@ -31,4 +31,32 @@ test('peso: vale a última pesagem do dia e valores absurdos saem', () => {
 test('só regrava o que mudou', () => {
   const a = { id: 'saude-1', kg: 75 };
   expect(changed({ 'saude-1': a }, [{ ...a }, { id: 'saude-2', kg: 74 }])).toEqual([{ id: 'saude-2', kg: 74 }]);
+});
+
+test('o registro feito à mão vence o importado, em qualquer ordem', () => {
+  const mao = { id: '2026-12-26', date: '2026-12-26', kg: 75 };
+  const fora = { id: 'saude-2026-12-26', date: '2026-12-26', kg: 80 };
+  const antes = { id: 'saude-2026-12-25', date: '2026-12-25', kg: 79 };
+  expect(onePerDate([mao, fora]).get('2026-12-26')).toBe(mao);
+  expect(weightsByDate([fora, mao, antes])).toEqual([antes, mao]);
+});
+
+test('a leitura começa ao meio-dia, sem cortar uma noite', () => {
+  expect(readFrom(at(31, 2))).toBe(at(1, 12));
+});
+
+describe('treinos enviados', () => {
+  const s = (id: string, start: number, end: number | null, templateId = 'a') => ({ id, templateId, startedAt: start, endedAt: end, metrics: { kcalEst: 300 } });
+  const since = at(26, 12);
+  test('só os concluídos depois de conectar e ainda não enviados', () => {
+    const list = [s('antes', at(26, 8), at(26, 9)), s('novo', at(26, 13), at(26, 14)), s('aberto', at(26, 15), null), s('enviado', at(26, 16), at(26, 17)), s('hiit', at(26, 18), at(26, 19), 'intervalado')];
+    expect(workoutsToSend(list, [], since, ['enviado'])).toEqual([{ id: 'novo', kind: 'forca', title: 'Treino de força', start: at(26, 13), end: at(26, 14), kcal: 300 }]);
+  });
+  test('duração inválida não trava a fila', () => {
+    expect(workoutsToSend([s('zero', at(26, 13), at(26, 13)), s('esquecido', at(24, 8), at(26, 14))], [], since, [])).toEqual([]);
+  });
+  test('corrida leva a distância', () => {
+    const run = { id: 'run-1', startedAt: at(26, 13), endedAt: at(26, 14), metrics: { distanceM: 5000, kcal: 350 } };
+    expect(workoutsToSend([], [run], since, [])).toEqual([{ id: 'run-1', kind: 'corrida', title: 'Corrida', start: at(26, 13), end: at(26, 14), kcal: 350, meters: 5000 }]);
+  });
 });

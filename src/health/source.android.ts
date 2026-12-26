@@ -3,14 +3,13 @@ import {
   aggregateGroupByPeriod, ExerciseType, getGrantedPermissions, getSdkStatus, initialize, insertRecords, openHealthConnectSettings,
   readRecords, requestPermission, SdkAvailabilityStatus, SleepStageType, type HealthConnectRecord, type Permission, type RecordType,
 } from 'react-native-health-connect';
-import { localDate } from '@/engines/health';
 import type { HealthData, HealthWorkout } from './source';
 
 export const hub: string | null = 'Health Connect';
-const PERMISSIONS: Permission[] = [
-  { accessType: 'read', recordType: 'SleepSession' }, { accessType: 'read', recordType: 'Weight' },
-  { accessType: 'read', recordType: 'Steps' }, { accessType: 'read', recordType: 'RestingHeartRate' },
-  { accessType: 'write', recordType: 'ExerciseSession' }, { accessType: 'write', recordType: 'Distance' }, { accessType: 'write', recordType: 'TotalCaloriesBurned' },
+const PERMISSIONS: (Permission & { label: string })[] = [
+  { accessType: 'read', recordType: 'SleepSession', label: 'sono' }, { accessType: 'read', recordType: 'Weight', label: 'peso' },
+  { accessType: 'read', recordType: 'Steps', label: 'passos' }, { accessType: 'read', recordType: 'RestingHeartRate', label: 'batimento em repouso' },
+  { accessType: 'write', recordType: 'ExerciseSession', label: 'treinos' }, { accessType: 'write', recordType: 'Distance', label: 'distância' }, { accessType: 'write', recordType: 'TotalCaloriesBurned', label: 'calorias' },
 ];
 const ASLEEP: number[] = [SleepStageType.SLEEPING, SleepStageType.LIGHT, SleepStageType.DEEP, SleepStageType.REM];
 
@@ -24,6 +23,11 @@ const granted = async () => {
   const list = await getGrantedPermissions();
   return (accessType: string, recordType: string) => list.some((p) => p.accessType === accessType && p.recordType === recordType);
 };
+export async function missing() {
+  const can = await granted();
+  const list = PERMISSIONS.filter((p) => !can(p.accessType, p.recordType)).map((p) => p.label);
+  return { list, all: list.length === PERMISSIONS.length };
+}
 
 async function all<T extends RecordType>(type: T, startTime: string, endTime: string) {
   const out: Awaited<ReturnType<typeof readRecords<T>>>['records'] = [];
@@ -48,9 +52,9 @@ export async function read(from: number, to: number): Promise<HealthData> {
   }
   if (can('read', 'Weight')) data.weight = (await all('Weight', a, b)).map((r) => ({ at: Date.parse(r.time), kg: r.weight.inKilograms }));
   if (can('read', 'Steps')) {
-    // Período por dia exige hora local, sem fuso. O agregado já tira passos repetidos entre aparelhos.
-    const local = (t: number) => `${localDate(t)}T${new Date(t).toTimeString().slice(0, 8)}`;
-    const groups = await aggregateGroupByPeriod({ recordType: 'Steps', timeRangeFilter: { operator: 'between', startTime: `${localDate(from)}T00:00:00`, endTime: local(to) }, timeRangeSlicer: { period: 'DAYS', length: 1 } });
+    // A biblioteca converte para a hora local por dentro. O agregado já tira passos repetidos entre aparelhos.
+    const midnight = new Date(from); midnight.setHours(0, 0, 0, 0);
+    const groups = await aggregateGroupByPeriod({ recordType: 'Steps', timeRangeFilter: { operator: 'between', startTime: midnight.toISOString(), endTime: b }, timeRangeSlicer: { period: 'DAYS', length: 1 } });
     data.steps = groups.map((g) => ({ date: g.startTime.slice(0, 10), count: g.result.COUNT_TOTAL ?? 0 }));
   }
   if (can('read', 'RestingHeartRate')) {

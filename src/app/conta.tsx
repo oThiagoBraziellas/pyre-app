@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, Share } from 'react-native';
 import { router } from 'expo-router';
 import { auth } from '@/integration/api';
-import { wipe } from '@/state/db';
+import { syncNow } from '@/integration/sync';
 import { useStore } from '@/state/store';
 import { todayISO } from '@/state/time';
 import { TopBar, Button, Card, Field, Gap, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
@@ -19,7 +19,7 @@ function download(name: string, text: string, type: string) {
 export default function Conta() {
   const session = useStore((s) => s.auth);
   const setAuth = useStore((s) => s.setAuth);
-  const setOnboarded = useStore((s) => s.setOnboarded);
+  const reset = useStore((s) => s.reset);
   const toast = useStore((s) => s.showToast);
   const [sheet, setSheet] = useState<null | 'senha' | 'excluir'>(null);
   const [cur, setCur] = useState('');
@@ -28,18 +28,7 @@ export default function Conta() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  if (!session) {
-    return (
-      <Screen>
-        <Gap h={24} />
-        <Txt size={24} weight="semibold">Sem conta</Txt>
-        <Gap h={8} />
-        <Muted>Seus dados estão só neste aparelho. Crie uma conta para guardar tudo na nuvem.</Muted>
-        <Gap h={20} />
-        <Button title="Criar conta ou entrar" onPress={() => router.push('/login')} />
-      </Screen>
-    );
-  }
+  if (!session) return null;
 
   const close = () => { setSheet(null); setCur(''); setNext(''); setConfirm(''); setErr(''); };
 
@@ -58,6 +47,9 @@ export default function Conta() {
   const exportData = async (format: 'json' | 'csv') => {
     setBusy(true);
     try {
+      // O arquivo sai do servidor: o que ainda está só no aparelho precisa subir antes.
+      const sync = await syncNow();
+      if (!sync.ok) return toast(`${sync.message} O arquivo só sai completo depois de sincronizar.`);
       const r = await auth.exportData();
       const { csv, ...rest } = r;
       const text = format === 'csv' ? csv : JSON.stringify(rest, null, 2);
@@ -73,8 +65,7 @@ export default function Conta() {
     setBusy(true); setErr('');
     try {
       await auth.deleteAccount(confirm);
-      setAuth(null); setOnboarded(false); await wipe();
-      useStore.setState((s) => ({ data: Object.fromEntries(Object.keys(s.data).map((k) => [k, {}])) as typeof s.data }));
+      await reset();
       close();
       router.replace('/welcome');
       toast('Conta e dados excluídos.');
@@ -84,16 +75,7 @@ export default function Conta() {
 
   return (
     <Screen>
-      <TopBar title="Conta" note={session.email} onBack={() => (router.canGoBack() ? router.back() : router.replace('/perfil'))} />
-      {session.emailVerified === false && (<>
-        <Card>
-          <Txt weight="semibold">E-mail ainda não confirmado</Txt>
-          <Muted size={13} style={{ marginTop: 4 }}>Enquanto não confirmar, seus dados ficam só neste aparelho.</Muted>
-          <Gap h={10} />
-          <Button title="Confirmar e-mail" small onPress={() => router.push('/verificar')} />
-        </Card>
-        <Gap h={14} />
-      </>)}
+      <TopBar scene="entrar" title="Conta" note={session.email} onBack={() => (router.canGoBack() ? router.back() : router.replace('/perfil'))} />
       <Card>
         <Txt weight="semibold">Senha</Txt>
         <Muted size={13} style={{ marginTop: 4 }}>Trocar a senha encerra a sessão nos outros aparelhos.</Muted>

@@ -15,14 +15,14 @@ export function useNow(intervalMs = 30000) {
 export function useDayPlan(date: string) {
   const plan = useStore((s) => s.data.blocks[date]);
   const hasProfile = useStore((s) => !!s.data.profile.me);
-  useEffect(() => { if (!plan && hasProfile) ensureDayPlan(date); }, [plan, hasProfile, date]);
+  const events = useStore((s) => s.data.events); const agenda = useStore((s) => s.data.settings.main?.modules.agenda);
+  useEffect(() => { if (hasProfile) ensureDayPlan(date); }, [plan, hasProfile, date, events, agenda]);
   return plan;
 }
 
 export function useSleepState() {
   const settings = useStore((s) => s.data.settings.main);
-  useStore((s) => s.data.sleep); // recalcula quando a noite ou o check-in mudam
-  useStore((s) => s.data.checkins);
+  useStore((s) => s.data.sleep); // recalcula quando a noite muda
   return settings ? computeSleep(settings) : null;
 }
 

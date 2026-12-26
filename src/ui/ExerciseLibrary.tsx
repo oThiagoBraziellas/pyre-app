@@ -14,9 +14,9 @@ const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, 
 const PAGE = 24;
 
 /** Com `onAdd` escolhe um exercício; sem, abre a página dele. */
-export function ExerciseLibrary({ onAdd }: { onAdd?: (exercise: CatalogExercise) => void }) {
+export function ExerciseLibrary({ onAdd, muscle = 'Todos' }: { onAdd?: (exercise: CatalogExercise) => void; /** grupo já filtrado ao abrir */ muscle?: string }) {
   const [query, setQuery] = useState('');
-  const [group, setGroup] = useState('Todos');
+  const [group, setGroup] = useState(muscle);
   const [equip, setEquip] = useState('');
   const [shown, setShown] = useState(PAGE);
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -52,7 +52,7 @@ export function ExerciseLibrary({ onAdd }: { onAdd?: (exercise: CatalogExercise)
       {chips(EQUIPS, equip, v => setEquip(v === equip ? '' : v))}
       <Muted size={13} num style={{ marginTop: 4 }}>{found.length} {found.length === 1 ? 'exercício' : 'exercícios'}</Muted>
       <ScrollView style={onAdd ? { maxHeight: 380 } : undefined} keyboardShouldPersistTaps="handled">
-        {!found.length && <PyreEmpty mood="pensando">Nenhum exercício neste filtro.</PyreEmpty>}
+        {!found.length && <PyreEmpty move="procurar">Nenhum exercício neste filtro.</PyreEmpty>}
         {found.slice(0, shown).map(e => {
           const starred = favorites.includes(e.key);
           return (

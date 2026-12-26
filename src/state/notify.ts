@@ -19,3 +19,16 @@ export async function alertAt(id: string, at: number | null, title = '', body = 
     });
   } catch { /* sem permissão ou no Expo Go: o cronômetro na tela continua certo */ }
 }
+
+/** Aviso que repete todo dia no minuto `min` do dia. `null` cancela. Só pede permissão quando a pessoa liga um lembrete. */
+export async function dailyAt(id: string, min: number | null, title = '', body = '') {
+  try {
+    await Notifications.cancelScheduledNotificationAsync(id);
+    if (min === null || !(await Notifications.requestPermissionsAsync()).granted) return;
+    if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('lembretes', { name: 'Lembretes', importance: Notifications.AndroidImportance.DEFAULT });
+    await Notifications.scheduleNotificationAsync({
+      identifier: id, content: { title, body },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: Math.floor(min / 60), minute: min % 60, channelId: 'lembretes' },
+    });
+  } catch { /* sem permissão: o app segue igual */ }
+}

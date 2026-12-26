@@ -84,10 +84,7 @@ function Conversation() {
     setError('');
     if (turn.proposal && permission(access, turn.proposal) === 'auto') void commit(turn.proposal, turn, false);
     const session = getState().auth;
-    if (reply.fallback && session) {
-      if (session.emailVerified === false) setTurns(list => list.map(t => t.key === turn.key ? { ...t, thinking: false, text: 'Confirme seu e-mail para usar o assistente online.' } : t));
-      else void askOnline(turn, turns);
-    }
+    if (reply.fallback && session) void askOnline(turn, turns);
   }
 
   async function askOnline(turn: Turn, previous: Turn[]) {

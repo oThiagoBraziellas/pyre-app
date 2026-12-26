@@ -27,7 +27,7 @@ export default function Jejum() {
   return (
     <Screen footer={open ? <Button title="Encerrar jejum" variant={st!.done ? 'primary' : 'outline'} onPress={() => { putWithUndo('fasts', { ...open, endedAt: Date.now() }, 'Jejum encerrado.'); void alertAt('jejum', null, '', ''); }} />
       : <Button title={`Começar ${goalH} horas agora`} icon="play" onPress={() => { const startedAt = Date.now(); putWithUndo('fasts', { id: newId(), startedAt, endedAt: null, goalH }, 'Jejum começou.'); void alertAt('jejum', startedAt + goalH * 3600000, 'Janela aberta', `Você completou ${goalH} horas de jejum.`); }} />}>
-      <TopBar title="Jejum" onBack={() => goBack('/dieta')} />
+      <TopBar scene="esperar" title="Jejum" onBack={() => goBack('/dieta')} />
       <View style={{ alignItems: 'center', paddingVertical: 18 }}>
         <Ring size={size} stroke={16} value={st?.value ?? 0}>
           <PyreHero mood={st?.done ? 'feliz' : open ? 'sono' : 'normal'} size={size * 0.4} />

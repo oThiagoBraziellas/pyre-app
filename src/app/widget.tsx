@@ -34,8 +34,7 @@ export default function Widget() {
     setChoosing(false);
   };
   const d = new Date(now.ms);
-  const readiness = b?.kind === 'treino' && settings?.modules.sono ? sleep?.readiness : null;
-  const load = readiness?.message ?? '';
+  const load = b?.kind === 'treino' && plan?.variant ? (plan.variant.kind === 'curta' ? 'versão curta' : 'versão leve') : '';
   const body = b ? [b.title, hm(b.start), b.durationMin + ' min', load].filter(Boolean).join(' · ') : '';
   const cap = pushCap(sent, settings?.pushCap ?? 4);
 
@@ -84,7 +83,7 @@ export default function Widget() {
 
   return (
     <Screen>
-      <TopBar title="Widget e notificações" onBack={() => goBack('/perfil')} />
+      <TopBar scene="celular" title="Widget e notificações" onBack={() => goBack('/perfil')} />
       <Txt center size={18}>{WEEK[d.getDay()]}, {d.getDate()} de {MONTHS[d.getMonth()]}</Txt>
       <Txt center size={84} weight="regular" num style={{ lineHeight: 96 }}>{hm(now.min)}</Txt>
       <Gap />

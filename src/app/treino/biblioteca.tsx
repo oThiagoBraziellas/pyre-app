@@ -6,7 +6,7 @@ import { ExerciseLibrary } from '@/ui/ExerciseLibrary';
 export default function Biblioteca() {
   return (
     <Screen scroll={false}>
-      <TopBar title="Exercícios" onBack={() => router.canGoBack() ? router.back() : router.replace('/treino')} />
+      <TopBar scene="supino" title="Exercícios" onBack={() => router.canGoBack() ? router.back() : router.replace('/treino')} />
       <ExerciseLibrary />
     </Screen>
   );

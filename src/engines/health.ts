@@ -52,3 +52,33 @@ export function weightsFrom(samples: { at: number; kg: number }[]) {
 /** Só o que mudou, para não regravar o banco a cada abertura. */
 export const changed = <T extends { id: string }>(current: Record<string, T>, next: T[]) =>
   next.filter((n) => JSON.stringify(current[n.id]) !== JSON.stringify(n));
+
+/** Um registro por data: o feito à mão (id igual à data) vence o que veio de fora. */
+export function onePerDate<T extends { id: string; date: string }>(list: T[]): Map<string, T> {
+  const out = new Map<string, T>();
+  for (const x of list) if (x.id === x.date || !out.has(x.date)) out.set(x.date, x);
+  return out;
+}
+/** Um peso por data, do mais antigo ao mais novo. */
+export const weightsByDate = <T extends { id: string; date: string }>(list: T[]) =>
+  [...onePerDate(list).values()].sort((a, b) => a.date.localeCompare(b.date));
+
+/** Início da leitura: meio-dia, 30 dias atrás. Começar de madrugada cortaria uma noite no meio e a regravaria menor. */
+export function readFrom(now: number) {
+  const d = new Date(now); d.setDate(d.getDate() - 30); d.setHours(12, 0, 0, 0);
+  return +d;
+}
+
+interface Done { id: string; startedAt: number; endedAt: number | null }
+/** Treinos de força e corridas concluídos depois de conectar e ainda não enviados. */
+export function workoutsToSend(
+  sessions: (Done & { templateId: string; title?: string; metrics: { kcalEst: number } | null })[],
+  runs: (Done & { metrics: { distanceM: number; kcal: number } })[], since: number, sent: string[],
+) {
+  const due = (x: Done) => x.endedAt !== null && x.endedAt >= since && !sent.includes(x.id)
+    && x.endedAt > x.startedAt && x.endedAt - x.startedAt <= 24 * 60 * MIN;
+  return [
+    ...sessions.filter((s) => s.templateId !== 'intervalado' && due(s)).map((s) => ({ id: s.id, kind: 'forca' as const, title: s.title ?? 'Treino de força', start: s.startedAt, end: s.endedAt!, kcal: s.metrics?.kcalEst ?? 0 })),
+    ...runs.filter(due).map((r) => ({ id: r.id, kind: 'corrida' as const, title: 'Corrida', start: r.startedAt, end: r.endedAt!, kcal: r.metrics.kcal, meters: r.metrics.distanceM })),
+  ];
+}

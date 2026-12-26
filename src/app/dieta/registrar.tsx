@@ -10,19 +10,21 @@ import { newId } from '@/state/db';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { foodById, matchFood, TACO } from '@/state/taco';
 import { fmtInt, todayISO } from '@/state/time';
-import { Button, Card, Field, Gap, Icon, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
+import { Button, Card, Field, Gap, Icon, Muted, Row, Screen, Section, Sheet, TopBar, Txt, IconButton } from '@/ui/components';
 import { setBlockStatus } from '@/ui/hooks';
 import { colors, radius } from '@/ui/theme';
 
 type Mode = 'foto' | 'galeria' | 'texto';
 
 export default function Registrar() {
-  const { meal, add, product } = useLocalSearchParams<{ meal?: string; add?: string; product?: string }>();
+  const { meal, add, product, log } = useLocalSearchParams<{ meal?: string; add?: string; product?: string; log?: string }>();
   const planned = useStore((s) => (meal ? s.data.mealplan[meal] : undefined));
+  // Reabrir uma refeição já registrada mostra o que foi comido, não o cardápio.
+  const [logged] = useState(() => { const all = useStore.getState().data.meals; return log ? all[log] : meal ? all[`${todayISO()}-${meal}`] : undefined; });
   const usage = useStore((s) => s.data.settings.main?.aiDailyLimit ?? 5);
   const [mode, setMode] = useState<Mode>('texto');
   const [text, setText] = useState('');
-  const [items, setItems] = useState<FoodPortion[]>(planned?.option.items ?? []);
+  const [items, setItems] = useState<FoodPortion[]>(logged?.items ?? planned?.option.items ?? []);
   const [unmatched, setUnmatched] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -62,7 +64,6 @@ export default function Registrar() {
     if (!quota.allowed) { setMsg('Limite diário de leituras atingido.'); return; }
     const session = useStore.getState().auth;
     if (!apiConfigured() || !session) { setMsg('A leitura por foto precisa de conta e internet. Escreva o que comeu.'); return; }
-    if (session.emailVerified === false) { setMsg('Confirme seu e-mail para usar a leitura por foto.'); return; }
     const picker = await import('expo-image-picker');
     if (source === 'foto') {
       const perm = await picker.requestCameraPermissionsAsync();
@@ -94,10 +95,21 @@ export default function Registrar() {
 
   const confirm = () => {
     const list = text.trim() && parsed ? parsed.items : items;
-    const date = todayISO();
-    const id = planned ? `${date}-${planned.id}` : `${date}-${Date.now().toString(36)}`;
-    putWithUndo('meals', { id, date, mealId: planned?.id ?? null, title: planned?.title ?? 'Refeição avulsa', items: list, at: Date.now() }, 'Refeição registrada.');
+    const date = logged?.date ?? todayISO();
+    const id = logged?.id ?? (planned ? `${date}-${planned.id}` : `${date}-${Date.now().toString(36)}`);
+    putWithUndo('meals', { id, date, mealId: logged?.mealId ?? planned?.id ?? null, title: logged?.title ?? planned?.title ?? 'Refeição avulsa', items: list, at: logged?.at ?? Date.now() }, logged ? 'Refeição atualizada.' : 'Refeição registrada.');
     if (planned) setBlockStatus(date, `meal-${planned.id}`, 'feito', 'Refeição registrada.');
+    goBack('/dieta');
+  };
+
+  const erase = () => {
+    if (!logged) return;
+    const s = useStore.getState();
+    const day = s.data.blocks[logged.date]; const blockId = `meal-${logged.mealId}`;
+    const mark = (status: 'pendente' | 'feito') => { const d = useStore.getState().data.blocks[logged.date]; if (d) useStore.getState().put('blocks', { ...d, blocks: d.blocks.map((b) => b.id === blockId ? { ...b, status } : b) }); };
+    const wasDone = !!logged.mealId && !!day?.blocks.some((b) => b.id === blockId && b.status === 'feito');
+    s.remove('meals', logged.id); if (wasDone) mark('pendente');
+    s.showToast('Refeição apagada.', () => { useStore.getState().put('meals', logged); if (wasDone) mark('feito'); });
     goBack('/dieta');
   };
 
@@ -111,7 +123,7 @@ export default function Registrar() {
         </Row>
       </View>
     }>
-      <TopBar title={planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'} note={`Leituras de foto hoje: ${quota.label}`} onBack={() => goBack('/dieta')} />
+      <TopBar scene="comer" title={logged ? logged.title : planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'} note={`Leituras de foto hoje: ${quota.label}`} onBack={() => goBack('/dieta')} right={logged ? <IconButton name="trash-outline" label="Apagar refeição" color={colors.onPrimary} onPress={erase} /> : undefined} />
       <Gap h={14} />
       <Row style={{ backgroundColor: colors.surface3, borderRadius: radius.md, padding: 3 }}>
         {(['foto', 'galeria', 'texto'] as Mode[]).map((m) => (
@@ -132,7 +144,7 @@ export default function Registrar() {
       )}
       {msg ? <Txt color={colors.textMuted} style={{ marginTop: 8 }}>{msg}</Txt> : null}
       <Txt size={19} weight="semibold" style={{ marginTop: 22, marginBottom: 10 }}>Confira os alimentos</Txt>
-      {reviewList.length === 0 ? <PyreEmpty mood="curioso">Escreva o que comeu, leia um código ou use uma refeição salva.</PyreEmpty> : reviewList.map((it, i) => {
+      {reviewList.length === 0 ? <PyreEmpty move="comer">Escreva o que comeu, leia um código ou use uma refeição salva.</PyreEmpty> : reviewList.map((it, i) => {
         const n = nutrientsOf([it]);
         return (
           <View key={`${it.food.id}-${i}`} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
@@ -142,11 +154,11 @@ export default function Registrar() {
                 <Muted size={12} num>{fmtInt(n.kcal)} kcal · {Math.round(n.proteinG)} g proteína</Muted>
               </View>
               <Row style={{ gap: 4 }}>
-                <Pressable onPress={() => editGrams(i, -10)} accessibilityRole="button" accessibilityLabel={`Menos 10 g de ${it.food.name}`} hitSlop={6}
-                  style={{ width: 30, height: 30, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="remove" size={16} /></Pressable>
+                <Pressable onPress={() => editGrams(i, -10)} accessibilityRole="button" accessibilityLabel={`Menos 10 g de ${it.food.name}`} 
+                  style={{ width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="remove" size={16} /></Pressable>
                 <Txt size={13} num style={{ minWidth: 44, textAlign: 'center' }}>{it.grams} g</Txt>
-                <Pressable onPress={() => editGrams(i, 10)} accessibilityRole="button" accessibilityLabel={`Mais 10 g de ${it.food.name}`} hitSlop={6}
-                  style={{ width: 30, height: 30, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="add" size={16} /></Pressable>
+                <Pressable onPress={() => editGrams(i, 10)} accessibilityRole="button" accessibilityLabel={`Mais 10 g de ${it.food.name}`} 
+                  style={{ width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="add" size={16} /></Pressable>
               </Row>
               <Pressable onPress={() => removeItem(i)} accessibilityLabel={`Remover ${it.food.name}`} hitSlop={8}><Icon name="close" color={colors.textMuted} /></Pressable>
             </Row>

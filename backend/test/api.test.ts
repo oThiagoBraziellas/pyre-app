@@ -152,9 +152,9 @@ describe('funções', () => {
     expect((await api.call('GET', '/fn/push-key')).json).toEqual({ publicKey: 'BPUBLICA' });
   });
 
-  it('send-push respeita settings.push_cap', async () => {
+  it('send-push respeita settings.pushCap', async () => {
     const u = await newUser(api);
-    await api.call('POST', '/sync/push', { token: u.token, body: { ops: [doc({ collection: 'settings', id: 's', data: { push_cap: 2 } })] } });
+    await api.call('POST', '/sync/push', { token: u.token, body: { ops: [doc({ collection: 'settings', id: 's', data: { pushCap: 2 } })] } });
     const subscription = { endpoint: 'https://push.exemplo/abc', keys: { p256dh: 'p', auth: 'a' } };
     const r1 = await api.call('POST', '/fn/send-push', { token: u.token, body: { subscription, title: 'Oi', body: 'b' } });
     expect(r1.json).toEqual({ sent: true, remainingToday: 1 });
@@ -174,14 +174,14 @@ describe('funções', () => {
     expect(stored.rows[0].token_hash).not.toBe(w.json.token);
     expect(stored.rows[0].token_hash).toMatch(/^[0-9a-f]{64}$/);
 
-    const start = new Date(Date.now() - 10 * 60_000).toISOString();
-    const end = new Date(Date.now() + 50 * 60_000).toISOString();
+    // Mesmo formato que o app salva: um plano por data, horários em minutos do dia.
+    const day = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
     await api.call('POST', '/sync/push', { token: u.token, body: { ops: [
-      doc({ collection: 'blocks', id: 'b1', data: { title: 'Treino A', start, end, loadNote: '-10%' } }),
-      doc({ collection: 'settings', id: 's', data: { readiness: 'reduzir' } }),
+      doc({ collection: 'blocks', id: day, data: { id: day, loadAdjusted: true, blocks: [
+        { id: 'a', title: 'Já feito', start: 0, durationMin: 1440, status: 'feito' }, { id: 'b', title: 'Treino A', start: 0, durationMin: 1440, status: 'pendente' }] } }),
     ] } });
     const now = await api.call('GET', `/fn/widget-now?t=${w.json.token}`);
-    expect(now.json).toEqual({ title: 'Treino A', start, readiness: 'reduzir', loadNote: '-10%' });
+    expect(now.json).toEqual({ title: 'Treino A', start: `${day}T03:00:00.000Z`, readiness: null, loadNote: 'Versão mais leve' });
 
     const s = await api.call('POST', '/fn/token-issue', { token: u.token, body: { scope: 'sleep-intake' } });
     // token de escopo errado não serve
@@ -199,20 +199,17 @@ describe('funções', () => {
 });
 
 describe('conta', () => {
-  it('sem verificar o e-mail, sync é bloqueado; o link libera e não serve duas vezes', async () => {
-    const u = await newUser(api, { verify: false });
-    const blocked = await api.call('GET', '/sync/pull', { token: u.token });
-    expect(blocked.status).toBe(403);
-    expect(blocked.json.error).toBe('email_nao_verificado');
-    expect((await api.call('GET', '/auth/me', { token: u.token })).json.emailVerified).toBe(false);
-    const t = tokenFromMail(api, u.email);
-    expect((await api.call('POST', '/auth/verify-email', { body: { token: t } })).status).toBe(200);
-    expect((await api.call('POST', '/auth/verify-email', { body: { token: t } })).json.error).toBe('link_expirado');
+  it('conta nova sincroniza na hora, sem confirmar e-mail e sem receber mensagem', async () => {
+    const u = await newUser(api);
     expect((await api.call('GET', '/sync/pull', { token: u.token })).status).toBe(200);
+    // Apps já instalados param de sincronizar se isto vier falso.
+    expect((await api.call('GET', '/auth/me', { token: u.token })).json.emailVerified).toBe(true);
+    expect(api.mails.filter((m) => m.to === u.email)).toHaveLength(0);
+    expect((await api.call('POST', '/auth/verify-email', { body: { token: 'x'.repeat(43) } })).status).toBe(404);
   });
   it('prefixo /v1 funciona e /config é público', async () => {
     const r = await api.call('GET', '/v1/config');
-    expect(r.json).toMatchObject({ minAppVersion: '1.0.0', requireEmailVerification: true });
+    expect(r.json).toMatchObject({ minAppVersion: '1.0.0' });
   });
   it('redefinir senha: resposta igual para e-mail inexistente; link de uso único; sessão antiga cai', async () => {
     const u = await newUser(api);

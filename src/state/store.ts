@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { COLLECTIONS, type CollectionName, type Collections } from './models';
-import { loadAll, newId, writeDoc, getMeta, setMeta } from './db';
+import { loadAll, newId, writeDoc, getMeta, setMeta, wipe } from './db';
 
 type Bag = { [K in CollectionName]: Record<string, Collections[K]> };
 
@@ -11,7 +11,7 @@ interface State {
   onboarded: boolean;
   data: Bag;
   toast: Toast | null;
-  auth: { token: string; email: string; userId: string; emailVerified?: boolean; refreshedAt?: number } | null;
+  auth: { token: string; email: string; userId: string; name?: string; refreshedAt?: number } | null;
   syncState: { at: number | null; pending: number; error: string | null };
   init: () => Promise<void>;
   put: <K extends CollectionName>(c: K, item: Collections[K] & { id: string }) => Promise<void>;
@@ -20,6 +20,8 @@ interface State {
   showToast: (text: string, undo?: () => void) => void;
   hideToast: () => void;
   setAuth: (a: State['auth']) => void;
+  signIn: (a: NonNullable<State['auth']>) => Promise<void>;
+  reset: () => Promise<void>;
   setSync: (s: Partial<State['syncState']>) => void;
   hydrateRemote: (docs: { collection: string; id: string; data: unknown; deleted: boolean }[]) => void;
 }
@@ -43,7 +45,9 @@ export const useStore = create<State>((set, get) => ({
       }
       const onboarded = (await getMeta('onboarded')) === '1';
       const authRaw = await getMeta('auth');
-      set({ data: bag, onboarded, auth: authRaw ? JSON.parse(authRaw) : null, ready: true });
+      const auth = authRaw ? JSON.parse(authRaw) : null;
+      if (auth && !(await getMeta('owner'))) await setMeta('owner', auth.userId);
+      set({ data: bag, onboarded, auth, ready: true });
     } catch (e) {
       console.warn('Falha ao abrir o banco local', e);
       set({ ready: true });
@@ -65,7 +69,18 @@ export const useStore = create<State>((set, get) => ({
   setOnboarded: (v) => { set({ onboarded: v }); void setMeta('onboarded', v ? '1' : '0'); },
   showToast: (text, undo) => set({ toast: { id: newId(), text, undo } }),
   hideToast: () => set({ toast: null }),
-  setAuth: (a) => { set({ auth: a }); void setMeta('auth', a ? JSON.stringify(a) : null); },
+  setAuth: (a) => { set({ auth: a }); void setMeta('auth', a ? JSON.stringify(a) : null); if (a) void setMeta('owner', a.userId); },
+  // Os dados do aparelho têm dono. Outra conta começa limpa: nunca herda nem envia os registros de quem saiu.
+  // Dados sem dono são de quem usou o app antes de a conta ser obrigatória e entram na conta dela.
+  signIn: async (a) => {
+    const owner = await getMeta('owner');
+    if (owner && owner !== a.userId) await get().reset();
+    get().setAuth(a);
+  },
+  reset: async () => {
+    await wipe();
+    set({ auth: null, onboarded: false, data: emptyBag(), syncState: { at: null, pending: 0, error: null } });
+  },
   setSync: (p) => set((s) => ({ syncState: { ...s.syncState, ...p } })),
   hydrateRemote: (docs) => set((s) => {
     const bag = { ...s.data } as Record<string, Record<string, unknown>>;

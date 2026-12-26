@@ -1,9 +1,10 @@
 // Liga os motores ao estado: gera plano inicial, linha do tempo do dia e valores derivados.
 import {
-  isDue, macroTargets, nextTemplate, nutrientsOf, readiness, sleepStats,
+  isDue, macroTargets, nextTemplate, nutrientsOf, shorten, adjustLoad, sleepStats,
 } from '@/engines';
+import { onePerDate } from '@/engines/health';
 import type { Block, FoodPortion, MealOption, Nutrients, WorkoutTemplate } from '@/engines/types';
-import { defaultTemplates, programTemplates, type Program } from './catalog';
+import { defaultTemplates, estimateMinutes, programTemplates, type Program } from './catalog';
 import type { AgendaEvent, DayPlan, PlannedMeal, Profile, Settings, SleepEntry } from './models';
 import { getState } from './store';
 import { allowed, RECIPES, type Slot } from './taco';
@@ -49,6 +50,15 @@ export function buildMealPlan(goalKcal: number, avoid: string[] = []): PlannedMe
   });
 }
 
+/** Meta nova muda as porções e respeita o prato que a pessoa já escolheu. */
+export function resizeMealPlan(current: PlannedMeal[], goalKcal: number, avoid: string[] = []): PlannedMeal[] {
+  return buildMealPlan(goalKcal, avoid).map((m) => {
+    const cur = current.find((x) => x.id === m.id);
+    if (!cur) return m;
+    return { ...m, timeMin: cur.timeMin, title: cur.title, option: scaleOption(cur.option, nutrientsOf(m.option.items).kcal), alternatives: [m.option, ...m.alternatives].filter((o) => o.id !== cur.option.id) };
+  });
+}
+
 export function seedFromOnboarding(p: Profile, preferences: Pick<Settings, 'modules' | 'work' | 'bedtimeMin' | 'wakeMin' | 'sleepGoalMin'>) {
   const s = getState();
   const defaults = DEFAULT_SETTINGS(p);
@@ -69,7 +79,7 @@ export function seedFromOnboarding(p: Profile, preferences: Pick<Settings, 'modu
     if (!meals.length || (cur && !allowed(cur.option, p.avoid))) s.put('mealplan', cur ? { ...cur, option: m.option, alternatives: m.alternatives } : m);
   }
   const date = todayISO();
-  if ((preferences.modules.treino || preferences.modules.dieta) && p.weightKg && !s.data.weight[date] && p.bodyKnown !== false) s.put('weight', { id: date, date, kg: p.weightKg });
+  if ((preferences.modules.treino || preferences.modules.dieta) && p.weightKg && !onePerDate(Object.values(s.data.weight)).has(date) && p.bodyKnown !== false) s.put('weight', { id: date, date, kg: p.weightKg });
 }
 
 /** Troca as fichas atuais pelas do programa. Devolve como desfazer. */
@@ -96,23 +106,22 @@ function refreshTrainBlock(date: string) {
   if (!plan || !template) return;
   s.put('blocks', { ...plan, blocks: plan.blocks.map((b) => b.kind === 'treino' && b.status === 'pendente' ? { ...b, ...trainBlock(template) } : b) });
 }
-const trainBlock = (t: WorkoutTemplate) => ({ id: `train-${t.id}`, title: `Treino ${t.letter} · ${t.title}`, subtitle: `${t.exercises.length} exercícios · ~${t.estMin} min`, durationMin: t.estMin });
+export const trainBlock = (t: WorkoutTemplate) => ({ id: `train-${t.id}`, title: `Treino ${t.letter} · ${t.title}`, subtitle: `${t.exercises.length} exercícios`, durationMin: t.estMin });
 
 // Uma noite por data: o registro manual vale mais que o importado (`intake-…`).
-export function nightsByDate(sleep: Record<string, SleepEntry>): Map<string, SleepEntry> {
-  const out = new Map<string, SleepEntry>();
-  for (const n of Object.values(sleep)) if (n.id === n.date || !out.has(n.date)) out.set(n.date, n);
-  return out;
-}
+export const nightsByDate = (sleep: Record<string, SleepEntry>) => onePerDate(Object.values(sleep));
 export function computeSleep(settings: Settings, date = todayISO()) {
-  const { sleep, checkins } = getState().data;
+  const { sleep } = getState().data;
   const nights = nightsByDate(sleep);
   const night = nights.get(date);
   return {
     night, stats: sleepStats([...nights.values()], settings.sleepGoalMin, date),
-    readiness: readiness({ sleepMin: night?.minutes, energy: checkins[date]?.energy }),
   };
 }
+
+/** A ficha na versão que a pessoa aceitou para hoje. */
+export const versionOf = (t: WorkoutTemplate, v: DayPlan['variant']): WorkoutTemplate =>
+  !v ? t : v.kind === 'leve' ? adjustLoad(t, v.cut).template : shorten(t, v.minutes, estimateMinutes);
 
 export function templateForDay(date: string, profile: Profile): { template: WorkoutTemplate | null; isTrainingDay: boolean } {
   const st = getState().data;
@@ -138,10 +147,32 @@ export function eventsForDay(date: string, events: AgendaEvent[]): AgendaEvent[]
 export const minOfDay = (ms: number) => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
 
 // Gera a linha do tempo do dia (uma vez) e a persiste em `blocks`; edições depois são explícitas.
+function eventBlocks(date: string): Block[] {
+  const { data } = getState();
+  if (!data.settings.main?.modules.agenda) return [];
+  return eventsForDay(date, Object.values(data.events)).map((e) => ({
+    id: `ev-${e.id}`, kind: 'evento', title: e.title, subtitle: e.source === 'ical' ? 'iCal externo' : 'Local', start: minOfDay(e.start),
+    durationMin: Math.max(15, Math.round((e.end - e.start) / 60000)), fixed: true, status: 'pendente', priority: 5,
+  }));
+}
+
+/** Compromisso criado, mudado ou apagado depois de o plano nascer: só ele muda, o resto do dia fica como a pessoa deixou. */
+function withEvents(plan: DayPlan): DayPlan {
+  const old = new Map(plan.blocks.filter((b) => b.kind === 'evento').map((b) => [b.id, b]));
+  const now = eventBlocks(plan.id);
+  const same = now.length === old.size && now.every((e) => { const b = old.get(e.id); return b && b.title === e.title && b.start === e.start && b.durationMin === e.durationMin; });
+  if (same) return plan;
+  return { ...plan, blocks: [...plan.blocks.filter((b) => b.kind !== 'evento'), ...now.map((e) => ({ ...e, status: old.get(e.id)?.status ?? e.status }))].sort((a, b) => a.start - b.start) };
+}
+
 export function ensureDayPlan(date = todayISO()): DayPlan | null {
   const s = getState();
   const existing = s.data.blocks[date];
-  if (existing) return existing;
+  if (existing) {
+    const next = withEvents(existing);
+    if (next !== existing) s.put('blocks', next);
+    return next;
+  }
   const profile = s.data.profile.me; const settings = s.data.settings.main;
   if (!profile || !settings) return null;
   const blocks: Block[] = [];
@@ -162,12 +193,7 @@ export function ensureDayPlan(date = todayISO()): DayPlan | null {
     blocks.push({ id: 'study-main', kind: 'estudo', title: 'Estudo', start: profile.studyTimeMin, durationMin: 50, fixed: false, status: 'pendente', priority: 3 });
     if (due > 0) blocks.push({ id: 'study-review', kind: 'revisao', title: 'Revisar cartões', subtitle: `${due} cartões`, start: profile.studyTimeMin + 55, durationMin: 20, fixed: false, status: 'pendente', priority: 3 });
   }
-  if (mods.agenda) {
-    for (const e of eventsForDay(date, Object.values(s.data.events))) {
-      const st = minOfDay(e.start);
-      blocks.push({ id: `ev-${e.id}`, kind: 'evento', title: e.title, subtitle: e.source === 'ical' ? 'iCal externo' : 'Local', start: st, durationMin: Math.max(15, Math.round((e.end - e.start) / 60000)), fixed: true, status: 'pendente', priority: 5 });
-    }
-  }
+  blocks.push(...eventBlocks(date));
   const plan: DayPlan = { id: date, blocks: blocks.sort((a, b) => a.start - b.start) };
   s.put('blocks', plan);
   return plan;

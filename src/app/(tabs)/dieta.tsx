@@ -1,20 +1,22 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { bmr, fastState, nutrientsOf, swapOptions, weeklyGoal } from '@/engines';
+import { bmr, closeDay, fastState, nutrientsOf, swapOptions, weeklyGoal } from '@/engines';
+import { weightsByDate } from '@/engines/health';
 import type { MealOption } from '@/engines/types';
 import type { MealLog, PlannedMeal } from '@/state/models';
 import { newId } from '@/state/db';
 import { consumedOn } from '@/state/plan';
+import { allowed, RECIPES } from '@/state/taco';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { addDays, fmtInt, hm, weekOf } from '@/state/time';
 import { Button, Card, Field, IconButton, Gap, Icon, Muted, Row, Screen, Section, Sheet, Txt } from '@/ui/components';
-import { Note } from '@/ui/Caneta';
+import { Ator, Palco } from '@/ui/Palco';
 import { setBlockStatus, useNow } from '@/ui/hooks';
 import { HubBar } from '@/ui/layout/Hub';
 import { PyreSays } from '@/ui/mascot';
 import { Reveal, useCount } from '@/ui/motion';
-import { RingRow, type RingItem } from '@/ui/Ring';
+import { Barra, type RingItem } from '@/ui/Ring';
 import { colors } from '@/ui/theme';
 
 const sign = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n))}${unit}`;
@@ -43,7 +45,7 @@ export default function Dieta() {
   const kcalNow = useCount(consumedOn(now.date).kcal);
   const mlNow = useCount(water?.ml ?? 0);
   const profile = useStore((s) => s.data.profile.me);
-  const weights = useList('weight').filter((w) => w.date > addDays(now.date, -28));
+  const weights = weightsByDate(useList('weight')).filter((w) => w.date > addDays(now.date, -28));
   const supplements = useList('supplements').sort((a, b) => a.name.localeCompare(b.name));
   const fast = useList('fasts').filter((f) => !f.endedAt).sort((a, b) => b.startedAt - a.startedAt)[0];
   const [adding, setAdding] = useState(false);
@@ -81,21 +83,30 @@ export default function Dieta() {
     setSwap(null);
   };
 
+  const ideas = closeDay(RECIPES.filter((x) => allowed(x, profile?.avoid)), { kcal: g.kcal - eaten.kcal, proteinG: g.proteinG - eaten.proteinG });
+
   const macro = (icon: RingItem['icon'], label: string, v: number, goal: number): RingItem => ({ icon, label, value: `${Math.round(v)} g`, note: `de ${goal} g`, part: v / goal });
 
   return (
     <Screen>
       <HubBar title="Comida" note={`${loggedDays} de 7 dias com registro`} />
-      <RingRow items={[
+      <Barra items={[
         { icon: 'flame', label: 'Calorias', value: fmtInt(kcalNow), note: `de ${fmtInt(g.kcal)}`, part: eaten.kcal / g.kcal },
         macro('fish', 'Proteína', eaten.proteinG, g.proteinG), macro('leaf', 'Carboidrato', eaten.carbsG, g.carbsG), macro('nutrition', 'Gordura', eaten.fatG, g.fatG),
       ]} />
-      <Note size={25} delay={0} style={{ marginVertical: 18 }}>{eaten.kcal <= g.kcal ? `ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal hoje` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}</Note>
-      <Button title="Registrar o que comi" icon="add" onPress={() => router.push('/dieta/registrar')} />
+      <Gap h={18} />
+      <Palco move={meals.length ? 'comer' : 'cozinhar'} titleSize={30} title={eaten.kcal <= g.kcal ? `Ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}
+        note={eaten.proteinG < g.proteinG ? `Faltam ${Math.round(g.proteinG - eaten.proteinG)} g de proteína` : 'Proteína do dia fechada'}
+        bottom={<Button title="Registrar o que comi" icon="add" variant="light" style={{ marginTop: 12 }} onPress={() => router.push('/dieta/registrar')} />} />
+      {ideas.length ? <><Section title="Para fechar o dia" />
+        {ideas.map((o) => { const n = nutrientsOf(o.items); return <Row key={o.id} style={{ gap: 12, minHeight: 60, borderBottomWidth: 1, borderColor: colors.border }}>
+          <View style={{ flex: 1 }}><Txt weight="medium">{o.title}</Txt><Muted size={13} num>{fmtInt(n.kcal)} kcal · {Math.round(n.proteinG)} g de proteína</Muted></View>
+          <Button title="Comi isso" variant="ghost" small onPress={() => putWithUndo('meals', { id: newId(), date: now.date, mealId: null, title: o.title, items: o.items, at: Date.now() }, 'Refeição registrada.')} />
+        </Row>; })}</> : null}
       <Gap />
       <Reveal i={2}><Card style={{ overflow: 'hidden' }}>
         <Row style={{ gap: 14 }}>
-          <Icon name="water" size={30} color={colors.accent} />
+          <Ator move="beber" size={92} />
           <View style={{ flex: 1, gap: 8 }}>
             <Txt size={24} weight="semibold" num>{fmtInt(mlNow)}<Muted size={15}> de {fmtInt(g.waterMl)} ml</Muted></Txt>
             <WeekBars values={weekOf(now.date).map((d) => (waters[d]?.ml ?? 0) / g.waterMl)} today={weekOf(now.date).indexOf(now.date)} />
@@ -162,7 +173,7 @@ export default function Dieta() {
       })}
       {meals.filter((m) => !m.mealId).map((m) => (
         <Row key={m.id} style={{ gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.border }}>
-          <View style={{ flex: 1 }}><Txt weight="medium" color={colors.textMuted}>{m.title}</Txt><Muted size={13} num>{fmtInt(nutrientsOf(m.items).kcal)} kcal</Muted></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Editar ${m.title}`} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => router.push({ pathname: '/dieta/registrar', params: { log: m.id } })}><Txt weight="medium" color={colors.textMuted}>{m.title}</Txt><Muted size={13} num>{fmtInt(nutrientsOf(m.items).kcal)} kcal</Muted></Pressable>
           <Icon name="checkmark" color={colors.textMuted} />
         </Row>
       ))}

@@ -1,6 +1,6 @@
 import { Linking } from 'react-native';
 import {
-  CategoryValueSleepAnalysis, isHealthDataAvailable, queryCategorySamples, queryQuantitySamples, queryStatisticsCollectionForQuantity,
+  authorizationStatusFor, AuthorizationStatus, CategoryValueSleepAnalysis, isHealthDataAvailable, queryCategorySamples, queryQuantitySamples, queryStatisticsCollectionForQuantity,
   requestAuthorization, saveWorkoutSample, WorkoutActivityType,
 } from '@kingstinct/react-native-healthkit';
 import { localDate } from '@/engines/health';
@@ -16,6 +16,10 @@ export async function connect() {
     toRead: ['HKCategoryTypeIdentifierSleepAnalysis', 'HKQuantityTypeIdentifierBodyMass', 'HKQuantityTypeIdentifierStepCount', 'HKQuantityTypeIdentifierRestingHeartRate'],
     toShare: ['HKWorkoutTypeIdentifier', 'HKQuantityTypeIdentifierActiveEnergyBurned', 'HKQuantityTypeIdentifierDistanceWalkingRunning'],
   });
+}
+/** Só a escrita pode ser conferida no iPhone. */
+export async function missing() {
+  return { list: authorizationStatusFor('HKWorkoutTypeIdentifier') === AuthorizationStatus.sharingAuthorized ? [] : ['treinos'], all: false };
 }
 
 export async function read(from: number, to: number): Promise<HealthData> {

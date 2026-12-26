@@ -5,12 +5,13 @@ import { newRecords } from '@/engines';
 import { amount } from '@/state/catalog';
 import type { Session } from '@/state/models';
 import { useStore } from '@/state/store';
-import { fmt1, fmtInt, mmss } from '@/state/time';
+import { fmt1, fmtInt, mmss, todayISO } from '@/state/time';
 import { Button, Gap, type IconName, Muted, Row, Screen, Section, Tile, Txt } from '@/ui/components';
 import { ExerciseThumb, ThumbStack } from '@/ui/figure';
-import { PyreHero } from '@/ui/mascot';
+import { PyreSays } from '@/ui/mascot';
+import { Palco } from '@/ui/Palco';
 import { Reveal, useCount } from '@/ui/motion';
-import { colors, radius } from '@/ui/theme';
+import { colors } from '@/ui/theme';
 
 const Stat = ({ icon, label, value, format, note }: { icon: IconName; label: string; value: number; format: (n: number) => string; note?: string }) =>
   <Tile icon={icon} title={label} value={format(useCount(value, 1100))} note={note} />;
@@ -20,17 +21,16 @@ export default function Resumo() {
   const s = useStore((st) => st.data.sessions[id]);
   const tpl = useStore((st) => (s ? st.data.templates[s.templateId] : undefined));
   const sessions = useStore((st) => st.data.sessions);
+  const food = useStore((st) => st.data.settings.main?.modules.dieta ? st.data.profile.me?.weightKg : undefined);
   if (!s || !s.metrics) return <Screen><Muted>Sessão não encontrada.</Muted></Screen>;
   const m = s.metrics;
   const records = newRecords(s.sets, Object.values(sessions).filter((x) => x.endedAt && x.startedAt < s.startedAt).flatMap((x) => x.sets));
   const notes = (s as Session & { notes?: string }).notes;
   return (
     <Screen footer={<Button title="Concluir e voltar" onPress={() => router.replace('/treino')} />}>
-      <Reveal from="escala" style={{ marginTop: 12 }}><View style={{ borderRadius: radius.sheet, padding: 22, backgroundColor: colors.accent }}>
-        <PyreHero mood={records.length ? 'forca' : 'feliz'} size={190} style={{ alignSelf: 'center' }} />
-        <View style={{ marginTop: 20 }}><Txt size={30} weight="semibold" center accessibilityRole="header">Treino feito!</Txt>
-          <Txt center color={colors.onPrimary}>{`${s.title ?? tpl?.title ?? 'Treino'} · ${s.date.split('-').reverse().join('/')}${s.adjusted ? ' · ajustado' : ''}`}</Txt></View>
-      </View></Reveal>
+      <Palco move={records.length ? 'barra-fixa' : 'vencer'} art={210} titleSize={46} title={records.length ? 'Recorde!' : 'Treino feito!'} style={{ marginTop: 12 }}
+        note={`${s.title ?? tpl?.title ?? 'Treino'} · ${s.date.split('-').reverse().join('/')}${s.adjusted ? ' · ajustado' : ''}`} />
+      {food && s.date === todayISO() ? <PyreSays style={{ marginTop: 12 }} mood="feliz" onPress={() => router.push('/dieta/registrar')} note="Referência de 0,3 g por kg, para fechar o treino">{`Mire uns ${Math.round(food * 0.3)} g de proteína na próxima refeição`}</PyreSays> : null}
       <Gap />
       {notes ? <><Txt>{notes}</Txt><Gap /></> : null}
       <Reveal i={2}><Row style={{ gap: 12, alignItems: 'stretch' }}>

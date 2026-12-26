@@ -19,6 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.pyre.mobile",
+      "allowBackup": false,
       "permissions": [
         "android.permission.health.READ_SLEEP",
         "android.permission.health.READ_WEIGHT",
@@ -78,6 +79,7 @@
         }
       ],
       "react-native-health-connect",
+      "./plugins/with-health-rationale",
       [
         "@kingstinct/react-native-healthkit",
         {
@@ -85,7 +87,8 @@
           "NSHealthUpdateUsageDescription": "O PYRE grava no Saúde os treinos e corridas que você concluir.",
           "background": false
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "scheme": "pyre",
     "backgroundColor": "#000000",

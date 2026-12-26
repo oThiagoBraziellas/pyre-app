@@ -32,22 +32,20 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   }
 }
 
-type Session = { token: string; userId: string; email: string; emailVerified: boolean };
+type Session = { token: string; userId: string; email: string; name?: string | null };
 
 export const auth = {
   signup: (email: string, password: string, name: string | undefined, consent: boolean, adult: boolean) =>
-    api<Session & { emailSent: boolean }>('/auth/signup', { body: { email, password, name, consent, adult }, auth: false }),
+    api<Session>('/auth/signup', { body: { email, password, name, consent, adult }, auth: false }),
   login: (email: string, password: string) => api<Session>('/auth/login', { body: { email, password }, auth: false }),
-  me: () => api<{ userId: string; email: string; name: string | null; emailVerified: boolean }>('/auth/me'),
+  me: () => api<{ userId: string; email: string; name: string | null }>('/auth/me'),
   refresh: () => api<{ token: string }>('/auth/refresh', { method: 'POST' }),
-  resendVerification: () => api<{ sent: boolean; alreadyVerified?: boolean }>('/auth/resend-verification', { method: 'POST' }),
-  verifyEmail: (token: string) => api<{ verified: boolean }>('/auth/verify-email', { body: { token }, auth: false }),
   forgot: (email: string) => api<{ sent: boolean }>('/auth/forgot', { body: { email }, auth: false }),
   reset: (token: string, password: string) => api<{ token: string; userId: string }>('/auth/reset', { body: { token, password }, auth: false }),
   changePassword: (current: string, password: string) => api<{ token: string }>('/auth/change-password', { body: { current, password } }),
   exportData: () => api<{ exportedAt: string; account: unknown; records: unknown[]; csv: string }>('/account/export', { timeoutMs: 30000 }),
   deleteAccount: (password: string) => api<{ deleted: boolean }>('/account/delete', { body: { password } }),
-  config: () => api<{ minAppVersion: string; requireEmailVerification: boolean }>('/config', { auth: false, timeoutMs: 6000 }),
+  config: () => api<{ minAppVersion: string }>('/config', { auth: false, timeoutMs: 6000 }),
 };
 
 export const fn = {

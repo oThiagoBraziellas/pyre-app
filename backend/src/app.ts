@@ -26,7 +26,7 @@ type Handler = (c: {
   url: URL;
   params: Record<string, string>;
   ip: string;
-  user: (opts?: { allowUnverified?: boolean }) => Promise<string>;
+  user: () => Promise<string>;
   body: (limit?: number) => Promise<unknown>;
 }) => Promise<[number, unknown]>;
 
@@ -66,20 +66,18 @@ export function createApp(deps: Deps) {
     if (!authLimiter.allow(c.ip)) throw new HttpError(429, 'muitas_tentativas', 'Muitas tentativas. Espere um minuto.');
     return h(c);
   };
-  add('GET', '/config', async () => ok({ minAppVersion: cfg.minAppVersion, requireEmailVerification: cfg.requireEmailVerification }));
+  add('GET', '/config', async () => ok({ minAppVersion: cfg.minAppVersion }));
   add('POST', '/auth/signup', limited(async (c) => [201, await auth.signup(ad, await c.body(), c.ip)]));
   add('POST', '/auth/login', limited(async (c) => ok(await auth.login(ad, await c.body(), c.ip))));
-  add('GET', '/auth/me', async (c) => ok(await auth.me(pool, await c.user({ allowUnverified: true }))));
-  add('POST', '/auth/refresh', async (c) => ok(await auth.refresh(ad, await c.user({ allowUnverified: true }))));
-  add('POST', '/auth/resend-verification', limited(async (c) => ok(await auth.resendVerification(ad, await c.user({ allowUnverified: true })))));
-  add('POST', '/auth/verify-email', limited(async (c) => ok(await auth.verifyEmail(ad, await c.body()))));
+  add('GET', '/auth/me', async (c) => ok(await auth.me(pool, await c.user())));
+  add('POST', '/auth/refresh', async (c) => ok(await auth.refresh(ad, await c.user())));
   add('POST', '/auth/forgot', limited(async (c) => ok(await auth.forgot(ad, await c.body(), c.ip))));
   add('POST', '/auth/reset', limited(async (c) => ok(await auth.resetPassword(ad, await c.body(), c.ip))));
   add('POST', '/auth/change-password', limited(async (c) =>
-    ok(await auth.changePassword(ad, await c.user({ allowUnverified: true }), await c.body(), c.ip))));
-  add('GET', '/account/export', async (c) => ok(await account.exportData(pool, await c.user({ allowUnverified: true }))));
+    ok(await auth.changePassword(ad, await c.user(), await c.body(), c.ip))));
+  add('GET', '/account/export', async (c) => ok(await account.exportData(pool, await c.user())));
   add('POST', '/account/delete', limited(async (c) =>
-    ok(await auth.deleteAccount(ad, await c.user({ allowUnverified: true }), await c.body(), c.ip))));
+    ok(await auth.deleteAccount(ad, await c.user(), await c.body()))));
   add('POST', '/fn/assistant', async (c) => {
     const userId = await c.user();
     return ok(await chat(pool, userId, await c.body(64 * 1024), chatModel));
@@ -138,18 +136,16 @@ export function createApp(deps: Deps) {
       const m = route.pattern.exec(path)!;
       const params: Record<string, string> = {};
       route.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1] ?? '')));
-      let session: Promise<auth.SessionUser> | undefined;
+      let session: Promise<string> | undefined;
       const [st, payload] = await route.handler({
         req,
         url,
         params,
         ip: clientIp(req, cfg.trustProxy),
-        user: async (opts) => {
-          const u = await (session ??= auth.requireUser(req.headers.authorization, cfg.jwtSecret, pool));
-          if (!userLimiter.allow(`u:${u.userId}`)) throw new HttpError(429, 'muitas_requisicoes', 'Muitas requisições. Espere um minuto.');
-          if (cfg.requireEmailVerification && !u.verified && !opts?.allowUnverified)
-            throw new HttpError(403, 'email_nao_verificado', 'Confirme seu e-mail para continuar. Enviamos um link para a sua caixa de entrada.');
-          return u.userId;
+        user: async () => {
+          const userId = await (session ??= auth.requireUser(req.headers.authorization, cfg.jwtSecret, pool));
+          if (!userLimiter.allow(`u:${userId}`)) throw new HttpError(429, 'muitas_requisicoes', 'Muitas requisições. Espere um minuto.');
+          return userId;
         },
         body: (limit = 1 * MB) => readJson(req, limit),
       });

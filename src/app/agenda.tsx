@@ -7,7 +7,7 @@ import { apiConfigured, fn } from '@/integration/api';
 import type { AgendaEvent } from '@/state/models';
 import { eventsForDay, minOfDay } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
-import { addDays, fullDate, hm, parseHM, todayISO, weekOf } from '@/state/time';
+import { fullDate, hm, parseHM, todayISO, weekOf } from '@/state/time';
 import { Button, Chip, Field, Gap, IconButton, Muted, Row, Screen, Section, Sheet, Toggle, TopBar, Txt } from '@/ui/components';
 import { WeekStrip } from '@/ui/WeekStrip';
 import { colors } from '@/ui/theme';
@@ -52,8 +52,6 @@ export default function Agenda() {
       for (const e of events.filter((x) => x.source === 'ical')) remove('events', e.id);
       for (const o of occ) put('events', { ...o, id: `ical-${o.uid}`.replace(/[^a-zA-Z0-9:_-]/g, '_'), source: 'ical' });
       put('settings', { ...settings, icalUrl: url.trim(), icalEnabled: true, icalLastSync: Date.now() });
-      // a linha do tempo de hoje e amanhã é refeita para incluir os bloqueios
-      remove('blocks', today); remove('blocks', addDays(today, 1));
       toast(`${occ.length} eventos importados.`);
       setCfg(false);
     } catch (e) { toast(e instanceof Error ? e.message : 'Falha ao ler o feed.'); }
@@ -67,7 +65,6 @@ export default function Agenda() {
     const st = new Date(y, m - 1, d, Math.floor(s / 60), s % 60).getTime();
     const id = `loc-${Date.now().toString(36)}`;
     putWithUndo('events', { id, uid: id, title: title.trim(), start: st, end: st + (e - s) * 60000, recurring: daily, source: 'local', daily }, 'Evento criado.');
-    if (day === today) remove('blocks', today);
     setAdding(false); setTitle('');
   };
 
@@ -75,7 +72,7 @@ export default function Agenda() {
 
   return (
     <Screen>
-      <TopBar title="Agenda" onBack={() => goBack('/planejamento')} right={<>
+      <TopBar scene="agenda" title="Agenda" onBack={() => goBack('/planejamento')} right={<>
         <IconButton name="settings-outline" label="Configurar iCal" onPress={() => setCfg(true)} />
         <Button title="Novo" icon="add" variant="outline" small onPress={() => setAdding(true)} />
       </>} />
@@ -83,7 +80,7 @@ export default function Agenda() {
       <Section title={day === today ? `Hoje, ${fullDate(day)}` : fullDate(day)} />
       {rows.length === 0 ? <Muted>Sem compromissos.</Muted> : rows.map((r) => (
         <Pressable key={r.key} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.border }} accessibilityRole={r.ev?.source === 'local' ? 'button' : undefined} accessibilityHint={r.ev?.source === 'local' ? 'Remove o evento' : undefined} disabled={r.ev?.source !== 'local'}
-          onPress={r.ev?.source === 'local' ? () => { const ev = r.ev!; remove('events', ev.id); if (day === today) remove('blocks', today); toast('Evento removido.', () => put('events', ev)); } : undefined}>
+          onPress={r.ev?.source === 'local' ? () => { const ev = r.ev!; remove('events', ev.id); toast('Evento removido.', () => put('events', ev)); } : undefined}>
           <Row style={{ alignItems: 'flex-start', gap: 14 }}>
             <View style={{ width: 62 }}><Txt weight="semibold" num>{hm(r.start)}</Txt><Muted num size={14}>– {hm(r.end)}</Muted></View>
             <View style={{ flex: 1, gap: 2 }}>
