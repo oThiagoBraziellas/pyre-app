@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,13 +7,18 @@ import { currentPace, paceLabel, runMetrics } from '@/engines/run';
 import { activeSec, discardRun, finishRun, pauseRun, resumeRun, startRun, useRun } from '@/run/tracker';
 import { background } from '@/run/source';
 import { useStore } from '@/state/store';
-import { mmss } from '@/state/time';
-import { Bar, Button, Chip, Gap, Icon, IconButton, Muted, Row, Txt } from '@/ui/components';
+import { longDate, mmss, todayISO } from '@/state/time';
+import { Bar, Button, Chip, Gap, Icon, IconButton, Muted, Press, Row, Txt } from '@/ui/components';
+import { FigureHero } from '@/ui/figure';
 import { goBack } from '@/ui/nav';
 import { RouteMap } from '@/ui/map/RouteMap';
 import { SplitBars } from '@/ui/SplitBars';
 import { colors, radius } from '@/ui/theme';
 
+// Vidro sobre o mapa: desfoque de verdade na web; no celular, só translúcido (o desfoque sobre mapa trava em Android).
+const glass = { backgroundColor: Platform.OS === 'web' ? 'rgba(44,44,46,0.62)' : colors.glass, borderColor: 'rgba(255,255,255,0.07)', borderWidth: 1, ...(Platform.OS === 'web' ? { backdropFilter: 'blur(18px)' } : null) } as ViewStyle;
+const panel: ViewStyle = { padding: 20, borderRadius: radius.sheet };
+const shortDay = (d: string) => longDate(d).replace(/^(\S{3})\S*/, '$1');
 const GOALS = [null, 3, 5, 10, 21] as const;
 export const km = (m: number) => (m / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -50,41 +55,47 @@ export default function Corrida() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <RouteMap points={points} follow padding={{ top: top + 52, bottom: wide ? 40 : Math.round(height * 0.52) }} />
-      <View style={{ position: 'absolute', top, left: 12, borderRadius: radius.md, backgroundColor: colors.glass }}>
-        <IconButton name="chevron-back" label="Voltar" onPress={() => goBack('/treino')} />
-      </View>
-      <View style={[{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12, padding: 20, borderRadius: radius.sheet, backgroundColor: colors.glass }, wide && { left: undefined, right: 24, bottom: 24, width: 400 }]}>
-        {!active ? <>
-          <Txt size={34} weight="bold">Correr</Txt>
-          <Muted>{background ? 'O trajeto continua gravando com a tela bloqueada.' : 'No navegador, mantenha esta aba aberta e a tela ligada.'}</Muted>
+      <Row style={{ position: 'absolute', top, left: 12, gap: 8 }}>
+        <View style={[{ borderRadius: radius.md }, glass]}><IconButton name="chevron-back" label="Voltar" onPress={() => goBack('/treino')} /></View>
+        <View style={[{ borderRadius: radius.md, height: 44, paddingHorizontal: 16, justifyContent: 'center' }, glass]}><Txt weight="medium" num>{shortDay(todayISO())} | {new Date(now).toTimeString().slice(0, 5)}</Txt></View>
+      </Row>
+      <View style={[{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12 }, wide && { left: undefined, right: 24, bottom: 24, width: 400 }]}>
+        {!active ? <View style={[panel, glass]}>
+          <Row style={{ gap: 8, minHeight: 150 }}>
+          <View style={{ flex: 1 }}><Txt size={44} weight="bold">Correr</Txt>
+          <Muted>{background ? 'O trajeto continua gravando com a tela bloqueada.' : 'No navegador, mantenha esta aba aberta e a tela ligada.'}</Muted></View>
+          <FigureHero move="corrida" size={160} color={colors.run} /></Row>
           <Row style={{ gap: 8, marginTop: 18, flexWrap: 'wrap' }}>
             {GOALS.map((g) => <Chip key={String(g)} label={g ? `${g} km` : 'Livre'} active={goal === g} onPress={() => setGoal(g)} />)}
           </Row>
           {error ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 14 }}>{error}</Txt> : null}
           <Gap h={18} />
-          <Button title="Começar" loading={busy} onPress={() => run(() => startRun(goal))} />
-        </> : ending ? <>
+          <Button title="Começar" variant="run" icon="play" loading={busy} onPress={() => run(() => startRun(goal))} />
+        </View> : ending ? <View style={[panel, glass]}>
           <Txt size={24} weight="semibold">{m.distanceM < 50 ? 'Corrida muito curta' : 'Finalizar corrida?'}</Txt>
           <Muted num>{km(m.distanceM)} km em {mmss(sec)}</Muted>
           <Gap h={18} />
-          {m.distanceM >= 50 ? <><Button title="Salvar corrida" loading={busy} onPress={finish} /><Gap h={10} /></> : null}
+          {m.distanceM >= 50 ? <><Button title="Salvar corrida" variant="run" loading={busy} onPress={finish} /><Gap h={10} /></> : null}
           <Button title="Continuar" variant="outline" onPress={() => { setEnding(false); void run(resumeRun); }} /><Gap h={10} />
           <Button title="Descartar" variant="danger" onPress={() => run(async () => { await discardRun(); setEnding(false); goBack('/treino'); })} />
-        </> : <>
-          <Row accessibilityRole="tablist" style={{ gap: 20, marginBottom: 8 }}>
-            {([['resumo', 'Resumo'], ['ritmo', 'Ritmo por km']] as const).map(([k, label]) => (
-              <Pressable key={k} accessibilityRole="tab" aria-selected={tab === k} onPress={() => setTab(k)} style={{ minHeight: 44, justifyContent: 'center' }}>
-                <Txt weight="semibold" color={tab === k ? colors.text : colors.textDim}>{label}</Txt>
-              </Pressable>
-            ))}
-            <View style={{ flex: 1 }} />
-            {paused ? <Txt size={14} weight="medium" color={colors.heat}>Pausada</Txt> : weak ? <Txt size={14} color={colors.heat}>GPS fraco</Txt> : null}
+        </View> : <>
+          {/* a aba escolhida se funde ao painel, a outra fica solta */}
+          <Row accessibilityRole="tablist" style={{ gap: 10, alignItems: 'flex-end' }}>
+            {([['resumo', 'Resumo', 'list'], ['ritmo', 'Ritmo', 'stats-chart']] as const).map(([k, label, icon]) => {
+              const on = tab === k;
+              return <Pressable key={k} accessibilityRole="tab" aria-selected={on} onPress={() => setTab(k)}
+                style={[{ flex: 1, height: on ? 54 : 46, marginBottom: on ? 0 : 8, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderBottomLeftRadius: on ? 0 : 24, borderBottomRightRadius: on ? 0 : 24 }, glass]}>
+                <Icon name={icon} size={18} color={on ? colors.run : colors.textMuted} /><Txt weight="semibold" color={on ? colors.text : colors.textMuted}>{label}</Txt>
+              </Pressable>;
+            })}
           </Row>
+          <View style={[panel, glass, { borderTopLeftRadius: tab === 'resumo' ? 0 : radius.sheet, borderTopRightRadius: tab === 'ritmo' ? 0 : radius.sheet }]}>
+            {paused ? <Txt size={14} weight="bold" color={colors.ember}>Pausada</Txt> : weak ? <Txt size={14} weight="bold" color={colors.ember}>GPS fraco</Txt> : null}
           <Row style={{ alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
-            <Txt size={64} weight="bold" num>{km(m.distanceM)}</Txt>
+            <Txt size={76} weight="bold" num>{km(m.distanceM)}</Txt>
             <Muted size={18} num>{active.goalKm ? `de ${active.goalKm} km` : 'km'}</Muted>
           </Row>
-          {active.goalKm ? <View style={{ marginBottom: 14 }}><Bar value={m.distanceM / (active.goalKm * 1000)} height={8} /></View> : null}
+          {active.goalKm ? <View style={{ marginBottom: 14 }}><Bar value={m.distanceM / (active.goalKm * 1000)} height={10} color={colors.run} /></View> : null}
           {tab === 'resumo' ? <>
             <Metric label="Tempo" value={mmss(sec)} />
             <Metric label="Ritmo agora" value={paused ? '–' : paceLabel(currentPace(points, now))} unit="/km" />
@@ -92,12 +103,13 @@ export default function Corrida() {
             <Metric label="Subida" value={String(m.climbM)} unit="m" />
           </> : <SplitBars splits={m.splits} />}
           {error ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{error}</Txt> : null}
-          <Row style={{ gap: 12, marginTop: 16 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Retomar corrida' : 'Pausar corrida'} disabled={busy} onPress={() => run(paused ? resumeRun : pauseRun)}
-              style={{ width: 64, height: 54, borderRadius: radius.md, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}>
+          </View>
+          <Row style={{ gap: 12, marginTop: 12 }}>
+            <Press accessibilityRole="button" accessibilityLabel={paused ? 'Retomar corrida' : 'Pausar corrida'} disabled={busy} onPress={() => run(paused ? resumeRun : pauseRun)}
+              style={{ width: 96, height: 58, borderRadius: radius.md, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={paused ? 'play' : 'pause'} size={24} color={colors.onPrimary} />
-            </Pressable>
-            <Button title="Finalizar" flex loading={busy} onPress={() => { setEnding(true); void run(pauseRun); }} />
+            </Press>
+            <Button title="Finalizar" variant="run" icon="stop" flex loading={busy} onPress={() => { setEnding(true); void run(pauseRun); }} />
           </Row>
         </>}
       </View>

@@ -10,6 +10,8 @@ import { addDays, dur, hm, parseHM, todayISO, WEEK_SHORT, weekdayOf } from '@/st
 import { BarChart } from '@/ui/charts';
 import { Button, Card, Chip, Field, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 import { useSleepState } from '@/ui/hooks';
+import { PyreHero } from '@/ui/mascot';
+import { Reveal } from '@/ui/motion';
 import { colors } from '@/ui/theme';
 
 const ENERGY: [EnergyLevel, string][] = [[1, 'Com cansaço'], [2, 'Normal'], [3, 'Com energia']];
@@ -48,6 +50,8 @@ export default function Sono() {
   return (
     <Screen>
       <TopBar title="Sono" onBack={() => goBack('/evolucao')} />
+      <Reveal><Card style={{ overflow: 'hidden', padding: 22 }}>
+      <PyreHero mood="sono" size={210} color={colors.power} style={{ alignSelf: 'center', marginTop: -50, marginBottom: 4 }} />
       {st.night ? <>
         <Txt size={56} weight="bold" num>{dur(st.night.minutes)}</Txt>
         <Muted num>na última noite{checkins[today] ? ` · acordou ${ENERGY.find(([v]) => v === checkins[today].energy)![1].toLowerCase()}` : ''}</Muted>
@@ -57,6 +61,7 @@ export default function Sono() {
       </>}
       <Gap h={18} />
       <Button title={st.night ? 'Corrigir ou anotar outra noite' : 'Anotar noite'} variant={st.night ? 'outline' : 'primary'} onPress={() => setOpen(true)} />
+      </Card></Reveal>
       <Section title="Últimos 7 dias" right={<Muted size={14} num>Meta {dur(settings.sleepGoalMin)}</Muted>} />
       {bars.some((x) => x.value) ? <>
         <BarChart bars={bars} goal={settings.sleepGoalMin} />

@@ -1,3 +1,4 @@
+import { PyreHero } from '@/ui/mascot';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -28,8 +29,9 @@ export default function Revisao() {
   if (!queue.length || i >= queue.length || !card) {
     return (
       <Screen footer={<Button title="Voltar" onPress={() => goBack('/estudos')} />}>
-        <Gap h={80} />
-        <Txt size={26} weight="semibold" center style={{ marginTop: 20 }}>{queue.length ? 'Revisão concluída' : 'Nada para revisar agora'}</Txt>
+        <Gap h={60} />
+        <PyreHero mood={queue.length ? 'curioso' : 'feliz'} size={230} style={{ alignSelf: 'center' }} />
+        <Txt size={34} weight="bold" center style={{ marginTop: 32 }}>{queue.length ? 'Revisão concluída' : 'Nada para revisar agora'}</Txt>
         <Muted center num>{queue.length ? queue.length === 1 ? '1 cartão revisado.' : `${queue.length} cartões revisados.` : 'Os próximos cartões aparecem na data certa.'}</Muted>
       </Screen>
     );

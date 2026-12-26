@@ -22,3 +22,7 @@ export * from './icalExpand';
 export * from './util/format';
 export * from './util/limits';
 export * from './util/date';
+export * from './strength';
+export * from './nutritionPlan';
+export * from './intervals';
+export * from './superset';

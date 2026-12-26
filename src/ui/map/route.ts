@@ -1,6 +1,9 @@
 import type { GpsPoint } from '@/engines/run';
+import style from '../../../assets/data/map-dark.json';
 
-export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';
+// Estilo escuro do OpenFreeMap com ruas mais claras, guardado aqui para a cor ser nossa.
+export const MAP_STYLE = style as never;
+export const PITCH = 50;
 export interface RouteMapProps { points: GpsPoint[]; /** acompanha a pessoa durante a corrida */ follow?: boolean; padding?: { top: number; bottom: number } }
 
 export function lines(points: GpsPoint[]): GeoJSON.Feature<GeoJSON.MultiLineString> {

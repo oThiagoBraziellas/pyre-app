@@ -10,6 +10,9 @@ import { Button, Card, Chip, Field, Gap, Muted, Row, Screen, Section, Sheet, Top
 import { setBlockStatus } from '@/ui/hooks';
 import { HubActions } from '@/ui/layout/Hub';
 import { Ring } from '@/ui/Ring';
+import { PyreHero } from '@/ui/mascot';
+import { HotCard } from '@/ui/Fire';
+import { Reveal } from '@/ui/motion';
 import { colors } from '@/ui/theme';
 
 // Livre conta para cima; os outros são foco e pausa em minutos. Nenhum ritmo se provou melhor.
@@ -88,10 +91,11 @@ export default function Estudos() {
           <Button title="Revisar" small onPress={() => router.push('/estudos/revisao')} />
         </Row>
       </Card> : null}
-      <Card style={{ alignItems: 'center', paddingVertical: 24 }}>
-        <Ring size={240} stroke={12} value={timer ? (length ? elapsed / length : 1) : 0} color={timer?.phase === 'pausa' ? colors.heat : colors.accent}>
-          <Muted numberOfLines={1} style={{ maxWidth: 170 }}>{timer?.phase === 'pausa' ? 'Pausa' : active?.name ?? 'Sem matéria'}</Muted>
-          <Txt size={60} weight="bold" num accessibilityRole="timer">{mmss(length ? Math.ceil(length - elapsed) : elapsed)}</Txt>
+      <Reveal><HotCard style={{ alignItems: 'center', paddingVertical: 28 }}>
+        <Ring live={running} size={280} stroke={14} to={colors.ember} value={timer ? (length ? elapsed / length : 1) : 0} color={timer?.phase === 'pausa' ? colors.heat : colors.accent}>
+          <PyreHero mood={timer?.phase === 'pausa' ? 'feliz' : 'curioso'} size={110} />
+          <Muted numberOfLines={1} style={{ maxWidth: 170, marginTop: 10 }}>{timer?.phase === 'pausa' ? 'Pausa' : active?.name ?? 'Sem matéria'}</Muted>
+          <Txt size={54} weight="bold" num accessibilityRole="timer">{mmss(length ? Math.ceil(length - elapsed) : elapsed)}</Txt>
           <Muted size={14} num>{todayMin ? `${todayMin} min hoje` : studyAt !== undefined ? `Planejado às ${hm(studyAt)}` : ''}</Muted>
         </Ring>
         {!timer ? <Row style={{ gap: 8, marginTop: 20 }}>{MODES.map((m, i) => <Chip key={m.label} label={m.label} active={i === mode} onPress={() => setMode(i)} />)}</Row> : null}
@@ -101,7 +105,7 @@ export default function Estudos() {
             <Button title={timer.phase === 'pausa' ? 'Encerrar' : 'Concluir'} flex onPress={conclude} />
           </>}
         </Row>
-      </Card>
+      </HotCard></Reveal>
       <Section title="Matérias" right={<Button title="Nova" icon="add" variant="ghost" small onPress={() => setAdding(true)} />} />
       {!subjects.length ? <Muted>Crie uma matéria para contar o tempo e guardar cartões de revisão.</Muted> : null}
       {subjects.map((s) => {

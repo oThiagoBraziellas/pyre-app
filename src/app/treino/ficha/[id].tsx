@@ -4,10 +4,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { goBack } from '@/ui/nav';
 import type { PlanExercise, WorkoutTemplate } from '@/engines/types';
 import { ExerciseLibrary } from '@/ui/ExerciseLibrary';
-import { exerciseByName, estimateMinutes, toPlanExercise } from '@/state/catalog';
+import { amount, estimateMinutes, toPlanExercise } from '@/state/catalog';
 import { useList, useStore } from '@/state/store';
 import { Button, Gap, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
-import { Mannequin } from '@/ui/Mannequin';
+import { ExerciseThumb } from '@/ui/figure';
 import { colors, font } from '@/ui/theme';
 
 function Stepper({ label, value, onChange, step = 1, min = 0, unit = '' }: { label: string; value: number; onChange: (v: number) => void; step?: number; min?: number; unit?: string }) {
@@ -70,10 +70,10 @@ export default function EditarFicha() {
           <View key={e.id} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
             <Pressable onPress={() => setOpen(open === e.id ? null : e.id)} accessibilityRole="button">
               <Row style={{ gap: 12 }}>
-                <Mannequin k={exerciseByName(e.name)?.mannequin} size={52} />
+                <ExerciseThumb name={e.name} size={56} />
                 <View style={{ flex: 1 }}>
                   <Txt weight="medium">{e.name}</Txt>
-                  <Muted size={13} num>{[`${e.sets.length} × ${e.repsLabel === '8-10' ? '8-10' : s0?.reps}`, s0?.weightKg == null ? 'peso corporal' : `${s0.weightKg} kg`, `${s0?.restSec} s de descanso`].join(' · ')}</Muted>
+                  <Muted size={13} num>{[`${e.sets.length} × ${e.repsLabel === '8-10' ? '8-10' : amount(e.name, s0?.reps ?? 0, true)}`, s0?.weightKg == null ? 'peso corporal' : `${s0.weightKg} kg`, e.pair && i < tpl.exercises.length - 1 ? 'direto para o próximo' : `${s0?.restSec} s de descanso`].join(' · ')}</Muted>
                 </View>
                 <Icon name={open === e.id ? 'chevron-up' : 'chevron-forward'} color={colors.textMuted} />
               </Row>
@@ -82,7 +82,7 @@ export default function EditarFicha() {
               <View style={{ marginTop: 14, gap: 12 }}>
                 <Row style={{ flexWrap: 'wrap', gap: 12 }}>
                   <Stepper label="Séries" value={e.sets.length} min={1} onChange={(n) => setEx(e.id, (x) => ({ ...x, sets: Array.from({ length: n }, (_, k) => x.sets[k] ?? x.sets[x.sets.length - 1]) }))} />
-                  <Stepper label="Reps" value={s0.reps} min={1} onChange={(n) => setEx(e.id, (x) => ({ ...x, sets: x.sets.map((s) => ({ ...s, reps: n })) }))} />
+                  <Stepper label="Repetições ou tempo" value={s0.reps} min={1} onChange={(n) => setEx(e.id, (x) => ({ ...x, sets: x.sets.map((s) => ({ ...s, reps: n })) }))} />
                 </Row>
                 <Row style={{ flexWrap: 'wrap', gap: 12 }}>
                   <Stepper label="Carga" unit=" kg" step={2.5} value={s0.weightKg ?? 0} onChange={(n) => setEx(e.id, (x) => ({ ...x, repsLabel: n === 0 ? 'PC' : undefined, sets: x.sets.map((s) => ({ ...s, weightKg: n === 0 ? null : n })) }))} />
@@ -91,6 +91,7 @@ export default function EditarFicha() {
                 <Row style={{ gap: 8, flexWrap: 'wrap' }}>
                   <Button title="Subir" icon="arrow-up" variant="ghost" small onPress={() => move(i, -1)} />
                   <Button title="Descer" icon="arrow-down" variant="ghost" small onPress={() => move(i, 1)} />
+                  {i < tpl.exercises.length - 1 ? <Button title={e.pair ? 'Separar do próximo' : 'Combinar com o próximo'} icon="link" variant={e.pair ? 'light' : 'ghost'} small onPress={() => setEx(e.id, (x) => ({ ...x, pair: !x.pair }))} /> : null}
                   <Button title="Remover" variant="danger" small onPress={() => setTpl((t) => ({ ...t, exercises: t.exercises.filter((x) => x.id !== e.id) }))} />
                 </Row>
               </View>

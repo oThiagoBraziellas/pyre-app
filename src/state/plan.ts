@@ -3,10 +3,10 @@ import {
   isDue, macroTargets, nextTemplate, nutrientsOf, readiness, sleepStats,
 } from '@/engines';
 import type { Block, FoodPortion, MealOption, Nutrients, WorkoutTemplate } from '@/engines/types';
-import { defaultTemplates } from './catalog';
+import { defaultTemplates, programTemplates, type Program } from './catalog';
 import type { AgendaEvent, DayPlan, PlannedMeal, Profile, Settings, SleepEntry } from './models';
 import { getState } from './store';
-import { MEAL_LIBRARY } from './taco';
+import { allowed, RECIPES, type Slot } from './taco';
 import { addDays, todayISO, weekdayOf } from './time';
 
 export const DEFAULT_SETTINGS = (p: Profile): Settings => ({
@@ -27,15 +27,22 @@ const scaleOption = (o: MealOption, target: number): MealOption => {
   return { ...o, items: o.items.map((i) => ({ ...i, grams: Math.max(10, Math.round((i.grams * (lean(i) ? leanF : restF)) / 5) * 5) })) };
 };
 
+const mealsFor = (slot: Slot, avoid: string[]) => {
+  const base = RECIPES.filter((r) => r.slot === slot && r.base).map(({ id, title, items }) => ({ id, title, items }));
+  const ok = base.filter((o) => allowed(o, avoid));
+  // shortcut: com muitas restrições juntas pode não sobrar opção; aí entra o cardápio comum para a pessoa editar.
+  return ok.length ? ok : base;
+};
+
 // Distribui a meta calórica: café 25%, almoço 30%, lanche 15%, jantar 30%.
-export function buildMealPlan(goalKcal: number): PlannedMeal[] {
-  const slots: [string, number, keyof typeof MEAL_LIBRARY, number][] = [
+export function buildMealPlan(goalKcal: number, avoid: string[] = []): PlannedMeal[] {
+  const slots: [string, number, Slot, number][] = [
     ['cafe', 8 * 60, 'cafe', 0.25], ['almoco', 12 * 60 + 30, 'almoco', 0.3], ['lanche', 16 * 60, 'lanche', 0.15], ['jantar', 20 * 60 + 30, 'jantar', 0.3],
   ];
   const titles: Record<string, string> = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche da tarde', jantar: 'Jantar' };
   return slots.map(([id, timeMin, lib, share]) => {
     const target = goalKcal * share;
-    const scaled = MEAL_LIBRARY[lib].map((o) => scaleOption(o, target));
+    const scaled = mealsFor(lib, avoid).map((o) => scaleOption(o, target));
     return { id, timeMin, title: titles[id], option: scaled[0], alternatives: scaled.slice(1) };
   });
 }
@@ -51,14 +58,43 @@ export function seedFromOnboarding(p: Profile, preferences: Pick<Settings, 'modu
   s.put('settings', settings);
   // Reconfigurar horários não substitui fichas, refeições, pesagens ou blocos já editados.
   if (!Object.keys(s.data.templates).length) {
-    for (const t of defaultTemplates(p.trainingType, p.priorityMuscles)) s.put('templates', t);
+    for (const t of defaultTemplates(p.trainingType, p.priorityMuscles, { place: p.place, experience: p.experience, sex: p.sex })) s.put('templates', t);
   }
-  if (!Object.keys(s.data.mealplan).length) {
-    for (const m of buildMealPlan(settings.goals.kcal)) s.put('mealplan', m);
+  const meals = Object.values(s.data.mealplan);
+  // Refeição que passou a ter algo que a pessoa não come é trocada; as outras ficam como estão.
+  for (const m of buildMealPlan(settings.goals.kcal, p.avoid)) {
+    const cur = meals.find((x) => x.id === m.id);
+    if (!meals.length || (cur && !allowed(cur.option, p.avoid))) s.put('mealplan', cur ? { ...cur, option: m.option, alternatives: m.alternatives } : m);
   }
   const date = todayISO();
   if (!s.data.weight[date] && p.bodyKnown !== false) s.put('weight', { id: date, date, kg: p.weightKg });
 }
+
+/** Troca as fichas atuais pelas do programa. Devolve como desfazer. */
+export function adoptProgram(program: Program): () => void {
+  const s = getState();
+  const old = Object.values(s.data.templates); const date = todayISO(); const plan = s.data.blocks[date];
+  const p = s.data.profile.me;
+  const stamp = Date.now().toString(36);
+  const fresh = programTemplates(program, { priority: p?.priorityMuscles, experience: p?.experience, sex: p?.sex }).map((t) => ({ ...t, id: `${t.id}-${stamp}` }));
+  for (const t of old) s.remove('templates', t.id);
+  for (const t of fresh) s.put('templates', t);
+  refreshTrainBlock(date);
+  return () => {
+    const now = getState();
+    for (const t of fresh) now.remove('templates', t.id);
+    for (const t of old) now.put('templates', t);
+    if (plan) now.put('blocks', plan);
+  };
+}
+/** Depois de trocar as fichas, o treino de hoje ainda pendente passa a ser o da nova rotação. */
+function refreshTrainBlock(date: string) {
+  const s = getState(); const plan = s.data.blocks[date]; const p = s.data.profile.me;
+  const template = p && templateForDay(date, p).template;
+  if (!plan || !template) return;
+  s.put('blocks', { ...plan, blocks: plan.blocks.map((b) => b.kind === 'treino' && b.status === 'pendente' ? { ...b, ...trainBlock(template) } : b) });
+}
+const trainBlock = (t: WorkoutTemplate) => ({ id: `train-${t.id}`, title: `Treino ${t.letter} · ${t.title}`, subtitle: `${t.exercises.length} exercícios · ~${t.estMin} min`, durationMin: t.estMin });
 
 // Uma noite por data: o registro manual vale mais que o importado (`intake-…`).
 export function nightsByDate(sleep: Record<string, SleepEntry>): Map<string, SleepEntry> {
@@ -79,7 +115,7 @@ export function computeSleep(settings: Settings, date = todayISO()) {
 export function templateForDay(date: string, profile: Profile): { template: WorkoutTemplate | null; isTrainingDay: boolean } {
   const st = getState().data;
   const templates = Object.values(st.templates).sort((a, b) => a.letter.localeCompare(b.letter));
-  const history = Object.values(st.sessions).filter((x) => x.endedAt).map((x) => ({ templateId: x.templateId, date: x.date }));
+  const history = Object.values(st.sessions).filter((x) => x.endedAt && st.templates[x.templateId]).map((x) => ({ templateId: x.templateId, date: x.date }));
   return nextTemplate(templates, history, profile.trainingDays, date);
 }
 
@@ -116,7 +152,7 @@ export function ensureDayPlan(date = todayISO()): DayPlan | null {
   if (mods.treino) {
     const { template, isTrainingDay } = templateForDay(date, profile);
     if (template && isTrainingDay) {
-      blocks.push({ id: `train-${template.id}`, kind: 'treino', title: `Treino ${template.letter} · ${template.title}`, subtitle: `${template.exercises.length} exercícios · ~${template.estMin} min`, start: profile.trainingTimeMin, durationMin: template.estMin, fixed: false, status: 'pendente', priority: 4 });
+      blocks.push({ ...trainBlock(template), kind: 'treino', start: profile.trainingTimeMin, fixed: false, status: 'pendente', priority: 4 });
     }
   }
   if (mods.estudos) {

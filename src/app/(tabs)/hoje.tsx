@@ -3,20 +3,26 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { nowBlock } from '@/engines';
 import type { EnergyLevel } from '@/engines/readiness';
-import { consumedOn } from '@/state/plan';
+import { consumedOn, templateForDay } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { dur, fmtInt, greeting, hm, longDate, weekOf, weekdayOf } from '@/state/time';
 import { Columns } from '@/ui/layout/Columns';
 import { HubActions, LinkRow } from '@/ui/layout/Hub';
 import { Reveal } from '@/ui/motion';
 import { Timeline } from '@/ui/Timeline';
-import { WeekStrip } from '@/ui/WeekStrip';
-import { Bar, Button, Card, Gap, Icon, ListItem, Muted, Row, Screen, Section, TopBar, Txt } from '@/ui/components';
+import { exerciseByName } from '@/state/catalog';
+import { FigureHero } from '@/ui/figure';
+import { PyreEmpty, PyreHero, type Mood } from '@/ui/mascot';
+import { HotCard, StreakCard } from '@/ui/Fire';
+import { Ring } from '@/ui/Ring';
+import { fitTitle, Bar, Button, Card, Gap, Icon, ListItem, Muted, Row, Screen, Section, Tile, TopBar, Txt } from '@/ui/components';
 import { openBlock, setBlockStatus, useDayPlan, useNow, useSleepState } from '@/ui/hooks';
-import { streakLabel, useTraining } from '@/ui/training';
+import { useTraining } from '@/ui/training';
 import { colors, radius } from '@/ui/theme';
 
 const ENERGY: [EnergyLevel, string][] = [[1, 'Com cansaço'], [2, 'Normal'], [3, 'Com energia']];
+
+const MOOD: Partial<Record<string, Mood>> = { refeicao: 'feliz', estudo: 'curioso', sono: 'sono', revisao: 'pensando', evento: 'escuta' };
 
 export default function Hoje() {
   const now = useNow();
@@ -42,6 +48,8 @@ export default function Hoje() {
   const isNow = nb.state === 'agora';
   const eaten = consumedOn(now.date);
   const g = settings.goals;
+  const curTitle = (cur?.title ?? '').replace(/^Treino \w · /, '').replace(' — ', ' · ');
+  const first = cur?.kind === 'treino' ? exerciseByName(templateForDay(now.date, profile).template?.exercises[0]?.name ?? '') : undefined;
   const late = blocks.some((b) => b.status === 'pendente' && !b.fixed && b.start + b.durationMin <= now.min);
 
   return (
@@ -64,27 +72,32 @@ export default function Hoje() {
         ) : null}
 
         <Reveal>
-          <Card style={{ padding: 22 }}>
+          <HotCard>
             {cur ? <>
               <Row style={{ gap: 8 }}>
-                {isNow && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent }} />}
-                <Txt size={14} weight="medium" num color={isNow ? colors.accent : colors.textMuted} style={{ flex: 1 }}>
-                  {isNow ? 'Agora' : (nb.startsInMin ?? 60) < 60 ? `Em ${nb.startsInMin} min` : `Às ${hm(cur.start)}`}
-                </Txt>
+                <View style={{ backgroundColor: isNow ? colors.accent : colors.surface3, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 }}>
+                  <Txt size={13} weight="bold" num color={isNow ? colors.onPrimary : colors.text}>{isNow ? 'Agora' : (nb.startsInMin ?? 60) < 60 ? `Em ${nb.startsInMin} min` : `Às ${hm(cur.start)}`}</Txt>
+                </View>
                 <Muted size={14} num>{hm(cur.start)} – {hm(cur.start + cur.durationMin)}</Muted>
               </Row>
-              <Txt size={34} weight="bold" style={{ marginTop: 12 }}>{cur.title.replace(/^Treino \w · /, '').replace(' — ', ' · ')}</Txt>
-              <Muted num style={{ marginTop: 4 }}>{[cur.subtitle === `${cur.durationMin} min` ? null : cur.subtitle, `${cur.durationMin} min`, cur.fixed && 'horário fixo'].filter(Boolean).join(' · ')}</Muted>
-              {isNow && <View style={{ marginTop: 18 }}><Bar value={(now.min - cur.start) / cur.durationMin} /></View>}
-              <Row style={{ gap: 8, marginTop: 22 }}>
-                <Button title={cur.status === 'em_andamento' ? 'Continuar' : 'Iniciar'} flex onPress={() => { setBlockStatus(now.date, cur.id, 'em_andamento', `${cur.title} iniciado.`); openBlock(cur); }} />
-                <Button title="Já fiz" variant="outline" onPress={() => setBlockStatus(now.date, cur.id, 'feito', `${cur.title} concluído.`)} />
+              <Row style={{ minHeight: 190, gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Txt size={fitTitle(curTitle, 36)} weight="bold">{curTitle}</Txt>
+                  <Muted num style={{ marginTop: 6 }}>{[cur.subtitle === `${cur.durationMin} min` ? null : cur.subtitle, `${cur.durationMin} min`, cur.fixed && 'horário fixo'].filter(Boolean).join(' · ')}</Muted>
+                </View>
+                {first ? <FigureHero move={first.key} muscle={first.muscle} size={176} style={{ marginRight: -10 }} /> : <PyreHero mood={MOOD[cur.kind]} size={170} style={{ marginRight: -10 }} />}
               </Row>
-            </> : <>
-              <Txt size={24} weight="semibold">Nada mais por hoje</Txt>
-              <Muted>{late ? 'Alguns blocos passaram do horário. Dá para remarcar abaixo.' : 'O resto do dia está livre.'}</Muted>
-            </>}
-          </Card>
+              {isNow && <View style={{ marginTop: 8 }}><Bar value={(now.min - cur.start) / cur.durationMin} /></View>}
+              <Row style={{ gap: 10, marginTop: 18 }}>
+                <Button title={cur.status === 'em_andamento' ? 'Continuar' : 'Iniciar'} icon="play" flex onPress={() => { setBlockStatus(now.date, cur.id, 'em_andamento', `${cur.title} iniciado.`); openBlock(cur); }} />
+                <Button title="Já fiz" variant="light" onPress={() => setBlockStatus(now.date, cur.id, 'feito', `${cur.title} concluído.`)} />
+              </Row>
+            </> : <Row style={{ minHeight: 190, gap: 8 }}>
+              <View style={{ flex: 1 }}><Txt size={32} weight="bold">Nada mais por hoje</Txt>
+                <Muted style={{ marginTop: 6 }}>{late ? 'Alguns blocos passaram do horário. Dá para remarcar abaixo.' : 'O resto do dia está livre.'}</Muted></View>
+              <PyreHero mood="sono" size={170} />
+            </Row>}
+          </HotCard>
         </Reveal>
         {on.treino && sleep && sleep.readiness.level !== 'normal' ? (
           <ListItem title={sleep.readiness.message} subtitle="Ver opção mais leve" onPress={() => router.push('/treino')} />
@@ -93,18 +106,31 @@ export default function Hoje() {
         <Section title="Seu dia" right={blocks.some((b) => b.status === 'pendente' && !b.fixed)
           ? <Button title="Remarcar" variant={late ? 'outline' : 'ghost'} small onPress={() => router.push('/replan')} /> : null} />
         <Gap h={8} />
-        {blocks.length === 0 ? <Muted>Nenhum bloco planejado.</Muted>
+        {blocks.length === 0 ? <PyreEmpty mood="pensando">Nada planejado para hoje.</PyreEmpty>
           : <Timeline blocks={blocks} nowMin={now.min} currentId={cur?.id} isNow={isNow} onOpen={openBlock} />}
       </>} detail={<>
-        {on.treino && <>
-          <Section title={streakLabel(training.streak)} right={<Muted size={14} num>{training.perWeek[0]} de {training.goal} na semana</Muted>} />
-          <WeekStrip days={week} today={now.date} planned={(d) => profile.trainingDays.includes(weekdayOf(d))} done={(d) => training.days.has(d)} />
-          {training.streak.forgiven ? <Muted size={13}>Uma semana parada foi perdoada. A sequência continua.</Muted> : null}
-        </>}
-        <Section title="Registros rápidos" />
-        {on.dieta && <ListItem left={<Icon name="restaurant-outline" color={colors.textMuted} />} title="Comida" subtitle={`${Math.round(eaten.proteinG)} de ${g.proteinG} g de proteína · ~${fmtInt(eaten.kcal)} kcal`} onPress={() => router.push('/dieta')} />}
-        {on.sono && <ListItem left={<Icon name="moon-outline" color={colors.textMuted} />} title="Sono" subtitle={sleep?.night ? `${dur(sleep.night.minutes)} na última noite` : 'Anotar a última noite'} onPress={() => router.push('/sono')} />}
-        {on.estudos && <ListItem left={<Icon name="book-outline" color={colors.textMuted} />} title="Estudos" subtitle={`${fmtInt(studyMin)} min nesta semana`} onPress={() => router.push('/estudos')} />}
+        <View style={{ gap: 12, marginTop: 12 }}>
+          {on.treino && <Reveal i={1}><Row style={{ gap: 12, alignItems: 'stretch' }}>
+            <StreakCard weeks={training.streak.weeks} style={{ flex: 1 }} onPress={() => router.push('/evolucao')} />
+            <Tile icon="barbell" title="Semana" onPress={() => router.push('/treino')} value={<>{training.perWeek[0]}<Muted size={16}> de {training.goal} dias</Muted></>}>
+              <Row style={{ gap: 4, marginVertical: 10 }}>{week.map((d) => <View key={d} style={{ flex: 1, height: 26, borderRadius: 8, backgroundColor: training.days.has(d) ? colors.accent : profile.trainingDays.includes(weekdayOf(d)) ? colors.borderStrong : colors.surface3 }} />)}</Row>
+            </Tile>
+          </Row></Reveal>}
+          <Reveal i={2}><Row style={{ gap: 12, alignItems: 'stretch' }}>
+            {on.dieta && <Card style={{ flex: 1, alignItems: 'center', padding: 14 }} onPress={() => router.push('/dieta')}>
+              <Ring size={116} stroke={11} value={eaten.kcal / g.kcal} to={colors.ember}><Txt size={24} weight="bold" num>{fmtInt(eaten.kcal)}</Txt><Muted size={12}>kcal</Muted></Ring>
+              <Txt size={14} weight="medium" style={{ marginTop: 8 }} num>{Math.round(eaten.proteinG)} de {g.proteinG} g prot.</Txt>
+            </Card>}
+            {on.sono && <Card style={{ flex: 1, overflow: 'hidden', minHeight: 172, justifyContent: 'space-between' }} onPress={() => router.push('/sono')}>
+              <View><Txt size={26} weight="bold" num>{sleep?.night ? dur(sleep.night.minutes) : 'Sono'}</Txt><Muted size={13}>{sleep?.night ? 'na última noite' : 'Anotar a última noite'}</Muted></View>
+              <PyreHero mood="sono" size={124} color={colors.power} style={{ alignSelf: 'center', marginTop: -34, marginBottom: -12 }} />
+            </Card>}
+          </Row></Reveal>
+          {on.estudos && <Reveal i={3}><Card onPress={() => router.push('/estudos')}><Row style={{ gap: 14 }}>
+            <Icon name="book" size={24} color={colors.accent} /><View style={{ flex: 1 }}><Txt size={18} weight="bold">Estudos</Txt><Muted size={14} num>{fmtInt(studyMin)} min nesta semana</Muted></View><Icon name="chevron-forward" size={18} color={colors.textDim} />
+          </Row></Card></Reveal>}
+        </View>
+        <Gap />
         <LinkRow title="Tarefas e hábitos" note={routines.length ? `${routines[0].title}${routines.length > 1 ? ` e mais ${routines.length - 1}` : ''}` : 'Tudo em dia'} icon="checkbox-outline" to="/planejamento" />
         {on.agenda && <LinkRow title="Agenda" icon="calendar-outline" to="/agenda" />}
         <LinkRow title="Avisos" icon="notifications-outline" to="/avisos" />

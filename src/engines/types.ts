@@ -20,7 +20,8 @@ export interface Readiness { level: ReadinessLevel; volumeCutPct: number; messag
 export interface PlannedSet { weightKg: number | null; reps: number; restSec: number }
 export interface PlanExercise {
   id: string; name: string; muscle: string; compound: boolean;
-  sets: PlannedSet[]; mannequinKey?: string; repsLabel?: string; // ex.: '8-10', 'PC'
+  sets: PlannedSet[]; repsLabel?: string; // ex.: '8-10', 'PC'
+  /** combinado com o exercício seguinte, sem descanso entre os dois */ pair?: boolean;
 }
 export interface WorkoutTemplate { id: string; letter: 'A' | 'B' | 'C' | 'D'; title: string; muscles: string[]; exercises: PlanExercise[]; estMin: number }
 

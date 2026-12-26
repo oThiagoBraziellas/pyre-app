@@ -62,7 +62,7 @@ export default function Perfil() {
       if (kcal > 800 && p > 20) {
         const restKcal = kcal - p * 4 - settings.goals.fatG * 9;
         save({ ...settings, goals: { ...settings.goals, kcal, proteinG: p, carbsG: Math.max(0, Math.round(restKcal / 4)), waterMl: Math.round(w * 1000) || settings.goals.waterMl } });
-        for (const m of buildMealPlan(kcal)) { const cur = plans.find((x) => x.id === m.id); put('mealplan', cur ? { ...m, option: m.option } : m); }
+        for (const m of buildMealPlan(kcal, profile.avoid)) { const cur = plans.find((x) => x.id === m.id); put('mealplan', cur ? { ...m, option: m.option } : m); }
       }
     }
     setEditing(null);

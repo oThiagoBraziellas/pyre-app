@@ -3,9 +3,9 @@ import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
-import { adjustLoad, sessionMetrics, suggestLoad, type Effort } from '@/engines';
+import { adjustLoad, afterSet, newRecords, pairGroups, platesPerSide, sessionMetrics, suggestLoad, warmup, type Effort } from '@/engines';
 import { alertAt } from '@/state/notify';
-import { exerciseByName } from '@/state/catalog';
+import { amount, exerciseByName } from '@/state/catalog';
 import { ExerciseLibrary } from '@/ui/ExerciseLibrary';
 import { Ring } from '@/ui/Ring';
 import { changeRest, restLeft, toggleRest, type RestClock } from '@/engines/workoutClock';
@@ -16,7 +16,8 @@ import { fmt1, mmss, todayISO } from '@/state/time';
 import { LineChart } from '@/ui/charts';
 import { Button, Card, Field, Gap, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
 import { setBlockStatus } from '@/ui/hooks';
-import { ExerciseDemonstration } from '@/ui/Mannequin';
+import { ExerciseFigure, ExerciseThumb } from '@/ui/figure';
+import { PyreFace, PyreHero } from '@/ui/mascot';
 import { colors, radius } from '@/ui/theme';
 
 type SetRow = Session['sets'][number];
@@ -36,6 +37,7 @@ export default function Player() {
   const plan = useStore(s => s.data.blocks[todayISO()]);
   const put = useStore(s => s.put);
   const profile = useStore(s => s.data.profile.me);
+  const toast = useStore(s => s.showToast);
   const [editing, setEditing] = useState<SetRow | null>(null);
   const [weight, setWeight] = useState('');
   const [reps, setReps] = useState('');
@@ -51,10 +53,11 @@ export default function Player() {
     const store = useStore.getState();
     if (Object.values(store.data.sessions).some(s => s.templateId === id && !s.endedAt)) return;
     const tpl = plan?.loadAdjusted ? adjustLoad(base, computeSleep(settings).readiness).template : base;
-    const sets = tpl.exercises.flatMap(e => e.sets.map((s, i) => ({
+    const groups = pairGroups(tpl.exercises);
+    const sets = tpl.exercises.flatMap(e => e.sets.map((s, i) => ({ pair: groups[e.id],
       exerciseId: e.id, name: e.name, weightKg: s.weightKg ?? 0, reps: s.reps, done: false, setIndex: i, restSec: s.restSec,
     })));
-    if (sets.length) put('sessions', { id: 'ses-' + Date.now().toString(36), templateId: id, date: todayISO(),
+    if (sets.length) put('sessions', { id: 'ses-' + Date.now().toString(36), templateId: id, title: base.title, date: todayISO(),
       startedAt: Date.now(), endedAt: null, sets, metrics: null, adjusted: !!plan?.loadAdjusted });
   }, [finishing, base, id, session, profile, settings, plan?.loadAdjusted, put]);
 
@@ -95,6 +98,10 @@ export default function Player() {
   const rest = session.rest;
   const left = rest ? restLeft(rest, now) : 0;
   const save = (patch: Partial<Workout>) => put('sessions', { ...session, ...patch });
+  const info = exerciseByName(name);
+  const mate = rows[0].pair ? session.sets.find(r => r.pair === rows[0].pair && r.exerciseId !== current)?.name : undefined;
+  const heat = !rows.some(r => r.done) && info?.kg ? warmup(rows[0].weightKg) : [];
+  const plates = info?.equip === 'Barra' && active && active.weightKg >= 20 ? platesPerSide(active.weightKg) : null;
   const lastDone = rows.filter(r => r.done).pop();
   const target = base?.exercises.find(e => e.id === current)?.sets[0]?.reps ?? exerciseByName(name)?.reps ?? rows[0].reps;
   const lastDate = [...history].reverse().find(h => h.sets.some(r => r.name === name && r.done))?.startedAt;
@@ -105,14 +112,18 @@ export default function Player() {
     const newId = `${e.key}-${Date.now().toString(36)}`;
     let n = 0;
     save({ current: newId, sets: session.sets.map(r => r.exerciseId === current && !r.done
-      ? { exerciseId: newId, name: e.name, weightKg: e.kg ?? 0, reps: e.reps, restSec: e.restSec, done: false, setIndex: n++ } : r) });
+      ? { exerciseId: newId, name: e.name, weightKg: e.kg ?? 0, reps: e.reps, restSec: e.restSec, done: false, setIndex: n++, pair: r.pair } : r) });
     setSwapping(false);
   };
   const complete = (row: SetRow) => {
     const at = Date.now();
     setNow(at);
-    save({ current, sets: session.sets.map(r => r === row ? { ...r, done: !r.done } : r),
-      rest: !row.done && row.restSec ? { total: row.restSec, deadline: at + row.restSec * 1000 } : undefined });
+    const sets = session.sets.map(r => r === row ? { ...r, done: !r.done } : r);
+    const after = row.done ? { current, rest: false } : afterSet(session.sets, row);
+    save({ current: after.current, sets, rest: after.rest && row.restSec ? { total: row.restSec, deadline: at + row.restSec * 1000 } : undefined });
+    if (row.done) return;
+    const past = [...history.flatMap(h => h.sets), ...session.sets.filter(r => r.done)];
+    if (newRecords([{ ...row, done: true }], past).length) toast(`Recorde no ${name}: ${row.weightKg ? `${load(row.weightKg)} × ` : ''}${amount(name, row.reps)}!`);
   };
   const add = () => {
     const row = rows[rows.length - 1];
@@ -138,7 +149,7 @@ export default function Player() {
   const go = (i: number) => save({ current: ids[i] });
   if (session.pausedAt) return (
     <Screen>
-      <Gap h={30} /><Txt weight="semibold" size={26}>Treino pausado</Txt><Gap />
+      <Gap h={30} /><PyreHero mood="pensando" size={240} color={colors.ember} style={{ alignSelf: 'center', marginBottom: 12 }} /><Txt weight="bold" size={34}>Treino pausado</Txt><Gap />
       <Muted>{name} · {done} de {total} séries</Muted><Gap />
       <Button title="Retomar treino" onPress={() => {
         const at = Date.now();
@@ -150,7 +161,7 @@ export default function Player() {
   );
 
   const resting = !!rest && left > 0;
-  const size = Math.min(width - 72, 280);
+  const size = Math.min(width - 48, 320);
   return (
     <Screen footer={
       <Row style={{ gap: 12 }}>
@@ -169,28 +180,30 @@ export default function Player() {
       <Row style={{ gap: 4 }}>
         <View style={{ width: 44, marginLeft: -14 }}>{index > 0 && <IconButton name="chevron-back" label="Exercício anterior" onPress={() => go(index - 1)} />}</View>
         <View style={{ flex: 1 }}>
-          <Txt size={26} weight="bold" center>{name}</Txt>
-          <Muted size={14} center num>Exercício {index + 1} de {ids.length}</Muted>
+          <Txt size={30} weight="bold" center>{name}</Txt>
+          <Muted size={14} center num>Exercício {index + 1} de {ids.length}{mate ? ` · combinado com ${mate}` : ''}</Muted>
         </View>
         <View style={{ width: 44, marginRight: -14 }}>{next && <IconButton name="chevron-forward" label="Próximo exercício" onPress={() => go(index + 1)} />}</View>
       </Row>
 
       <View style={{ alignItems: 'center', paddingVertical: 22 }}>
-        <Ring size={size} stroke={12} segments={resting ? 1 : rows.length} color={resting ? colors.heat : colors.accent}
+        <Ring live size={size} stroke={14} to={resting ? colors.accent : colors.ember} segments={resting ? 1 : rows.length} color={resting ? colors.ember : colors.accent}
           value={resting ? left / rest!.total : rows.filter(r => r.done).length / rows.length}>
           {resting ? <>
-            <Muted>Descanso</Muted>
-            <Txt size={64} weight="bold" num accessibilityRole="timer">{mmss(left)}</Txt>
+            <PyreHero mood={left < 10 ? 'forca' : left % 30 < 15 ? 'feliz' : 'pensando'} size={size * 0.38} color={colors.ember} />
+            <Muted style={{ marginTop: 10 }}>Descanso</Muted>
+            <Txt size={56} weight="bold" num accessibilityRole="timer">{mmss(left)}</Txt>
             <Row style={{ gap: 4 }}>
               <Button title="−15" variant="ghost" small onPress={() => save({ rest: changeRest(rest!, -15, Date.now()) })} />
               <IconButton name={rest!.pausedAt ? 'play' : 'pause'} label={rest!.pausedAt ? 'Retomar descanso' : 'Pausar descanso'} onPress={() => save({ rest: toggleRest(rest!, Date.now()) })} />
               <Button title="+15" variant="ghost" small onPress={() => save({ rest: changeRest(rest!, 15, Date.now()) })} />
             </Row>
           </> : active ? <>
-            <Muted num>Série {active.setIndex + 1} de {rows.length}</Muted>
-            <Txt size={active.weightKg ? 48 : 26} weight="bold" num center>{load(active.weightKg)}</Txt>
-            <Txt size={20} weight="medium" num>{active.reps} repetições</Txt>
-          </> : <><Icon name="checkmark" size={40} color={colors.accent} /><Txt size={20} weight="semibold">Exercício feito</Txt></>}
+            <ExerciseFigure name={name} size={size * 0.52} label={`Demonstração de ${name}`} />
+            <Muted size={14} num>Série {active.setIndex + 1} de {rows.length}</Muted>
+            <Txt size={active.weightKg ? 40 : 24} weight="bold" num center>{load(active.weightKg)}</Txt>
+            <Txt size={18} weight="semibold" num>{amount(name, active.reps)}</Txt>
+          </> : <><PyreHero mood="forca" size={size * 0.56} /><Txt size={22} weight="bold" style={{ marginTop: 12 }}>Exercício feito</Txt></>}
         </Ring>
       </View>
 
@@ -211,24 +224,28 @@ export default function Player() {
       {tip && !applied ? <Card style={{ marginBottom: 14 }}>
         <Row style={{ gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Txt weight="semibold" num>Sugestão: {load(tip.weightKg)} × {tip.reps}</Txt>
+            <Txt weight="semibold" num>Sugestão: {tip.weightKg ? `${load(tip.weightKg)} × ` : ''}{amount(name, tip.reps, !!tip.weightKg)}</Txt>
             <Muted size={14}>{tip.reason}</Muted>
           </View>
           <Button title="Usar" variant="outline" small onPress={() => save({ current, sets: session.sets.map(r => r.exerciseId === current && !r.done ? { ...r, weightKg: tip.weightKg, reps: tip.reps } : r) })} />
         </Row>
       </Card> : null}
 
+      {heat.length ? <Card style={{ marginBottom: 14 }}><Row style={{ gap: 12 }}><PyreFace size={44} mood="curioso" />
+        <View style={{ flex: 1 }}><Txt weight="semibold">Aqueça antes</Txt><Muted size={14} num>{heat.map(h => `${load(h.weightKg)} × ${h.reps}`).join('  ·  ')}</Muted></View></Row></Card> : null}
+      {plates ? <Row style={{ gap: 6, flexWrap: 'wrap', marginBottom: 10 }}><Muted size={14}>{plates.onlyBar ? 'Só a barra de 20 kg' : 'Cada lado da barra de 20 kg:'}</Muted>
+        {plates.plates.map((p, i) => <View key={i} style={{ minWidth: 34, height: 30, borderRadius: 15, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.surface3 }}><Txt size={13} weight="bold" num>{p.toLocaleString('pt-BR')}</Txt></View>)}</Row> : null}
       {rows.map((r, i) => (
         <Row key={r.setIndex} style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border, minHeight: 60 }}>
           <Pressable accessibilityRole="checkbox" aria-checked={r.done} accessibilityLabel={'Marcar série ' + (i + 1)}
             style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }} onPress={() => complete(r)}>
-            <Icon name={r.done ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={r.done || r === active ? colors.accent : colors.textDim} />
+            <Icon name={r.done ? 'checkmark-circle' : 'ellipse-outline'} size={30} color={r.done || r === active ? colors.accent : colors.textDim} />
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={`Editar série ${i + 1}: ${load(r.weightKg)}, ${r.reps} repetições`} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => {
             setEditing(r); setWeight(String(r.weightKg).replace('.', ',')); setReps(String(r.reps));
           }}>
-            <Txt weight="medium" num>{load(r.weightKg)} × {r.reps}</Txt>
-            {last?.[i] && <Muted size={13} num>Última vez: {load(last[i].weightKg)} × {last[i].reps}</Muted>}
+            <Txt size={18} weight="semibold" num>{r.weightKg ? `${load(r.weightKg)} × ` : ''}{amount(name, r.reps, !!r.weightKg)}</Txt>
+            {last?.[i] && <Muted size={13} num>Última vez: {last[i].weightKg ? `${load(last[i].weightKg)} × ` : ''}{amount(name, last[i].reps, !!last[i].weightKg)}</Muted>}
           </Pressable>
           <Icon name="create-outline" size={16} color={colors.textDim} />
         </Row>
@@ -237,12 +254,13 @@ export default function Player() {
         <Button title="Mais uma série" icon="add" variant="ghost" small flex onPress={add} />
         {active ? <Button title="Trocar exercício" icon="swap-horizontal" variant="ghost" small flex onPress={() => setSwapping(true)} /> : null}
       </Row>
-      {next && <Row style={{ gap: 12, minHeight: 60, marginTop: 10 }}>
-        <Muted>A seguir</Muted><Txt weight="medium" style={{ flex: 1 }} numberOfLines={1}>{next.name}</Txt>
-        <Muted num>{session.sets.filter(r => r.exerciseId === next.exerciseId).length} × {next.reps}</Muted>
+      {next && <Row style={{ gap: 14, marginTop: 16, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: radius.lg, padding: 8 }}>
+        <ExerciseThumb name={next.name} />
+        <View style={{ flex: 1 }}><Muted size={14} num>A seguir · {session.sets.filter(r => r.exerciseId === next.exerciseId).length} × {amount(next.name, next.reps, true)}</Muted><Txt size={17} weight="bold" numberOfLines={1}>{next.name}</Txt></View>
+        <IconButton name="play-skip-forward" label="Ir para o próximo exercício" onPress={() => go(index + 1)} />
       </Row>}
       <Gap />
-      <ExerciseDemonstration key={current} name={name} />
+      {info ? <Button title="Como fazer este exercício" icon="information-circle-outline" variant="outline" onPress={() => router.push(`/treino/exercicio/${info.key}`)} /> : null}
       {tops.length > 1 && Math.max(...tops) > 0 && <Card style={{ marginTop: 14 }}>
         <Txt weight="semibold">Maior carga por treino</Txt>
         <LineChart values={tops} height={130} startLabel={fmt1(tops[0])} endLabel={fmt1(tops[tops.length - 1]) + ' kg'} />
@@ -256,7 +274,7 @@ export default function Player() {
         <Txt weight="semibold" size={20}>Editar série</Txt><Gap />
         <Muted>Carga (kg) · zero para peso corporal</Muted>
         <Field label="Carga" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} /><Gap />
-        <Muted>Repetições</Muted><Field label="Repetições" keyboardType="numeric" value={reps} onChangeText={setReps} /><Gap />
+        <Muted>{info?.unit === 's' ? 'Segundos' : info?.unit === 'min' ? 'Minutos' : 'Repetições'}</Muted><Field label="Repetições" keyboardType="numeric" value={reps} onChangeText={setReps} /><Gap />
         <Button title="Salvar série" disabled={!valid} onPress={() => {
           save({ current, sets: session.sets.map(r => r === editing ? { ...r, weightKg: kg, reps: Number(reps) } : r) }); setEditing(null);
         }} />

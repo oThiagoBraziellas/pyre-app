@@ -1,37 +1,29 @@
-# Design system do PYRE
+# PYRE: regras visuais
 
-Escuro, com números grandes e uma cor de ação. A tela responde "o que eu faço agora?" e sai do caminho.
-Valores em `src/ui/theme.ts` e `src/ui/tokens`; peças em `src/ui/components.tsx`.
+Referências do Thiago: corrida com mapa escuro e limão; treino em blocos com laranja-fogo, brilho e calendário.
+Decisões de 26/12/2026: laranja-fogo como cor principal, movimento esportivo e forte, e o Pyre como único mascote. O mascote não tem corpo.
 
-## Cor
-| Papel | Token |
-|---|---|
-| Fundo | `bg` |
-| Cartão, campo | `surface` |
-| Controle, folha | `surface2`, `surface3` |
-| Painel sobre o mapa | `glass` |
-| Fio, contorno | `border`, `borderStrong` |
-| Texto | `text`, `textMuted`, `textDim` |
-| Ação principal, agora, feito, trajeto | `accent` (verde-limão, com `onPrimary` por cima) |
-| Esforço: descanso, ritmo, séries por músculo | `heat` (coral) |
-| Erro e ação que apaga | `danger` |
+## Cor (`src/ui/theme.ts`)
+- `accent` laranja-fogo: ação principal, agora, progresso. Texto em cima usa `onPrimary` (escuro), nunca branco em texto pequeno.
+- `ember` âmbar: descanso, pausa e fim dos degradês.
+- `run` limão: só corrida (rota, botões, números da corrida, dia de corrida no calendário).
+- `power` roxo: só força no calendário e luz da noite no sono.
 
-Verde-limão e coral nunca decoram: cada uso tem um dos papéis acima. Sem gradiente, sombra colorida ou brilho.
+## Pyre (`src/ui/mascot`)
+- Só a cabeça, nunca com corpo: felino grafite, três listras vermelhas, dois olhos claros verticais. Sem boca, pelo ou focinho.
+- Reage pelo olhar (`Mood`). `PyreHero` em destaque; `PyreSays` para recados; `PyreEmpty` em tela vazia.
 
-## Tipo
-Figtree: `regular`, `medium`, `semibold` e `bold` (só título de tela e número principal). Número principal 56 a 64, título 28 a 34, seção 18, texto 15, apoio 13. Números usam `num` (largura fixa). Sem texto em caixa alta.
+## Exercícios (`src/ui/figure`)
+- Pessoa cinza desenhada em código faz o movimento, com o músculo aceso em laranja. Não é o mascote.
+- `rig.ts` (esqueleto), `moves.ts` (um movimento por exercício). Exercício novo exige movimento; `strength.test.ts` cobra.
 
-## Forma
-- Cantos: 12 no controle, 16 no botão, 24 no cartão, 28 na folha e no painel.
-- `Card` é para o bloco principal e pares de números. Lista é linha com fio.
-- Um botão cheio por bloco. As outras ações são `outline`, `ghost` ou `light`.
-- `Ring` mostra séries (em segmentos), descanso e foco. `MonthGrid` mostra o mês de treino. `Timeline` mostra o dia.
-- Toda aba usa `TopBar` com `HubActions`; todo título interno é `Section`.
+## Peças
+- `HotCard`: borda em brasa que pulsa. Um por tela, no que importa agora.
+- `Flames` e `StreakCard`: fogo em movimento, para sequência e conquista.
+- `Embers`: brasas que sobem uma vez, ao concluir treino ou corrida.
+- `Tile`: bloco do painel com rótulo e número grande.
+- `Ring`: segmentos por série; `live` liga o pulso.
 
-## Texto
-- Estimativa leva `~` e nunca parece medida exata (calorias, gasto).
-- Sem culpa: descanso não quebra sequência, falha perdoada é dita em voz calma.
-- Sugestão traz o motivo e um botão; nada muda no treino sozinho. O app não adapta treino por dor.
-
-## Acesso
-Alvo de toque de 44 px, foco visível no teclado, estado nunca só por cor, animação desligada quando o sistema pede menos movimento.
+## Movimento (`src/ui/motion`)
+- `Reveal` escalona a entrada dos blocos; `Press` dá mola ao toque; `useCount` sobe os números; `useLoop` só roda com a tela aberta.
+- Quem pede menos movimento no aparelho recebe tudo parado.

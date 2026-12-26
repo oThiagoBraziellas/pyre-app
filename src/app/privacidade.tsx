@@ -11,6 +11,7 @@ const S: Section[] = [
     'Dados do corpo, se você informar: sexo, idade, altura e peso. São dados pessoais sensíveis de saúde (LGPD, art. 11).',
     'Localização: só durante a corrida que você inicia. O trajeto fica no aparelho e, se você tiver conta, é salvo nela com os outros registros. O mapa de fundo vem do OpenFreeMap, que recebe a região exibida e o endereço IP, sem o seu trajeto nem a sua conta.',
     'Fotos de refeição: só quando você usa a leitura por foto. A imagem é enviada para análise e não fica guardada no servidor.',
+    'Código de barras: a câmera lê só o número, no aparelho. O número é consultado na base pública Open Food Facts, que recebe também o endereço IP, sem a sua conta. Nenhuma imagem é enviada.',
     'Registros técnicos: data de criação da conta, último acesso e ações de segurança (login, troca de senha, exclusão), com o endereço IP.',
   ]],
   ['Para que usamos', [

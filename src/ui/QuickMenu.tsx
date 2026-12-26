@@ -1,0 +1,37 @@
+import React, { useState } from 'react';
+import { router } from 'expo-router';
+import { templateForDay } from '@/state/plan';
+import { putWithUndo, useStore } from '@/state/store';
+import { todayISO } from '@/state/time';
+import { Card, Gap, Icon, Press, Row, Sheet, Txt, type IconName } from './components';
+import { PyreFace } from './mascot';
+import { colors, glow } from './theme';
+
+/** Botão do Pyre: o que se registra várias vezes ao dia, a dois toques de qualquer aba. */
+export function QuickMenu({ bottom }: { bottom: number }) {
+  const [open, setOpen] = useState(false);
+  const profile = useStore((s) => s.data.profile.me);
+  const on = useStore((s) => s.data.settings.main?.modules);
+  const supplements = useStore((s) => s.data.supplements);
+  if (!profile || !on) return null;
+  const date = todayISO();
+  const water = () => { const ml = useStore.getState().data.water[date]?.ml ?? 0; putWithUndo('water', { id: date, date, ml: ml + 250 }, '+250 ml de água.'); };
+  const pending = Object.values(supplements).filter((x) => !x.done.includes(date));
+  const train = () => { const t = templateForDay(date, profile).template; router.push(t ? `/treino/sessao/${t.id}` : '/treino/programas'); };
+  const items: [IconName, string, () => void, boolean][] = [
+    ['barbell', 'Treinar', train, on.treino], ['navigate', 'Correr', () => router.push('/corrida'), on.treino],
+    ['restaurant', 'Anotar comida', () => router.push('/dieta/registrar'), on.dieta], ['barcode', 'Código de barras', () => router.push('/dieta/codigo'), on.dieta],
+    ['water', '+250 ml de água', water, on.dieta], ['medkit', pending[0] ? `Tomei ${pending[0].name}` : 'Suplementos', () => pending[0] ? putWithUndo('supplements', { ...pending[0], done: [...pending[0].done, date] }, `${pending[0].name} tomado.`) : router.push('/dieta'), on.dieta],
+    ['scale', 'Registrar peso', () => router.push('/progresso'), true], ['moon', 'Anotar sono', () => router.push('/sono'), on.sono],
+  ];
+  return <>
+    <Press accessibilityRole="button" accessibilityLabel="Menu rápido" onPress={() => setOpen(true)} box={{ position: 'absolute', right: 16, bottom }}
+      style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, boxShadow: glow.button }}><PyreFace size={54} live={false} /></Press>
+    <Sheet visible={open} onClose={() => setOpen(false)}>
+      <Row style={{ gap: 12 }}><PyreFace size={56} mood="escuta" /><Txt size={24} weight="bold">O que vamos anotar?</Txt></Row><Gap h={16} />
+      <Row style={{ flexWrap: 'wrap', gap: 10 }}>{items.filter((i) => i[3]).map(([icon, title, run]) => (
+        <Press key={title} accessibilityRole="button" onPress={() => { setOpen(false); run(); }} box={{ flexGrow: 1, flexBasis: '45%' }}><Card style={{ backgroundColor: colors.surface3, paddingVertical: 14 }}><Row style={{ gap: 10 }}><Icon name={icon} size={22} color={colors.accent} /><Txt weight="semibold" style={{ flex: 1 }}>{title}</Txt></Row></Card></Press>
+      ))}</Row>
+    </Sheet>
+  </>;
+}

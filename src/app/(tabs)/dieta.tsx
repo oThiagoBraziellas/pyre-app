@@ -1,17 +1,20 @@
-import { Energy } from '@/ui/Energy';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { nutrientsOf, swapOptions } from '@/engines';
+import { bmr, fastState, nutrientsOf, swapOptions, weeklyGoal } from '@/engines';
 import type { MealOption } from '@/engines/types';
 import type { MealLog, PlannedMeal } from '@/state/models';
 import { newId } from '@/state/db';
 import { consumedOn } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { addDays, fmtInt, hm } from '@/state/time';
-import { Bar, Button, Card, Gap, Icon, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
+import { Bar, Button, Card, Field, IconButton, Gap, Icon, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 import { setBlockStatus, useNow } from '@/ui/hooks';
 import { HubActions } from '@/ui/layout/Hub';
+import { PyreHero, PyreSays } from '@/ui/mascot';
+import { HotCard } from '@/ui/Fire';
+import { Reveal, useCount } from '@/ui/motion';
+import { Ring } from '@/ui/Ring';
 import { colors } from '@/ui/theme';
 
 const sign = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n))}${unit}`;
@@ -28,6 +31,14 @@ export default function Dieta() {
   const put = useStore((s) => s.put);
   const [swap, setSwap] = useState<PlannedMeal | null>(null);
   const [choice, setChoice] = useState<MealOption | null>(null);
+  const kcalNow = useCount(consumedOn(now.date).kcal);
+  const mlNow = useCount(water?.ml ?? 0);
+  const profile = useStore((s) => s.data.profile.me);
+  const weights = useList('weight').filter((w) => w.date > addDays(now.date, -28));
+  const supplements = useList('supplements').sort((a, b) => a.name.localeCompare(b.name));
+  const fast = useList('fasts').filter((f) => !f.endedAt).sort((a, b) => b.startedAt - a.startedAt)[0];
+  const [adding, setAdding] = useState(false);
+  const [supName, setSupName] = useState(''); const [dose, setDose] = useState('');
   if (!settings) return null;
   const g = settings.goals;
   const eaten = consumedOn(now.date);
@@ -37,6 +48,17 @@ export default function Dieta() {
   const recent = [...allMeals].filter((m) => m.date !== now.date).sort((a, b) => b.at - a.at)
     .filter((m, i, list) => list.findIndex((x) => foods(x) === foods(m)) === i).slice(0, 3);
 
+  const perDay = new Map<string, number>();
+  for (const m of allMeals) if (m.date > addDays(now.date, -28) && m.date < now.date) perDay.set(m.date, (perDay.get(m.date) ?? 0) + nutrientsOf(m.items).kcal);
+  const check = profile ? weeklyGoal(weights, [...perDay].map(([date, kcal]) => ({ date, kcal })), g.kcal, profile.goal, bmr(profile)) : null;
+  const yesterday = allMeals.filter((m) => m.date === addDays(now.date, -1));
+  const copyYesterday = () => {
+    const s = useStore.getState();
+    const fresh = yesterday.filter((m) => !m.mealId || !meals.some((x) => x.mealId === m.mealId)).map((m) => ({ ...m, id: m.mealId ? `${now.date}-${m.mealId}` : newId(), date: now.date, at: Date.now() }));
+    for (const m of fresh) s.put('meals', m);
+    s.showToast(`${fresh.length} ${fresh.length === 1 ? 'refeição copiada' : 'refeições copiadas'} de ontem.`, () => { for (const m of fresh) useStore.getState().remove('meals', m.id); });
+  };
+  const addSupplement = (name: string, amount: string) => { putWithUndo('supplements', { id: newId(), name, dose: amount, done: [] }, `${name} adicionado.`); setAdding(false); setSupName(''); setDose(''); };
   const addWater = (d: number) => putWithUndo('water', { id: now.date, date: now.date, ml: ml + d }, `+${d} ml de água.`);
   const logPlanned = (m: PlannedMeal) => {
     putWithUndo('meals', { id: `${now.date}-${m.id}`, date: now.date, mealId: m.id, title: m.title, items: m.option.items, at: Date.now() }, `${m.title} registrado.`);
@@ -61,19 +83,53 @@ export default function Dieta() {
   return (
     <Screen>
       <TopBar title="Comida" note={`${loggedDays} de 7 dias com registro`} right={<HubActions />} />
-      <Button title="Registrar o que comi" icon="add" onPress={() => router.push('/dieta/registrar')} />
-      <Gap h={24} />
-      <Energy kcal={eaten.kcal} goal={g.kcal} />
-      <Row style={{ gap: 16, marginTop: 24 }}>
+      <Reveal><HotCard>
+        <Row style={{ gap: 18 }}>
+          <Ring size={168} stroke={16} value={eaten.kcal / g.kcal} to={colors.ember}>
+            <Txt size={34} weight="bold" num>~{fmtInt(kcalNow)}</Txt><Muted size={13} num>de {fmtInt(g.kcal)} kcal</Muted>
+          </Ring>
+          <View style={{ flex: 1 }}><Txt size={30} weight="bold" num>{fmtInt(Math.abs(g.kcal - eaten.kcal))}</Txt><Muted size={14}>{eaten.kcal <= g.kcal ? 'kcal que ainda cabem hoje' : 'kcal além da referência'}</Muted></View>
+        </Row>
+      <Row style={{ gap: 14, marginVertical: 22 }}>
         {macro('Proteína', eaten.proteinG, g.proteinG)}
         {macro('Carboidrato', eaten.carbsG, g.carbsG)}
         {macro('Gordura', eaten.fatG, g.fatG)}
       </Row>
-      <Row style={{ gap: 8, marginTop: 24, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
-        <View style={{ flex: 1 }}><Txt weight="medium">Água</Txt><Muted size={13} num>{fmtInt(ml)} de {fmtInt(g.waterMl)} ml</Muted></View>
-        <Button title="+250 ml" variant="ghost" small onPress={() => addWater(250)} />
-        <Button title="+500 ml" variant="ghost" small onPress={() => addWater(500)} />
+        <Button title="Registrar o que comi" icon="add" onPress={() => router.push('/dieta/registrar')} />
+      </HotCard></Reveal>
+      <Gap />
+      <Reveal i={2}><Card style={{ overflow: 'hidden' }}>
+        <Row style={{ gap: 14 }}>
+          <PyreHero mood="feliz" size={120} color="#4AA8FF" />
+          <View style={{ flex: 1, gap: 8 }}>
+            <Txt size={26} weight="bold" num>{fmtInt(mlNow)}<Muted size={15}> de {fmtInt(g.waterMl)} ml</Muted></Txt>
+            <Bar value={ml / g.waterMl} color="#4AA8FF" height={12} />
+            <Row style={{ gap: 8 }}><Button title="+250" variant="ghost" small flex onPress={() => addWater(250)} /><Button title="+500" variant="ghost" small flex onPress={() => addWater(500)} /></Row>
+          </View>
+        </Row>
+      </Card></Reveal>
+      <Gap />
+      <Row style={{ gap: 12, alignItems: 'stretch' }}>
+        {([['Receitas', 'restaurant', '/dieta/receitas'], ['Código', 'barcode', '/dieta/codigo'], ['Alimentos', 'search', '/dieta/taco']] as const).map(([title, icon, to]) => (
+          <Card key={title} style={{ flex: 1, padding: 14, alignItems: 'center' }} onPress={() => router.push(to)}><Icon name={icon} size={26} color={colors.accent} /><Txt size={14} weight="semibold" center style={{ marginTop: 6 }}>{title}</Txt></Card>
+        ))}
       </Row>
+      {check && Math.abs(check.kcal - g.kcal) >= 50 ? <Card style={{ marginTop: 12 }}>
+        <Row style={{ gap: 14 }}><View style={{ flex: 1 }}><Txt size={18} weight="bold">Hora de rever sua meta</Txt>
+          <Muted size={14} num style={{ marginTop: 4 }}>Pelos {check.days} dias anotados, seu corpo gasta perto de {fmtInt(check.spentKcal)} kcal. O peso mudou {check.kgPerWeek > 0 ? '+' : check.kgPerWeek < 0 ? '−' : ''}{Math.abs(check.kgPerWeek).toLocaleString('pt-BR')} kg por semana.</Muted></View></Row>
+        <Button title={`Mudar de ${fmtInt(g.kcal)} para ${fmtInt(check.kcal)} kcal`} small style={{ marginTop: 14 }} onPress={() => putWithUndo('settings', { ...settings, goals: { ...g, kcal: check.kcal, carbsG: Math.max(0, Math.round((check.kcal - g.proteinG * 4 - g.fatG * 9) / 4)) } }, 'Meta atualizada.')} />
+      </Card> : null}
+      <PyreSays mood={fast ? 'sono' : 'normal'} style={{ marginTop: 12 }} onPress={() => router.push('/dieta/jejum')} note={fast ? `Meta de ${fast.goalH} horas` : 'Marque o começo e o fim da sua janela'}>{fast ? `Em jejum há ${Math.floor(fastState(fast, now.ms).hours)} h` : 'Jejum'}</PyreSays>
+      <Section title="Suplementos" right={<Button title="Adicionar" icon="add" variant="ghost" small onPress={() => setAdding(true)} />} />
+      {!supplements.length ? <Muted>Creatina, vitamina D ou o que você já usa. Marque todo dia com um toque.</Muted> : supplements.map((x) => {
+        const on = x.done.includes(now.date);
+        return <Row key={x.id} style={{ minHeight: 60, borderBottomWidth: 1, borderColor: colors.border }}>
+          <Pressable accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={x.name} style={{ flex: 1 }} onPress={() => putWithUndo('supplements', { ...x, done: on ? x.done.filter((d) => d !== now.date) : [...x.done, now.date] }, on ? `${x.name} desmarcado.` : `${x.name} tomado.`)}>
+            <Row style={{ gap: 14 }}><Icon name={on ? 'checkmark-circle' : 'ellipse-outline'} size={28} color={on ? colors.accent : colors.textDim} /><View style={{ flex: 1 }}><Txt weight="medium">{x.name}</Txt>{x.dose ? <Muted size={13}>{x.dose}</Muted> : null}</View></Row></Pressable>
+          <IconButton name="trash-outline" color={colors.textMuted} label={`Remover ${x.name}`} onPress={() => { const s = useStore.getState(); s.remove('supplements', x.id); s.showToast(`${x.name} removido.`, () => useStore.getState().put('supplements', x)); }} />
+        </Row>;
+      })}
+      {yesterday.length && !meals.length ? <Button title="Copiar tudo de ontem" icon="copy-outline" variant="outline" style={{ marginTop: 16 }} onPress={copyYesterday} /> : null}
       {recent.length ? <>
         <Section title="Repetir" />
         {recent.map((m) => (
@@ -115,10 +171,16 @@ export default function Dieta() {
           <Icon name="checkmark" color={colors.textMuted} />
         </Row>
       ))}
-      <Gap h={16} />
-      <Button title="Consultar alimentos" variant="outline" small onPress={() => router.push('/dieta/taco')} />
       <Muted size={13} style={{ marginTop: 14 }}>O cardápio é um exemplo para você editar e não substitui nutricionista. Valores da Tabela TACO (Unicamp); as porções são estimativas.</Muted>
 
+      <Sheet visible={adding} onClose={() => setAdding(false)}>
+        <Txt size={24} weight="bold">Adicionar suplemento</Txt><Gap />
+        <Row style={{ gap: 8, flexWrap: 'wrap' }}>{['Creatina', 'Whey', 'Vitamina D', 'Ômega 3', 'Cafeína', 'Multivitamínico'].filter((n) => !supplements.some((x) => x.name === n)).map((n) => <Button key={n} title={n} variant={supName === n ? 'light' : 'ghost'} small onPress={() => setSupName(n)} />)}</Row><Gap />
+        <Field label="Nome" placeholder="Nome" value={supName} onChangeText={setSupName} /><Gap h={8} />
+        <Field label="Quantidade" placeholder="Quantidade do rótulo ou da sua orientação" value={dose} onChangeText={setDose} /><Gap />
+        <Button title="Adicionar" disabled={!supName.trim()} onPress={() => addSupplement(supName.trim(), dose.trim())} />
+        <Muted size={13} style={{ marginTop: 12 }}>O PYRE só lembra e marca. A dose é com você e seu profissional de saúde.</Muted>
+      </Sheet>
       <Sheet visible={!!swap} onClose={() => setSwap(null)}>
         {swap ? (<>
           <Txt size={24} weight="semibold">Trocar {swap.title}</Txt>

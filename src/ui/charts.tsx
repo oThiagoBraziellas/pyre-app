@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { useCount } from './motion';
 import { colors, font } from './theme';
 
 // Curva suave (Catmull-Rom → Bézier) sobre grade fina.
@@ -8,6 +9,7 @@ export function LineChart({ values, height = 150, startLabel, endLabel, yLabels 
   values: number[]; height?: number; startLabel?: string; endLabel?: string; yLabels?: string[];
 }) {
   const [w, setW] = useState(300);
+  const id = useId().replace(/\W/g, '');
   const pad = { l: yLabels ? 40 : 8, r: 20, t: 30, b: 12 };
   if (values.length < 2) values = [values[0] ?? 0, values[0] ?? 0];
   const min = Math.min(...values); const max = Math.max(...values);
@@ -28,7 +30,9 @@ export function LineChart({ values, height = 150, startLabel, endLabel, yLabels 
         {yLabels?.map((l, i) => (
           <SvgText key={l + i} x={2} y={pad.t + (i / Math.max(1, yLabels.length - 1)) * (height - pad.t - pad.b) + 4} fill={colors.textMuted} fontSize={13} fontFamily={font.regular}>{l}</SvgText>
         ))}
-        <Path d={d} stroke={colors.accent} strokeWidth={2.5} strokeLinecap="round" fill="none" />
+        <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={colors.accent} stopOpacity={0.5} /><Stop offset="1" stopColor={colors.accent} stopOpacity={0} /></LinearGradient></Defs>
+        <Path d={`${d} L${last[0]},${height - pad.b} L${pts[0][0]},${height - pad.b} Z`} fill={`url(#${id})`} />
+        <Path d={d} stroke={colors.accent} strokeWidth={3.5} strokeLinecap="round" fill="none" />
         <Circle cx={last[0]} cy={last[1]} r={5} fill={colors.accent} />
         {startLabel ? <SvgText x={pts[0][0] + 2} y={pts[0][1] - 10} fill={colors.textMuted} fontSize={14} fontFamily={font.regular}>{startLabel}</SvgText> : null}
         {endLabel ? <SvgText x={last[0]} y={Math.max(16, last[1] - 14)} textAnchor="end" fill={colors.text} fontSize={15} fontFamily={font.semibold}>{endLabel}</SvgText> : null}
@@ -39,6 +43,8 @@ export function LineChart({ values, height = 150, startLabel, endLabel, yLabels 
 
 export function BarChart({ bars, goal, height = 220 }: { bars: { label: string; value: number; top: string }[]; goal: number; height?: number }) {
   const [w, setW] = useState(300);
+  const id = useId().replace(/\W/g, '');
+  const grow = useCount(1, 700);
   const max = Math.max(goal * 1.15, ...bars.map((b) => b.value), 1);
   const top = 28; const bottom = 26; const plotH = height - top - bottom;
   const bw = (w / bars.length) * 0.5; const gap = (w / bars.length) * 0.5;
@@ -46,13 +52,14 @@ export function BarChart({ bars, goal, height = 220 }: { bars: { label: string; 
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height }}>
       <Svg width={w} height={height}>
+        <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={colors.accent} /><Stop offset="1" stopColor={colors.ember} /></LinearGradient></Defs>
         {bars.map((b, i) => {
-          const h = b.value ? Math.max(4, (b.value / max) * plotH) : 0;
+          const h = b.value ? Math.max(bw, (b.value / max) * plotH) * grow : 0;
           const x = i * (bw + gap) + gap / 2;
           const ok = b.value >= goal;
           return (
             <React.Fragment key={b.label + i}>
-              <Rect x={x} y={top + plotH - h} width={bw} height={h} rx={Math.min(8, bw / 2)} fill={ok ? colors.accent : colors.borderStrong} />
+              <Rect x={x} y={top + plotH - h} width={bw} height={h} rx={bw / 2} fill={ok ? `url(#${id})` : colors.borderStrong} />
               <SvgText x={x + bw / 2} y={top + plotH - h - 8} textAnchor="middle" fill={colors.text} fontSize={12} fontFamily={font.semibold}>{b.top}</SvgText>
               <SvgText x={x + bw / 2} y={height - 6} textAnchor="middle" fill={colors.textMuted} fontSize={13} fontFamily={font.regular}>{b.label}</SvgText>
             </React.Fragment>

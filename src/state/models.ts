@@ -12,6 +12,7 @@ export type ModuleKey = 'treino' | 'dieta' | 'estudos' | 'sono' | 'agenda';
 
 export interface Profile {
   id: 'me'; name: string; sex: Sex; weightKg: number; heightCm: number; ageYears: number;
+  place?: 'academia' | 'casa'; experience?: 'iniciante' | 'intermediario' | 'avancado'; /** alimentos que não entram no cardápio */ avoid?: string[]; otherRestriction?: string;
   /** false quando o usuário não informou peso ou altura (metas aproximadas). */
   bodyKnown?: boolean;
   targetWeightKg: number; goal: Goal; level: ActivityLevel; trainingType: TrainingType;
@@ -30,7 +31,8 @@ export interface Settings {
 
 export interface Session {
   id: string; templateId: string; date: string; startedAt: number; endedAt: number | null;
-  sets: (SetLog & { setIndex: number; restSec: number; effort?: Effort })[]; metrics: SessionMetrics | null; adjusted: boolean;
+  /** nome da ficha no dia, para o histórico não mudar se ela for trocada */ title?: string;
+  sets: (SetLog & { setIndex: number; restSec: number; effort?: Effort; /** grupo de séries combinadas */ pair?: string })[]; metrics: SessionMetrics | null; adjusted: boolean;
 }
 
 export interface PlannedMeal { id: string; timeMin: number; title: string; option: MealOption; alternatives: MealOption[] }
@@ -50,14 +52,20 @@ export interface AgendaEvent extends CalEvent { id: string; source: 'ical' | 'lo
 export interface DayPlan { id: string /* YYYY-MM-DD */; blocks: Block[]; loadAdjusted?: boolean }
 export interface Favorite { id: string /* food id */ }
 
+export interface SavedMeal { id: string; title: string; items: FoodPortion[] }
+export interface Measure { id: string /* YYYY-MM-DD */; date: string; cm: Partial<Record<'cintura' | 'quadril' | 'peito' | 'braco' | 'coxa' | 'panturrilha', number>> }
+export interface FastLog { id: string; startedAt: number; endedAt: number | null; goalH: number }
+export interface Supplement { id: string; name: string; dose: string; done: string[] }
+
 export interface Routine { id: string; kind: 'task' | 'habit'; title: string; created: string; done: string[]; due?: string; paused?: boolean }
 export interface Collections {
   routines: Routine; profile: Profile; settings: Settings; templates: WorkoutTemplate; sessions: Session; mealplan: PlannedMeal;
   meals: MealLog; water: WaterLog; subjects: Subject; cards: Card; study_sessions: StudySession;
   sleep: SleepEntry; weight: WeightEntry; events: AgendaEvent; blocks: DayPlan; favorites: Favorite; checkins: Checkin; runs: Run;
+  saved_meals: SavedMeal; measures: Measure; fasts: FastLog; supplements: Supplement;
 }
 export type CollectionName = keyof Collections;
 export const COLLECTIONS: CollectionName[] = [
   'routines', 'profile', 'settings', 'templates', 'sessions', 'mealplan', 'meals', 'water', 'subjects', 'cards',
-  'study_sessions', 'sleep', 'weight', 'events', 'blocks', 'favorites', 'checkins', 'runs',
+  'study_sessions', 'sleep', 'weight', 'events', 'blocks', 'favorites', 'checkins', 'runs', 'saved_meals', 'measures', 'fasts', 'supplements',
 ];

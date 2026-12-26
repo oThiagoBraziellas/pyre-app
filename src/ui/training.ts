@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { weeklyVolume, weekStreak } from '@/engines';
+import { recovery, weeklyVolume, weekStreak } from '@/engines';
 import { exerciseByName } from '@/state/catalog';
 import { useList, useStore } from '@/state/store';
 import { addDays, weekOf } from '@/state/time';
@@ -19,7 +19,10 @@ export function useTraining(date: string) {
       const e = exerciseByName(s.name);
       return e && !['Cardio', 'Mobilidade'].includes(e.muscle) ? [e] : [];
     }));
-    return { done, runs, days, goal, perWeek, streak: weekStreak(perWeek, goal), muscles };
+    const now = Date.now();
+    const fresh = recovery(done.filter((s) => now - s.endedAt! < 4 * 86400000).flatMap((s) => Object.entries(weeklyVolume(s.sets.filter((x) => x.done).flatMap((x) => { const e = exerciseByName(x.name); return e && !['Cardio', 'Mobilidade'].includes(e.muscle) ? [e] : []; })))
+      .map(([muscle, sets]) => ({ muscle, sets, hoursAgo: (now - s.endedAt!) / 3600000 }))));
+    return { fresh, done, runs, days, goal, perWeek, streak: weekStreak(perWeek, goal), muscles };
   }, [sessions, runs, goal, date]);
 }
 export const streakLabel = ({ weeks }: { weeks: number }) => weeks ? `${weeks} ${weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : 'Comece a sequência';

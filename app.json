@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0B0C0A",
+        "backgroundColor": "#121113",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -50,12 +50,21 @@
         }
       ],
       "expo-notifications",
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O PYRE usa a câmera para ler o código de barras dos alimentos e, se você quiser, fotografar a refeição.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ]
     ],
     "scheme": "pyre",
-    "backgroundColor": "#0B0C0A",
+    "backgroundColor": "#121113",
     "splash": {
-      "backgroundColor": "#0B0C0A",
+      "backgroundColor": "#121113",
       "resizeMode": "contain"
     },
     "experiments": {

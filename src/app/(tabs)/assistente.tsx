@@ -11,6 +11,7 @@ import type { DayPlan } from '@/state/models';
 import { nowMin, todayISO } from '@/state/time';
 import { Bar, Button, Card, Field, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
 import { useDayPlan, useNow } from '@/ui/hooks';
+import { PyreFace, PyreHero } from '@/ui/mascot';
 import { Reveal } from '@/ui/motion';
 import { colors, font, radius } from '@/ui/theme';
 
@@ -104,14 +105,16 @@ function Conversation() {
     <Screen scroll={false} padded={false}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', maxWidth: 740, alignSelf: 'center' }}>
         <Row style={{ paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
-          <View style={{ flex: 1 }}><Txt size={28} weight="bold">Assistente</Txt><Muted size={13}>{access}</Muted></View>
+          <PyreFace size={52} mood={turns[turns.length - 1]?.thinking ? 'pensando' : input ? 'escuta' : 'feliz'} />
+          <View style={{ flex: 1 }}><Txt size={28} weight="bold">Pyre</Txt><Muted size={13}>{access}</Muted></View>
           <IconButton name="options-outline" label="Autonomia e privacidade" onPress={saving ? undefined : () => setPreferences(true)} />
         </Row>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => { if (latest) scroll.current?.scrollToEnd({ animated: false }); }}
           contentContainerStyle={{ padding: 18, gap: 14 }}>
           {!latest && <>
-            <View style={{ paddingTop: 8, paddingBottom: 20, gap: 8 }}>
+            <View style={{ paddingBottom: 20, gap: 8 }}>
+              <PyreHero mood="feliz" size={190} style={{ alignSelf: 'center' }} />
               <Txt weight="semibold" size={20}>O que mudou no seu dia?</Txt>
               <Muted size={14}>Registros e horários são feitos no aparelho. Outras perguntas vão ao assistente online com um resumo do dia, sem nome nem e-mail.</Muted>
             </View>

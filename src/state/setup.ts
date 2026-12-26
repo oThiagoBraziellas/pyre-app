@@ -4,7 +4,7 @@ import { hm, parseHM } from './time';
 export const MODULES: [ModuleKey, string][] = [
   ['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda'],
 ];
-export const DRAFT_KEY = 'setup.v3';
+export const DRAFT_KEY = 'setup.v4';
 
 export function initialSetup(p?: Profile, settings?: Settings) {
   return {
@@ -20,7 +20,10 @@ export function initialSetup(p?: Profile, settings?: Settings) {
     muscles: p?.priorityMuscles ?? [],
     days: p?.trainingDays ?? [1, 2, 5, 6] as Profile['trainingDays'],
     level: p?.level ?? 'moderado' as Profile['level'],
-    restr: p?.restrictions ?? '',
+    restr: p?.otherRestriction ?? (p?.avoid || p?.restrictions === 'Sem restrições' ? '' : p?.restrictions ?? ''),
+    avoid: p?.avoid ?? [] as string[],
+    place: p?.place ?? 'academia' as NonNullable<Profile['place']>,
+    experience: p?.experience ?? 'iniciante' as NonNullable<Profile['experience']>,
     trainAt: hm(p?.trainingTimeMin ?? 1140),
     studyAt: hm(p?.studyTimeMin ?? 1245),
     modules: settings?.modules ?? { treino: true, estudos: true, dieta: true, sono: true, agenda: true },

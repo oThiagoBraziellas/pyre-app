@@ -3,9 +3,10 @@ import { router } from 'expo-router';
 import { isDue } from '@/engines';
 import { useList, useStore } from '@/state/store';
 import { hm } from '@/state/time';
-import { Muted, Screen, TopBar } from '@/ui/components';
+import { Screen, TopBar } from '@/ui/components';
 import { useDayPlan, useNow } from '@/ui/hooks';
 import { LinkRow } from '@/ui/layout/Hub';
+import { PyreEmpty } from '@/ui/mascot';
 
 export default function Avisos() {
   const { date, min } = useNow();
@@ -20,6 +21,6 @@ export default function Avisos() {
         {next && <LinkRow title={next.title.replace(' — ', ' · ')} note={'Próximo horário · ' + hm(next.start)} icon="time-outline" to="/hoje" />}
     {due > 0 && <LinkRow title={due + ' cartões para revisar'} icon="book-outline" to="/estudos/revisao" />}
     {!!late.length && <LinkRow title={'Em atraso · ' + late.length} note={late.map(b => b.title.replace(' — ', ' · ')).join(', ')} icon="calendar-outline" to="/replan" />}
-    {!late.length && !due && !next && <Muted>Nenhum aviso pendente.</Muted>}
+    {!late.length && !due && !next && <PyreEmpty mood="sono">Tudo em dia. Nenhum aviso agora.</PyreEmpty>}
   </Screen>;
 }
