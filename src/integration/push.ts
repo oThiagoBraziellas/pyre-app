@@ -33,6 +33,15 @@ const send = async (sub: PushSubscription) => {
   await push.subscribe({ endpoint: endpoint!, keys: { p256dh: keys!.p256dh, auth: keys!.auth }, tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
 };
 
+/** Em navegador novo o primeiro pedido às vezes trava e o segundo responde na hora: tenta três vezes, com prazo. */
+async function subscribe(reg: ServiceWorkerRegistration, applicationServerKey: Uint8Array<ArrayBuffer>) {
+  for (let i = 0; i < 3; i++) {
+    const sub = await Promise.race([reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey }), new Promise<null>((done) => { setTimeout(() => done(null), 5000); })]);
+    if (sub) return sub;
+  }
+  throw new Error('O navegador demorou para responder. Tente de novo.');
+}
+
 /** Chamar direto do toque: o navegador só abre a pergunta assim. */
 export async function enablePush(): Promise<PushState> {
   if (await Notification.requestPermission() !== 'granted') return pushState();
@@ -40,9 +49,7 @@ export async function enablePush(): Promise<PushState> {
   const reg = await navigator.serviceWorker.ready;
   const { publicKey } = await push.status();
   await (await reg.pushManager.getSubscription())?.unsubscribe(); // chave antiga impediria a inscrição nova
-  // O serviço do navegador às vezes não responde: sem prazo, o botão giraria para sempre.
-  const sub = await Promise.race([reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(publicKey) }),
-    new Promise<never>((_, no) => { setTimeout(() => no(new Error('O navegador demorou para responder. Tente de novo.')), 20000); })]);
+  const sub = await subscribe(reg, bytes(publicKey));
   try { await send(sub); } catch (e) { await sub.unsubscribe(); throw e; }
   return 'ligado';
 }
