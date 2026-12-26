@@ -31,6 +31,11 @@ const CORS = {
 };
 
 export function send(res: ServerResponse, status: number, payload?: unknown): void {
+  if (payload instanceof MediaResponse) {
+    res.writeHead(status, { ...CORS, 'Content-Type': 'image/jpeg', 'Content-Length': String(payload.bytes.length),
+      'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' }).end(payload.bytes);
+    return;
+  }
   const headers: Record<string, string> = { ...CORS, 'Cache-Control': 'no-store' };
   if (payload === undefined) {
     res.writeHead(status, headers).end();
@@ -40,6 +45,10 @@ export function send(res: ServerResponse, status: number, payload?: unknown): vo
   headers['Content-Type'] = 'application/json; charset=utf-8';
   headers['Content-Length'] = String(Buffer.byteLength(body));
   res.writeHead(status, headers).end(body);
+}
+
+export class MediaResponse {
+  constructor(public bytes: Buffer) {}
 }
 
 export function sendError(res: ServerResponse, err: HttpError): void {

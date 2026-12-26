@@ -15,6 +15,13 @@ const S: Section[] = [
     'Código de barras: a câmera lê só o número, no aparelho. O número é consultado na base pública Open Food Facts, que recebe também o endereço IP, sem a sua conta. Nenhuma imagem é enviada.',
     'Registros técnicos: data de criação da conta, último acesso e ações de segurança (login, troca de senha, exclusão), com o endereço IP.',
   ]],
+  ['Comunidade', [
+    'Participar é opcional e só começa quando você cria o perfil social. Até lá, ninguém vê você.',
+    'Quem participa vê seu nome, @, foto, texto de apresentação, clubes, seguidores e o que você publicar para todos. O que você publica para seguidores ou para um clube aparece só para eles. Treino, comida, peso e sono nunca são publicados sozinhos: os números só vão junto se você ligar a opção na publicação.',
+    'As fotos são gravadas de novo antes do envio, sem local nem dados da câmera. Quem tiver o endereço exato de uma foto publicada consegue abri-la até você apagar.',
+    'Conversas ficam guardadas no servidor e só são mostradas às duas pessoas. Não têm criptografia de ponta a ponta. Mensagens, publicações e pessoas denunciadas podem ser analisadas por quem mantém o PYRE.',
+    'Ao apagar o perfil social, somem suas publicações, fotos, comentários, curtidas e conversas. Clubes que você criou passam para outro participante, ou são apagados se não houver ninguém.',
+  ]],
   ['Apple Saúde e Health Connect', [
     'Só se você conectar, o PYRE lê sono, peso, passos e batimento em repouso do Apple Saúde (iPhone) ou do Health Connect (Android). Usamos esses dados para mostrar sua evolução e ajustar o treino do dia.',
     'O que é lido fica neste aparelho. Não vai para os nossos servidores nem para a inteligência artificial, não é vendido e não é usado para publicidade.',
@@ -35,7 +42,7 @@ const S: Section[] = [
     'Backups diários são guardados por 14 dias e depois apagados.',
   ]],
   ['Com quem compartilhamos', [
-    'Não vendemos nem compartilhamos seus dados para publicidade. Usamos apenas a AWS (hospedagem, e-mail e IA) e a Vercel (hospedagem da versão web), como operadores. O mapa da corrida (OpenFreeMap) e a consulta de código de barras (Open Food Facts) recebem só o que está descrito acima.',
+    'Se você entrar na comunidade, outras pessoas veem o que está descrito em Comunidade. Fora isso, não vendemos nem compartilhamos seus dados para publicidade. Usamos apenas a AWS (hospedagem, e-mail e IA) e a Vercel (hospedagem da versão web), como operadores. O mapa da corrida (OpenFreeMap) e a consulta de código de barras (Open Food Facts) recebem só o que está descrito acima.',
   ]],
   ['Seus direitos', [
     'No Perfil, em Conta, você pode exportar todos os seus dados (JSON e CSV), trocar a senha e excluir a conta. A exclusão apaga a conta e todos os registros na hora, e tira o seu identificador e o IP dos registros de segurança; cópias em backup somem em até 14 dias.',

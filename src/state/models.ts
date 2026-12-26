@@ -27,6 +27,7 @@ export interface Settings {
   constancia?: { enabled: boolean; pauses?: { from: string; until?: string }[] };
   /** treinos curtos até este dia (semana de provas, viagem) */ focusUntil?: string;
   /** o cérebro sugere; desligado, só mostra o plano */ brain?: boolean;
+  /** cartões do Início, na ordem que a pessoa escolheu; vazio usa a ordem do PYRE */ cards?: string[];
   modules: Record<ModuleKey, boolean>;
   work: { start: number; end: number } | null;
   training: { start: number; end: number };

@@ -23,9 +23,10 @@ input,textarea{caret-color:${colors.accent}}
 :has(>[data-testid=composer]:focus-visible){outline:2px solid ${colors.textMuted}}`;
 
 const extra: readonly { key: string; title: string; icon: IconName }[] = [
-  { key: 'assistente', title: 'Assistente', icon: 'chatbubble-ellipses-outline' },
-  { key: 'busca', title: 'Buscar', icon: 'search-outline' },
-  { key: 'perfil', title: 'Meu perfil', icon: 'person-circle-outline' },
+  { key: 'hoje', title: 'Seu dia', icon: 'today-outline' },
+  { key: 'evolucao', title: 'Evolução', icon: 'stats-chart-outline' },
+  { key: 'conversas', title: 'Conversas', icon: 'chatbubble-outline' },
+  { key: 'assistente', title: 'Assistente', icon: 'help-buoy-outline' },
 ];
 
 export function WebShell({ children }: { children: React.ReactNode }) {
@@ -63,12 +64,12 @@ export function WebShell({ children }: { children: React.ReactNode }) {
           <IconButton label={compact ? 'Expandir menu' : 'Recolher menu'} name="menu" onPress={() => setCompact(!compact)} />
         </Row>
         {links.map(({ key, title, icon }) => {
-          const active = section(route) === key;
+          const active = (extra.some((x) => x.key === route) ? route : section(route)) === key;
           return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" aria-selected={active}
             onPress={() => router.navigate(('/' + key) as never)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 44,
               borderRadius: radius.md, backgroundColor: active ? colors.accent : pressed ? colors.surface : 'transparent',
-              marginTop: key === 'assistente' ? 20 : 0 })}>
+              marginTop: key === 'hoje' ? 20 : 0 })}>
             <Icon name={icon} size={sizes.icon} color={active ? colors.text : colors.textMuted} />
             {!compact && <Txt weight="medium" color={active ? colors.text : colors.textMuted}>{title}</Txt>}
           </Pressable>;

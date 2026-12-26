@@ -7,10 +7,13 @@ import type { ModuleKey, Settings } from '@/state/models';
 import { resizeMealPlan } from '@/state/plan';
 import { useList, useStore } from '@/state/store';
 import { fmtInt, hm, parseHM, todayISO } from '@/state/time';
-import { Button, Card, Field, Gap, Icon, IconName, Muted, Row, Screen, Section, Sheet, Toggle, TopBar, Txt } from '@/ui/components';
+import { Button, Card, Field, Gap, Icon, IconButton, IconName, Muted, Row, Screen, Section, Sheet, Toggle, Txt } from '@/ui/components';
 import { Carteira, figureFor } from '@/ui/Carteira';
-import { goBack } from '@/ui/nav';
-import { useTraining } from '@/ui/training';
+import { LinkRow } from '@/ui/layout/Hub';
+import { PyreSays } from '@/ui/mascot';
+import { ProfileHead } from '@/ui/social/ProfileHead';
+import { useSocial } from '@/ui/social/state';
+import { streakLabel, useTraining } from '@/ui/training';
 import { colors } from '@/ui/theme';
 
 const MODULES: [ModuleKey, string][] = [['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda']];
@@ -38,6 +41,7 @@ export default function Perfil() {
   const reset = useStore((s) => s.reset);
   const plans = useList('mealplan');
   const training = useTraining(todayISO());
+  const { me: social, status, unread } = useSocial();
   const [editing, setEditing] = useState<Editing>(null);
   const [a, setA] = useState(''); const [b, setB] = useState(''); const [c, setC] = useState('');
   const [eraseSession, setEraseSession] = useState<typeof auth | undefined>(undefined);
@@ -117,11 +121,20 @@ export default function Perfil() {
 
   return (
     <Screen>
-      <TopBar onBack={() => goBack()} />
+      <Row style={{ minHeight: 56, marginTop: 4 }}><Txt size={34} weight="display" accessibilityRole="header" style={{ flex: 1 }}>Perfil</Txt>
+        <IconButton name="chatbubble-outline" label="Conversas" size={22} dot={unread.messages > 0} onPress={() => router.push('/conversas' as never)} /><IconButton name="notifications-outline" label="Notificações" size={23} dot={unread.notices > 0} onPress={() => router.push('/avisos')} /></Row>
       <Carteira name={profile.name.split(' ')[0]} move={on.treino ? figureFor(profile) : 'ler'} days={on.treino ? profile.trainingDays : []} stats={stats} />
-      <Muted size={13} center style={{ marginVertical: 12 }}>{auth.email}</Muted>
+      <Gap h={18} />
+      {social ? <Card><ProfileHead p={social} /><Row style={{ gap: 10, marginTop: 16 }}><Button title="Ver perfil" variant="ghost" small flex onPress={() => router.push(`/pessoa/${social.handle}` as never)} /><Button title="Editar" variant="outline" small flex onPress={() => router.push('/perfil-social' as never)} /></Row></Card>
+        : status === 'fora' ? <PyreSays onPress={() => router.push('/perfil-social' as never)} note="Publique, siga pessoas e entre em clubes">Crie seu perfil na comunidade</PyreSays> : null}
+      <Section title="Meu progresso" />
+      <LinkRow title="Evolução" note={training.streak.weeks ? streakLabel(training.streak) : 'Treinos, recordes e períodos'} icon="stats-chart-outline" to="/evolucao" />
+      <LinkRow title="Peso" icon="trending-up-outline" to="/progresso" />
+      <LinkRow title="Medidas" icon="body-outline" to="/medidas" />
+      <LinkRow title="Como o Pyre te lê" icon="pulse-outline" to="/cerebro" />
+      <Gap h={24} />
       <Card>
-        <Row style={{ gap: 8 }}><Txt weight="semibold">Conta e sincronização</Txt></Row>
+        <Row style={{ gap: 8 }}><Txt weight="semibold">Conta e sincronização</Txt></Row><Muted size={13}>{auth.email}</Muted>
         <Row style={{ gap: 6, marginTop: 6 }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sync.error ? colors.danger : pending ? colors.textDim : colors.text }} />
           <Muted size={13} num style={{ flex: 1 }}>

@@ -66,8 +66,8 @@ export function Barra({ items }: { items: RingItem[] }) {
     accessibilityLabel={`${x.label}: ${x.value}${x.note ? `, ${x.note}` : ''}`} style={{ alignItems: 'center' }}>
     <View style={{ height: TALL, justifyContent: 'center' }}><Anilha item={x} height={size(i)} delay={i * 90} /></View>
     <Txt size={20} weight="display" num center style={{ marginTop: 8 }}>{x.value}</Txt>
-    <Muted size={12} center numberOfLines={1}>{x.label}</Muted>
-    {x.note ? <Muted size={11} num center numberOfLines={1}>{x.note}</Muted> : null}
+    <Muted size={12} center>{x.label}</Muted>
+    {x.note ? <Muted size={11} num center>{x.note}</Muted> : null}
   </Press>;
   return <View>
     <View aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: TALL / 2 - 4, height: 8, borderRadius: 4, backgroundColor: colors.borderStrong }} />

@@ -50,6 +50,7 @@ export default function Resumo() {
           <View style={{ flex: 1 }}><Txt weight="semibold">{r.name}</Txt><Muted size={13} num>antes: {r.previous.weightKg ? `${fmt1(r.previous.weightKg)} kg × ` : ''}{amount(r.name, r.previous.reps, !!r.previous.weightKg)}</Muted></View>
           <Txt size={20} num color={colors.accentSoft}>{r.best.weightKg ? `${fmt1(r.best.weightKg)} kg × ` : ''}{amount(r.name, r.best.reps, !!r.best.weightKg)}</Txt>
         </Row>)}</> : null}
+      {s.date === todayISO() ? <><Gap h={18} /><Button title="Publicar" icon="camera" variant="ghost" onPress={() => router.push('/publicar?kind=treino' as never)} /></> : null}
       <Section title="Mudanças de carga" />
       {m.highlights.length === 0 ? <Muted>A comparação aparece a partir do segundo treino desta ficha.</Muted> : m.highlights.slice(0, 4).map((h) => (
         <Row key={h.exerciseId} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>

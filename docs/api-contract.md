@@ -25,3 +25,6 @@ Coleções usadas pelo app: `profile, settings, templates, sessions, meals, wate
 - `POST /fn/token-issue` `{ scope: "widget-now" | "sleep-intake" }` → `{ token, url }`; `DELETE /fn/token-issue/:id`
 - `GET /fn/widget-now?t=<token>` → `{ title, start, readiness, loadNote }` (lê o último `blocks`/`settings` sincronizado)
 - `POST /fn/sleep-intake?t=<token>` `{ date: "YYYY-MM-DD", minutes }` → `{ ok: true }` (grava doc `sleep`)
+
+## Comunidade
+Rotas `/social/*` e `/media/:id`: contrato em `docs/specs/social/design.md`.

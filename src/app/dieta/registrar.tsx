@@ -118,7 +118,7 @@ export default function Registrar() {
       <View>
         <Txt center num style={{ marginBottom: 12 }}><Txt weight="semibold">Total:</Txt> <Muted num>{fmtInt(totals.kcal)} kcal · {Math.round(totals.proteinG)}g P · {Math.round(totals.carbsG)}g C · {Math.round(totals.fatG)}g G</Muted></Txt>
         <Row style={{ gap: 10 }}>
-          <Button title="Salvar para repetir" variant="ghost" disabled={!reviewList.length} onPress={() => setName(reviewList.map((i) => i.food.name.split(',')[0]).slice(0, 3).join(', '))} />
+          <Button title="Guardar" variant="ghost" disabled={!reviewList.length} onPress={() => setName(reviewList.map((i) => i.food.name.split(',')[0]).slice(0, 3).join(', '))} />
           <Button title="Confirmar" flex onPress={confirm} disabled={!reviewList.length} />
         </Row>
       </View>

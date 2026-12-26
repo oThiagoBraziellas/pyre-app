@@ -74,7 +74,7 @@ export default function Agenda() {
     <Screen>
       <TopBar scene="agenda" title="Agenda" onBack={() => goBack('/planejamento')} right={<>
         <IconButton name="settings-outline" label="Configurar iCal" onPress={() => setCfg(true)} />
-        <Button title="Novo" icon="add" variant="outline" small onPress={() => setAdding(true)} />
+        <Button title="Novo" icon="add" variant="light" small onPress={() => setAdding(true)} />
       </>} />
       <WeekStrip days={weekOf(today)} today={today} selected={day} onSelect={setDay} />
       <Section title={day === today ? `Hoje, ${fullDate(day)}` : fullDate(day)} />
@@ -93,7 +93,7 @@ export default function Agenda() {
       <View style={{ paddingVertical: 16 }}>
         <Row style={{ gap: 8 }}>
           <Muted style={{ flex: 1 }} size={14} num>{settings.icalUrl ? `Feed iCal ${settings.icalEnabled ? 'conectado' : 'pausado'}${minsAgo !== null ? ` · Última sync há ${minsAgo} min` : ''}` : 'Nenhum feed iCal conectado'}</Muted>
-          {settings.icalUrl ? <Toggle label="Feed iCal" value={settings.icalEnabled} onChange={(v) => { put('settings', { ...settings, icalEnabled: v }); if (!v) { events.filter((e) => e.source === 'ical').forEach((e) => remove('events', e.id)); remove('blocks', today); } }} /> : <Button title="Conectar" small variant="outline" onPress={() => setCfg(true)} />}
+          {settings.icalUrl ? <Toggle label="Feed iCal" value={settings.icalEnabled} onChange={(v) => { put('settings', { ...settings, icalEnabled: v }); if (!v) { events.filter((e) => e.source === 'ical').forEach((e) => remove('events', e.id)); remove('blocks', today); } }} /> : <Button title="Conectar" small variant="light" onPress={() => setCfg(true)} />}
         </Row>
       </View>
       <Sheet visible={adding} onClose={() => setAdding(false)}>

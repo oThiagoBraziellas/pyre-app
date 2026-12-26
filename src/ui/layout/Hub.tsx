@@ -1,34 +1,38 @@
 import React from 'react';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { IconButton, ListItem, Screen, TopBar, Txt, Icon, type IconName } from '../components';
+import { Icon, IconButton, ListItem, Muted, Row, Screen, Txt, type IconName } from '../components';
 import { colors } from '../theme';
 import { Reveal } from '../motion';
 import { PyreFace } from '../mascot';
 import { Columns } from './Columns';
 import { useStore } from '@/state/store';
 import { useNow } from '../hooks';
+import { useSocial } from '../social/state';
 import { streakLabel, useTraining } from '../training';
 
-/** Topo igual em todo destino principal: perfil e sequência de um lado, busca e assistente do outro. */
+/** Topo igual em todo módulo: sequência de um lado; busca, conversas e notificações do outro. O Pyre abre o assistente. */
 export function HubBar({ title, note }: { title: string; note?: string }) {
-  const me = useStore((s) => s.data.profile.me);
   const on = useStore((s) => s.data.settings.main?.modules.treino);
-  const { weeks } = useTraining(useNow().date).streak;
-  const { min } = useNow();
+  const { date, min } = useNow();
+  const { weeks } = useTraining(date).streak;
+  const unread = useSocial((s) => s.unread);
   const mood = min >= 22 * 60 || min < 5 * 60 ? 'sono' : weeks ? 'feliz' : 'normal';
-  return <View><TopBar title={title} note={note} left={<>
-    <Pressable accessibilityLabel="Meu perfil" accessibilityRole="button" onPress={() => router.push('/perfil')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt center size={13} weight="semibold" style={{ width: 32, lineHeight: 32, borderRadius: 9, overflow: 'hidden', backgroundColor: colors.accent }}>{me?.name.slice(0, 1).toUpperCase() || 'P'}</Txt>
-    </Pressable>
-    {on ? <Pressable accessibilityRole="button" accessibilityLabel={`Sequência: ${streakLabel({ weeks }).toLowerCase()}`} onPress={() => router.push('/evolucao')} style={{ height: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
-      <Icon name={weeks ? 'flame' : 'flame-outline'} size={20} color={weeks ? colors.accent : colors.textMuted} /><Txt size={15} weight="semibold" num>{weeks}</Txt>
-    </Pressable> : null}
-  </>} right={<>
-    <IconButton name="search-outline" label="Buscar" onPress={() => router.push('/busca')} />
-    <IconButton name="chatbubble-ellipses-outline" label="Assistente" onPress={() => router.push('/assistente')} />
-  </>} />
-    <PyreFace mood={mood} play size={56} style={{ position: 'absolute', right: -2, bottom: note ? 6 : -14 }} />
+  return <View style={{ paddingTop: 6, paddingBottom: 14 }}>
+    <Row style={{ minHeight: 44 }}>
+      <View style={{ flex: 1, alignItems: 'flex-start' }}>{on ? <Pressable accessibilityRole="button" accessibilityLabel={`Sequência: ${streakLabel({ weeks }).toLowerCase()}`} onPress={() => router.push('/evolucao')} style={{ height: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Icon name={weeks ? 'flame' : 'flame-outline'} size={21} color={weeks ? colors.accent : colors.textMuted} /><Txt size={15} weight="semibold" num>{weeks}</Txt>
+      </Pressable> : null}</View>
+      <Row style={{ marginRight: -12 }}>
+        <IconButton name="search-outline" label="Buscar" size={22} onPress={() => router.push('/busca')} />
+        <IconButton name="chatbubble-outline" label="Conversas" size={22} dot={unread.messages > 0} onPress={() => router.push('/conversas' as never)} />
+        <IconButton name="notifications-outline" label="Notificações" size={23} dot={unread.notices > 0} onPress={() => router.push('/avisos')} />
+      </Row>
+    </Row>
+    <Row style={{ gap: 12, minHeight: 58 }}>
+      <View style={{ flex: 1 }}><Txt size={34} weight="display" accessibilityRole="header">{title}</Txt>{note ? <Muted size={14} style={{ marginTop: 2 }}>{note}</Muted> : null}</View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Falar com o Pyre, seu assistente" onPress={() => router.push('/assistente')}><PyreFace mood={mood} size={56} /></Pressable>
+    </Row>
   </View>;
 }
 

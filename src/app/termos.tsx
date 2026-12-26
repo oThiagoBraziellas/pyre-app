@@ -17,6 +17,12 @@ const S: Section[] = [
   ['Uso aceitável', [
     'Não tente acessar dados de outros usuários, sobrecarregar o serviço ou contornar limites. Contas que fizerem isso podem ser suspensas.',
   ]],
+  ['Comunidade', [
+    'Publique só o que é seu, ou com autorização de quem aparece. É proibido assédio, discurso de ódio, nudez, spam, venda de substâncias, incentivo a transtorno alimentar e se passar por outra pessoa.',
+    'O que você publica continua seu. Você só autoriza o PYRE a mostrar para quem você escolheu, enquanto não apagar.',
+    'Você pode denunciar e bloquear. Conteúdo denunciado por três pessoas sai do ar até ser analisado, e perfis que desrespeitarem as regras podem ser removidos.',
+  ]],
+  ['Fotos de inspiração', ['As fotos de "Para se inspirar" vêm do StockSnap, em licença CC0. São fotos de banco de imagens, não de usuários do PYRE.']],
   ['Disponibilidade', [
     'O PYRE funciona sem internet e sincroniza quando a conexão volta. O serviço online pode ficar fora do ar em manutenções ou falhas; mantemos backups diários, mas exporte seus dados se eles forem importantes para você.',
     'O app é oferecido como está, sem garantia de resultado de saúde ou desempenho.',

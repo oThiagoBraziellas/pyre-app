@@ -68,7 +68,7 @@ export default function Login() {
       if (!sync.ok && !ready && mode === 'entrar') { setAuth(null); return setErr('Entrei, mas não consegui baixar seus dados. Confira a internet e tente de novo.'); }
       if (!sync.ok) toast(sync.message);
       if (ready) setOnboarded(true);
-      router.replace(ready ? '/hoje' : '/onboarding');
+      router.replace(ready ? '/inicio' : '/onboarding');
     } catch (x) {
       const m = x instanceof ApiError && x.code === 'rede' ? 'Sem conexão. Para entrar é preciso internet.' : x instanceof Error ? x.message : 'Falha ao entrar.';
       setErr(m);

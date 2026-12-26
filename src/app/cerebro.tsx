@@ -25,7 +25,7 @@ export default function Cerebro() {
   const past = [...input.decisions].sort((a, b) => b.at - a.at);
   const clear = () => { past.forEach((d) => useStore.getState().remove('decisions', d.id)); setClearing(false); useStore.getState().showToast('Memória apagada.'); };
   return <Screen>
-    <TopBar scene="pulso" title="Como o Pyre te lê" note="Só com o que você anotou" onBack={() => goBack('/hoje')} />
+    <TopBar scene="pulso" title="Como o Pyre te lê" note="Só com o que você anotou" onBack={() => goBack('/inicio')} />
     <View style={{ gap: 12 }}>{axes.map((a, n) => <Reveal key={a.key} i={n}><Card style={{ gap: 12 }}>
       <View><Muted size={14}>{a.label}</Muted><Txt size={26} weight="display">{a.reading}</Txt></View>
       <Facts items={a.facts} />

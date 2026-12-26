@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'react-native';
 import { colors, digits, font, radius, tabular } from './theme';
 import { Palco } from './Palco';
+import { BarSpace } from './layout/bar';
 import type { ArtKey } from './figure';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -60,7 +61,8 @@ export function Wordmark() {
 export function Screen({ children, scroll = true, padded = true, footer, style }: {
   children: React.ReactNode; scroll?: boolean; padded?: boolean; footer?: React.ReactNode; style?: ViewStyle;
 }) {
-  const inner = padded ? { paddingHorizontal: 20, paddingBottom: 32 } : null;
+  const bar = React.useContext(BarSpace);
+  const inner = padded ? { paddingHorizontal: 20, paddingBottom: footer ? 32 : 32 + bar } : null;
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
       {scroll ? (
@@ -68,7 +70,7 @@ export function Screen({ children, scroll = true, padded = true, footer, style }
       ) : (
         <View style={[{ flex: 1 }, inner, style]}>{children}</View>
       )}
-      {footer ? <View style={s.footer}>{footer}</View> : null}
+      {footer ? <View style={[s.footer, bar ? { paddingBottom: bar } : null]}>{footer}</View> : null}
     </SafeAreaView>
   );
 }
@@ -87,7 +89,7 @@ export function Card({ children, style, onPress }: { children: React.ReactNode; 
 export function Tile({ icon, title, value, note, onPress, style, children }: { icon: IconName; title: string; value?: React.ReactNode; note?: string; onPress?: () => void; style?: ViewStyle; children?: React.ReactNode }) {
   return (
     <Card style={{ flex: 1, minHeight: 112, justifyContent: 'space-between', ...style }} onPress={onPress}>
-      <Row style={{ gap: 6 }}><Icon name={icon} size={16} color={colors.textMuted} /><Txt size={14} weight="medium" color={colors.textMuted} style={{ flex: 1 }} numberOfLines={1}>{title}</Txt></Row>
+      <Row style={{ gap: 6 }}><Icon name={icon} size={16} color={colors.textMuted} /><Txt size={14} weight="medium" color={colors.textMuted} style={{ flex: 1 }} numberOfLines={2}>{title}</Txt></Row>
       {children}
       <View>{value !== undefined ? <Txt size={26} weight="semibold" num>{value}</Txt> : null}{note ? <Muted size={13} num numberOfLines={2}>{note}</Muted> : null}</View>
     </Card>
@@ -164,10 +166,11 @@ export function Button({ title, onPress, variant = 'primary', icon, iconRight, s
     </Press>
   );
 }
-export function IconButton({ name, onPress, label, color }: { name: IconName; onPress?: () => void; label: string; color?: string }) {
+export function IconButton({ name, onPress, label, color, dot, size }: { name: IconName; onPress?: () => void; label: string; color?: string; /** novidade não vista */ dot?: boolean; size?: number }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={10} style={s.round}>
-      <Icon name={name} color={color} />
+    <Pressable accessibilityRole="button" accessibilityLabel={dot ? `${label}, com novidade` : label} onPress={onPress} hitSlop={dot === undefined ? 10 : 0} style={s.round}>
+      <Icon name={name} color={color} size={size} />
+      {dot ? <View aria-hidden style={{ position: 'absolute', top: 9, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.bg }} /> : null}
     </Pressable>
   );
 }
@@ -201,15 +204,15 @@ export function Bar({ value, color = colors.accent, height = 6 }: { value: numbe
     </View>
   );
 }
-export function Field({ value, onChangeText, placeholder, keyboardType, secure, multiline, autoFocus, label, onSubmit, words }: {
+export function Field({ value, onChangeText, placeholder, keyboardType, secure, multiline, autoFocus, label, onSubmit, words, maxLength }: {
   value: string; onChangeText: (t: string) => void; placeholder?: string; keyboardType?: 'default' | 'numeric' | 'email-address' | 'decimal-pad';
-  secure?: boolean; multiline?: boolean; autoFocus?: boolean; label?: string; onSubmit?: () => void; words?: boolean;
+  secure?: boolean; multiline?: boolean; autoFocus?: boolean; label?: string; onSubmit?: () => void; words?: boolean; maxLength?: number;
 }) {
   const [shown, setShown] = useState(false);
   return (<View>
     <TextInput
       accessibilityLabel={label ?? placeholder} value={value} onChangeText={onChangeText} placeholder={placeholder}
-      placeholderTextColor={colors.textDim} keyboardType={keyboardType} secureTextEntry={secure && !shown} onSubmitEditing={onSubmit} multiline={multiline}
+      placeholderTextColor={colors.textDim} keyboardType={keyboardType} secureTextEntry={secure && !shown} onSubmitEditing={onSubmit} multiline={multiline} maxLength={maxLength}
       autoFocus={autoFocus} autoCapitalize={words ? 'words' : 'none'}
       style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.md, color: colors.text,
         fontFamily: font.regular, fontSize: 16, paddingLeft: 16, paddingRight: secure ? 52 : 16, paddingVertical: 14, minHeight: multiline ? 110 : 50, textAlignVertical: multiline ? 'top' : 'center',

@@ -1,10 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { paceLabel } from '@/engines/run';
 import { useStore } from '@/state/store';
-import { longDate, mmss } from '@/state/time';
-import { IconButton, Muted, Row, Screen, Section, TopBar, Txt } from '@/ui/components';
+import { longDate, mmss, todayISO } from '@/state/time';
+import { Button, IconButton, Muted, Row, Screen, Section, TopBar, Txt } from '@/ui/components';
 import { goBack } from '@/ui/nav';
 import { RouteMap } from '@/ui/map/RouteMap';
 import { SplitBars } from '@/ui/SplitBars';
@@ -35,6 +35,7 @@ export default function CorridaResumo() {
       <Metric label="Ritmo médio" value={paceLabel(m.paceSec)} unit="/km" />
       <Metric label="Subida" value={String(m.climbM)} unit="m" />
       <Metric label="Gasto estimado" value={`~${m.kcal}`} unit="kcal" />
+      {run.date === todayISO() ? <Button title="Publicar" icon="camera" variant="ghost" style={{ marginTop: 18 }} onPress={() => router.push('/publicar?kind=corrida' as never)} /> : null}
       <Section title="Ritmo por quilômetro" />
       <SplitBars splits={m.splits} />
       <Muted size={13} style={{ marginTop: 18 }}>O gasto é uma estimativa pelo seu peso e não entra na conta da comida. O trajeto fica só na sua conta.</Muted>
