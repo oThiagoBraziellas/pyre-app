@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { MIN_KCAL } from '@/engines';
 import { Platform, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { apiConfigured, fn } from '@/integration/api';
@@ -70,16 +71,17 @@ export default function Perfil() {
   };
   const commit = () => {
     const ha = parseHM(a); const hb = parseHM(b);
+    if (editing !== 'goals' && (ha === null || hb === null || ha === hb)) return toast('Confira os horários. Use o formato 23:00.');
     if (editing === 'work' && ha !== null && hb !== null) save({ ...settings, work: { start: ha, end: hb } });
     if (editing === 'training' && ha !== null && hb !== null) { save({ ...settings, training: { start: ha, end: hb } }); put('profile', { ...profile, trainingTimeMin: ha }); }
-    if (editing === 'bed' && ha !== null && hb !== null) save({ ...settings, bedtimeMin: ha, wakeMin: hb, sleepGoalMin: Math.round(Number(c.replace(',', '.')) * 60) || 480 });
+    if (editing === 'bed' && ha !== null && hb !== null) save({ ...settings, bedtimeMin: ha, wakeMin: hb, sleepGoalMin: Math.min(720, Math.max(240, Math.round(Number(c.replace(',', '.')) * 60) || 480)) });
     if (editing === 'goals') {
       const kcal = Number(a); const p = Number(b); const w = Number(c.replace(',', '.'));
-      if (kcal > 800 && p > 20) {
-        const restKcal = kcal - p * 4 - settings.goals.fatG * 9;
-        save({ ...settings, goals: { ...settings.goals, kcal, proteinG: p, carbsG: Math.max(0, Math.round(restKcal / 4)), waterMl: Math.round(w * 1000) || settings.goals.waterMl } });
-        for (const m of resizeMealPlan(plans, kcal, profile.avoid)) put('mealplan', m);
-      }
+      if (!(kcal >= MIN_KCAL && kcal <= 8000)) return toast('Use de 1.200 a 8.000 kcal. Abaixo disso, só com acompanhamento profissional.');
+      if (!(p > 20 && p * 4 + settings.goals.fatG * 9 <= kcal)) return toast('Essa proteína não cabe nas calorias do dia.');
+      const restKcal = kcal - p * 4 - settings.goals.fatG * 9;
+      save({ ...settings, goals: { ...settings.goals, kcal, proteinG: p, carbsG: Math.max(0, Math.round(restKcal / 4)), waterMl: Math.round(w * 1000) || settings.goals.waterMl } });
+      for (const m of resizeMealPlan(plans, kcal, profile.avoid)) put('mealplan', m);
     }
     setEditing(null);
     toast('Configuração salva. A linha do tempo de hoje foi refeita.');

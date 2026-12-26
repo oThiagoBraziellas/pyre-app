@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { bmr, closeDay, fastState, nutrientsOf, swapOptions, weeklyGoal } from '@/engines';
+import { bmr, closeDay, fastState, nutrientsOf, safeGoal, swapOptions, weeklyGoal } from '@/engines';
 import { weightsByDate } from '@/engines/health';
 import type { MealOption } from '@/engines/types';
 import type { MealLog, PlannedMeal } from '@/state/models';
@@ -61,7 +61,7 @@ export default function Dieta() {
 
   const perDay = new Map<string, number>();
   for (const m of allMeals) if (m.date > addDays(now.date, -28) && m.date < now.date) perDay.set(m.date, (perDay.get(m.date) ?? 0) + nutrientsOf(m.items).kcal);
-  const check = profile?.goal && profile.sex && profile.weightKg && profile.heightCm ? weeklyGoal(weights, [...perDay].map(([date, kcal]) => ({ date, kcal })), g.kcal, profile.goal, bmr({ sex: profile.sex, weightKg: profile.weightKg, heightCm: profile.heightCm, ageYears: profile.ageYears })) : null;
+  const check = profile?.goal && profile.sex && profile.weightKg && profile.heightCm ? weeklyGoal(weights, [...perDay].map(([date, kcal]) => ({ date, kcal })), g.kcal, safeGoal(profile.goal, { weightKg: profile.weightKg, heightCm: profile.heightCm, ageYears: profile.ageYears }), bmr({ sex: profile.sex, weightKg: profile.weightKg, heightCm: profile.heightCm, ageYears: profile.ageYears })) : null;
   const yesterday = allMeals.filter((m) => m.date === addDays(now.date, -1));
   const copyYesterday = () => {
     const s = useStore.getState();
@@ -70,7 +70,7 @@ export default function Dieta() {
     s.showToast(`${fresh.length} ${fresh.length === 1 ? 'refeição copiada' : 'refeições copiadas'} de ontem.`, () => { for (const m of fresh) useStore.getState().remove('meals', m.id); });
   };
   const addSupplement = (name: string, amount: string) => { putWithUndo('supplements', { id: newId(), name, dose: amount, done: [] }, `${name} adicionado.`); setAdding(false); setSupName(''); setDose(''); };
-  const addWater = (d: number) => putWithUndo('water', { id: now.date, date: now.date, ml: ml + d }, `+${d} ml de água.`);
+  const addWater = (d: number) => putWithUndo('water', { id: now.date, date: now.date, ml: Math.max(0, ml + d) }, `${d > 0 ? '+' : '−'}${Math.abs(d)} ml de água.`);
   const logPlanned = (m: PlannedMeal) => {
     putWithUndo('meals', { id: `${now.date}-${m.id}`, date: now.date, mealId: m.id, title: m.title, items: m.option.items, at: Date.now() }, `${m.title} registrado.`);
     if (useStore.getState().data.blocks[now.date]?.blocks.some((b) => b.id === `meal-${m.id}`)) setBlockStatus(now.date, `meal-${m.id}`, 'feito', `${m.title} registrado.`);
@@ -110,7 +110,7 @@ export default function Dieta() {
           <View style={{ flex: 1, gap: 8 }}>
             <Txt size={24} weight="semibold" num>{fmtInt(mlNow)}<Muted size={15}> de {fmtInt(g.waterMl)} ml</Muted></Txt>
             <WeekBars values={weekOf(now.date).map((d) => (waters[d]?.ml ?? 0) / g.waterMl)} today={weekOf(now.date).indexOf(now.date)} />
-            <Row style={{ gap: 8 }}><Button title="+250" variant="ghost" small flex onPress={() => addWater(250)} /><Button title="+500" variant="ghost" small flex onPress={() => addWater(500)} /></Row>
+            <Row style={{ gap: 8 }}><Button title="+250" variant="ghost" small flex onPress={() => addWater(250)} /><Button title="+500" variant="ghost" small flex onPress={() => addWater(500)} />{ml > 0 ? <IconButton name="remove" label="Tirar 250 ml" onPress={() => addWater(-250)} /> : null}</Row>
           </View>
         </Row>
       </Card></Reveal>
@@ -177,7 +177,7 @@ export default function Dieta() {
           <Icon name="checkmark" color={colors.textMuted} />
         </Row>
       ))}
-      <Muted size={13} style={{ marginTop: 14 }}>O cardápio é um exemplo para você editar e não substitui nutricionista. Valores da Tabela TACO (Unicamp); as porções são estimativas.</Muted>
+      <Muted size={13} style={{ marginTop: 14 }}>O cardápio é um exemplo para você editar e não substitui nutricionista. Valores da Tabela TACO (Unicamp); as porções são estimativas. Grávidas, quem amamenta e quem tem doença nos rins, diabetes ou transtorno alimentar devem seguir a meta do seu profissional.</Muted>
 
       <Sheet visible={adding} onClose={() => setAdding(false)}>
         <Txt size={24} weight="bold">Adicionar suplemento</Txt><Gap />

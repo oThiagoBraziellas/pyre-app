@@ -57,17 +57,20 @@ it('recorde precisa de histórico e ignora série não feita', () => {
   expect(newRecords([set('Leg', 60, 12)], [set('Leg', 60, 15)])).toEqual([]);
 });
 const day = (i: number) => new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10);
-it('meta semanal aprende com o peso e muda no máximo 15%', () => {
-  const food = Array.from({ length: 14 }, (_, i) => ({ date: day(i), kcal: 2500 }));
-  const stable = weeklyGoal([{ date: day(0), kg: 80 }, { date: day(13), kg: 80 }], food, 2400, 'manutencao', 1700);
-  expect(stable).toMatchObject({ kcal: 2500, spentKcal: 2500, kgPerWeek: 0 });
-  const gaining = weeklyGoal([{ date: day(0), kg: 80 }, { date: day(13), kg: 82 }], food, 2400, 'perda', 1700);
-  expect(gaining!.kcal).toBe(2040);
-  expect(weeklyGoal([{ date: day(0), kg: 80 }], food, 2400, 'perda', 1700)).toBeNull();
-  expect(weeklyGoal([{ date: day(0), kg: 80 }, { date: day(13), kg: 80 }], food.slice(0, 5), 2400, 'perda', 1700)).toBeNull();
+it('meta semanal aprende com o peso, pede três semanas e muda no máximo 15%', () => {
+  const food = Array.from({ length: 21 }, (_, i) => ({ date: day(i), kcal: 2500 }));
+  const scale = (to: number, last = 21) => [0, 1, 2, 3].map((n) => ({ date: day(Math.round((last * n) / 3)), kg: 80 + ((to - 80) * n) / 3 }));
+  expect(weeklyGoal(scale(80), food, 2400, 'manutencao', 1700)).toMatchObject({ kcal: 2500, spentKcal: 2500, kgPerWeek: 0 });
+  expect(weeklyGoal(scale(83), food, 2400, 'perda', 1700)!.kcal).toBe(2040);
+  expect(weeklyGoal(scale(83), food, 1300, 'perda', 900)!.kcal).toBe(1200);
+  expect(weeklyGoal(scale(80, 14), food, 2400, 'perda', 1700)).toBeNull();
+  expect(weeklyGoal(scale(80).slice(0, 2), food, 2400, 'perda', 1700)).toBeNull();
+  expect(weeklyGoal(scale(80), food.slice(0, 10), 2400, 'perda', 1700)).toBeNull();
 });
 it('imc, jejum e intervalos', () => {
   expect(bmi(70, 175)).toMatchObject({ value: 22.9, range: 'Na faixa de referência' });
+  expect(bmi(62, 170).low).toBe(false);
+  expect(bmi(62, 170, 65)).toMatchObject({ low: true, range: 'Abaixo da faixa' });
   expect(fastState({ startedAt: 0, endedAt: null, goalH: 16 }, 8 * 3600000)).toMatchObject({ value: 0.5, done: false });
   const p = { work: 20, rest: 10, rounds: 8 };
   expect(intervalAt(p, 0)).toMatchObject({ phase: 'forca', round: 1, left: 20 });

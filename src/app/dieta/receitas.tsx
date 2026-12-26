@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { nutrientsOf } from '@/engines';
 import { newId } from '@/state/db';
 import { putWithUndo, useList, useStore } from '@/state/store';
@@ -15,6 +15,7 @@ import { colors } from '@/ui/theme';
 const SLOTS: [Slot, string][] = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar']];
 
 export default function Receitas() {
+  const { pick, meal } = useLocalSearchParams<{ pick?: string; meal?: string }>();
   const [slot, setSlot] = useState<Slot | 'proteina' | 'rapida' | null>(null);
   const [open, setOpen] = useState<Recipe | null>(null);
   const avoid = useStore((s) => s.data.profile.me?.avoid) ?? [];
@@ -42,8 +43,9 @@ export default function Receitas() {
             <Section title="Preparo" />
             {open.steps.map((s, i) => <Row key={s} style={{ gap: 12, alignItems: 'flex-start', paddingVertical: 7 }}><Txt weight="bold" num color={colors.accent}>{i + 1}</Txt><Txt style={{ flex: 1 }}>{s}</Txt></Row>)}
           </ScrollView>
-          <Button title="Comi isso" onPress={() => { putWithUndo('meals', { id: newId(), date: todayISO(), mealId: null, title: open.title, items: open.items, at: Date.now() }, 'Refeição registrada.'); setOpen(null); router.navigate('/dieta'); }} />
-          {target ? <><Gap h={8} /><Button title={`Pôr no cardápio · ${target.title}`} variant="ghost" onPress={() => { const { id, title, items } = open; putWithUndo('mealplan', { ...target, option: { id, title, items }, alternatives: [target.option, ...target.alternatives.filter((a) => a.id !== id)] }, 'Cardápio atualizado.'); setOpen(null); }} /></> : null}
+          {pick ? <Button title="Adicionar à refeição" onPress={() => { setOpen(null); router.dismissTo({ pathname: '/dieta/registrar', params: { meal: meal ?? '', add: `${open.items.map((i) => `${i.food.id}:${i.grams}`).join(',')}@${Date.now()}` } }); }} />
+          : <Button title="Comi isso" onPress={() => { putWithUndo('meals', { id: newId(), date: todayISO(), mealId: null, title: open.title, items: open.items, at: Date.now() }, 'Refeição registrada.'); setOpen(null); router.navigate('/dieta'); }} />}
+          {target && !pick ? <><Gap h={8} /><Button title={`Pôr no cardápio · ${target.title}`} variant="ghost" onPress={() => { const { id, title, items } = open; putWithUndo('mealplan', { ...target, option: { id, title, items }, alternatives: [target.option, ...target.alternatives.filter((a) => a.id !== id)] }, 'Cardápio atualizado.'); setOpen(null); }} /></> : null}
         </> : null}
       </Sheet>
     </Screen>

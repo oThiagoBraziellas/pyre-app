@@ -31,7 +31,7 @@ export default function Codigo() {
   const grams = (d: number) => found && setFound({ ...found, grams: Math.min(2000, Math.max(5, found.grams + d)) });
 
   return (
-    <Screen footer={found ? <Button title="Usar na refeição" onPress={() => router.navigate({ pathname: '/dieta/registrar', params: { meal: meal ?? '', product: JSON.stringify(found) } })} /> : undefined}>
+    <Screen footer={found ? <Button title="Usar na refeição" onPress={() => router.dismissTo({ pathname: '/dieta/registrar', params: { meal: meal ?? '', product: JSON.stringify(found), at: String(Date.now()) } })} /> : undefined}>
       <TopBar scene="procurar" title="Código de barras" onBack={() => goBack('/dieta')} />
       {found && n ? <>
         <Card><Txt size={24} weight="bold">{found.food.name}</Txt><Muted num style={{ marginTop: 6 }}>{fmtInt(found.food.kcal)} kcal em 100 g</Muted>

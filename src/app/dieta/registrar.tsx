@@ -17,7 +17,7 @@ import { colors, radius } from '@/ui/theme';
 type Mode = 'foto' | 'galeria' | 'texto';
 
 export default function Registrar() {
-  const { meal, add, product, log } = useLocalSearchParams<{ meal?: string; add?: string; product?: string; log?: string }>();
+  const { meal, add, product, log, at } = useLocalSearchParams<{ meal?: string; add?: string; product?: string; log?: string; at?: string }>();
   const planned = useStore((s) => (meal ? s.data.mealplan[meal] : undefined));
   // Reabrir uma refeição já registrada mostra o que foi comido, não o cardápio.
   const [logged] = useState(() => { const all = useStore.getState().data.meals; return log ? all[log] : meal ? all[`${todayISO()}-${meal}`] : undefined; });
@@ -29,35 +29,38 @@ export default function Registrar() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [used, setUsed] = useState(0);
+  // O texto soma ao que a pessoa pôs; só o cardápio sugerido, ainda sem mexer, é trocado por ele.
+  const [suggested, setSuggested] = useState(!logged && !!planned);
+  const parsed = useMemo(() => (text.trim() ? parseMeal(text, TACO) : null), [text]);
+  const reviewList = parsed ? [...(suggested ? [] : items), ...parsed.items] : items;
+  const join = (more: FoodPortion[]) => {
+    if (parsed) { setUnmatched(parsed.unmatched); setText(''); }
+    setItems([...reviewList, ...more]); setSuggested(false);
+  };
 
-  // alimento vindo do catálogo TACO
+  // Alimento da tabela ou receita: `id:gramas,id:gramas@hora`. O que já estava na refeição, até o texto ainda não confirmado, continua.
   useEffect(() => {
     if (!add) return;
-    const [id, g] = add.split(':');
-    const f = TACO.find((x) => x.id === id);
-    if (f) setItems((cur) => [...cur, { food: f, grams: Number(g) || 100 }]);
-  }, [add]);
+    join(add.split('@')[0].split(',').flatMap((x) => { const [id, g] = x.split(':'); const food = foodById(id); return food ? [{ food, grams: Number(g) || 100 }] : []; }));
+  }, [add]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Produto do código de barras chega inteiro: não está na TACO.
   useEffect(() => {
     if (!product) return;
-    try { const p = JSON.parse(product) as FoodPortion; if (p.food?.name && p.food.kcal >= 0) setItems((cur) => [...cur, p]); } catch { /* link quebrado: a pessoa escreve */ }
-  }, [product]);
+    try { const p = JSON.parse(product) as FoodPortion; if (p.food?.name && p.food.kcal >= 0) join([p]); } catch { /* link quebrado: a pessoa escreve */ }
+  }, [product, at]); // eslint-disable-line react-hooks/exhaustive-deps
   const saved = useList('saved_meals').sort((a, b) => a.title.localeCompare(b.title));
   const [quick, setQuick] = useState('');
   const [name, setName] = useState<string | null>(null);
 
-  const parsed = useMemo(() => (text.trim() ? parseMeal(text, TACO) : null), [text]);
-  const reviewList = text.trim() && parsed ? parsed.items : items;
   const totals = nutrientsOf(reviewList);
   const quota = aiQuota(used, usage);
 
-  const useParsed = () => { if (parsed) { setItems(parsed.items); setUnmatched(parsed.unmatched); setText(''); } };
   const editGrams = (i: number, d: number) => {
-    if (text.trim()) useParsed();
+    join([]);
     setItems((cur) => cur.map((x, k) => (k === i ? { ...x, grams: Math.max(5, x.grams + d) } : x)));
   };
-  const removeItem = (i: number) => { if (text.trim()) useParsed(); setItems((cur) => cur.filter((_, k) => k !== i)); };
+  const removeItem = (i: number) => { join([]); setItems((cur) => cur.filter((_, k) => k !== i)); };
 
   const pickImage = async (source: 'foto' | 'galeria') => {
     setMsg(null);
@@ -83,7 +86,7 @@ export default function Registrar() {
       const r = await fn.mealVision(small.base64, 'image/jpeg');
       setUsed(usage - r.remainingToday);
       const food = (it: { id?: string; name: string }) => (it.id ? foodById(it.id) : undefined) ?? matchFood(it.name);
-      setText('');
+      setText(''); setSuggested(false);
       setItems(r.items.map((it) => { const f = food(it); return f ? { food: f, grams: it.grams } : null; }).filter((x): x is FoodPortion => !!x));
       setUnmatched(r.items.filter((it) => !food(it)).map((it) => it.name));
       if (!r.items.length) setMsg('Não reconheci alimentos nesta foto. Tente outra mais de perto ou escreva o que comeu.');
@@ -94,10 +97,9 @@ export default function Registrar() {
   };
 
   const confirm = () => {
-    const list = text.trim() && parsed ? parsed.items : items;
     const date = logged?.date ?? todayISO();
     const id = logged?.id ?? (planned ? `${date}-${planned.id}` : `${date}-${Date.now().toString(36)}`);
-    putWithUndo('meals', { id, date, mealId: logged?.mealId ?? planned?.id ?? null, title: logged?.title ?? planned?.title ?? 'Refeição avulsa', items: list, at: logged?.at ?? Date.now() }, logged ? 'Refeição atualizada.' : 'Refeição registrada.');
+    putWithUndo('meals', { id, date, mealId: logged?.mealId ?? planned?.id ?? null, title: logged?.title ?? planned?.title ?? 'Refeição avulsa', items: reviewList, at: logged?.at ?? Date.now() }, logged ? 'Refeição atualizada.' : 'Refeição registrada.');
     if (planned) setBlockStatus(date, `meal-${planned.id}`, 'feito', 'Refeição registrada.');
     goBack('/dieta');
   };
@@ -160,7 +162,7 @@ export default function Registrar() {
                 <Pressable onPress={() => editGrams(i, 10)} accessibilityRole="button" accessibilityLabel={`Mais 10 g de ${it.food.name}`} 
                   style={{ width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="add" size={16} /></Pressable>
               </Row>
-              <Pressable onPress={() => removeItem(i)} accessibilityLabel={`Remover ${it.food.name}`} hitSlop={8}><Icon name="close" color={colors.textMuted} /></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => removeItem(i)} accessibilityLabel={`Remover ${it.food.name}`} hitSlop={8}><Icon name="close" color={colors.textMuted} /></Pressable>
             </Row>
           </View>
         );
@@ -170,17 +172,16 @@ export default function Registrar() {
       ) : null}
       <Row style={{ gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
         <Button title="Código de barras" icon="barcode-outline" variant="ghost" small onPress={() => router.push({ pathname: '/dieta/codigo', params: { meal: meal ?? '' } })} />
-        <Button title="Receitas" icon="restaurant-outline" variant="ghost" small onPress={() => router.push('/dieta/receitas')} />
+        <Button title="Receitas" icon="restaurant-outline" variant="ghost" small onPress={() => router.push({ pathname: '/dieta/receitas', params: { pick: '1', meal: meal ?? '' } })} />
       </Row>
       <Section title="Só as calorias" />
       <Row style={{ gap: 10 }}><View style={{ flex: 1 }}><Field label="Calorias" value={quick} onChangeText={setQuick} placeholder="Ex.: 350" keyboardType="numeric" /></View>
         <Button title="Somar" variant="outline" disabled={!(Number(quick) >= 1 && Number(quick) <= 5000)} onPress={() => {
-          if (text.trim()) useParsed();
-          setItems((cur) => [...cur, { food: { id: 'livre', name: 'Calorias avulsas', kcal: Math.round(Number(quick)), proteinG: 0, carbsG: 0, fatG: 0 }, grams: 100 }]); setQuick('');
+          join([{ food: { id: 'livre', name: 'Calorias avulsas', kcal: Math.round(Number(quick)), proteinG: 0, carbsG: 0, fatG: 0 }, grams: 100 }]); setQuick('');
         }} /></Row>
       {saved.length ? <><Section title="Suas refeições salvas" />{saved.map((m) => (
         <Row key={m.id} style={{ minHeight: 60, gap: 10, borderBottomWidth: 1, borderColor: colors.border }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Usar ${m.title}`} style={{ flex: 1 }} onPress={() => { setText(''); setItems((cur) => [...cur, ...m.items]); }}><Txt weight="medium" numberOfLines={1}>{m.title}</Txt><Muted size={13} num>{fmtInt(nutrientsOf(m.items).kcal)} kcal · {Math.round(nutrientsOf(m.items).proteinG)} g de proteína</Muted></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Usar ${m.title}`} style={{ flex: 1 }} onPress={() => join(m.items)}><Txt weight="medium" numberOfLines={1}>{m.title}</Txt><Muted size={13} num>{fmtInt(nutrientsOf(m.items).kcal)} kcal · {Math.round(nutrientsOf(m.items).proteinG)} g de proteína</Muted></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={`Apagar ${m.title}`} hitSlop={12} onPress={() => { const s = useStore.getState(); s.remove('saved_meals', m.id); s.showToast('Refeição salva apagada.', () => useStore.getState().put('saved_meals', m)); }}><Icon name="trash-outline" size={18} color={colors.textMuted} /></Pressable>
         </Row>))}</> : null}
       <Sheet visible={name !== null} onClose={() => setName(null)}>

@@ -11,7 +11,7 @@ it('acha a melhor corrida pelo rendimento, não pela distância', () => {
   const fast = { distanceM: 5000, activeSec: 1400 }; const long = { distanceM: 12000, activeSec: 5000 };
   expect(bestRun([long, fast])).toBe(fast); expect(bestRun([])).toBeNull();
 });
-it('zonas seguem a idade', () => { expect(maxHeart(30)).toBe(187); expect(heartZones(30)[1]).toEqual({ name: 'Leve', from: 112, to: 131 }); });
+it('zonas seguem a idade', () => { expect(maxHeart(30)).toBe(187); expect(heartZones(30)[1]).toEqual({ name: 'Moderado', from: 120, to: 142 }); });
 it('cintura pela altura', () => { expect(waistRatio(80, 180)).toBe(0.44); expect(waistRatio(0, 180)).toBeNull(); });
 
 describe('desafio', () => {

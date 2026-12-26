@@ -91,14 +91,13 @@ function Perguntas({ initial }: { initial: Setup }) {
   const age = draft.age || '25'; const height = draft.height || (sex === 'F' ? '162' : '175'); const weight = draft.weight || (sex === 'F' ? '62' : '75');
   const known = !!draft.height && !!draft.weight;
   const target = draft.target || String(Math.round(num(weight) * (goal === 'perda' ? 0.92 : goal === 'hipertrofia' ? 1.05 : 1)));
-  const body = known ? bmi(num(draft.weight), num(draft.height)) : null;
-  const rate = num(target) < num(weight) ? 0.5 : 0.25;
-  const path = known && inRange(target, 35, 250) ? projectWeight(num(weight), num(target), rate).map((p) => p.weightKg) : [];
+  const body = known ? bmi(num(draft.weight), num(draft.height), num(age)) : null;
+  const path = known && inRange(target, 35, 250) ? projectWeight(num(weight), num(target)).map((p) => p.weightKg) : [];
   const preview = routine(draft, getState().data.settings.main);
   const first = name.trim().split(' ')[0];
   const year = days.length * 52;
   const gap = known ? Math.round((num(target) - num(weight)) * 10) / 10 : 0;
-  const lean = known && inRange(target, 35, 250) && bmi(num(target), num(draft.height)).value < 18.5;
+  const lean = known && inRange(target, 35, 250) && bmi(num(target), num(draft.height), num(age)).low;
   const arrive = fullDate(addDays(todayISO(), (path.length - 1) * 7));
   const answered = draft.seen.includes(at);
   const artOf = <T extends string>(items: [T, string, ArtKey][], v: T) => items.find(([k]) => k === v)?.[2] ?? 'vencer';
@@ -173,7 +172,7 @@ function Perguntas({ initial }: { initial: Setup }) {
       body: <>{many(AVOID.map(([k]) => k), avoid, (v) => set({ avoid: v }))}<Gap h={18} /><Field label="Outra restrição" value={restr} onChangeText={(v) => set({ restr: v })} placeholder="Outra restrição ou alergia" />{restr.trim() ? <Note style={{ marginTop: 12 }}>O que você escreve fica anotado, mas não filtra o cardápio. Confira os ingredientes.</Note> : null}</> },
     sono: { say: 'Músculo cresce dormindo.', ask: 'E a sua *noite?*', art: 'dormir', mood: 'sono', error: draft.bed === draft.wake ? 'Escolhe horários diferentes.' : '',
       body: <View style={{ gap: 10 }}><Hora label="Deito às" value={draft.bed} onChange={(v) => set({ bed: v })} /><Hora label="Acordo às" value={draft.wake} onChange={(v) => set({ wake: v })} />
-        {preview.settings ? <Note style={{ marginTop: 8 }}>{`São ${fmt1(preview.settings.sleepGoalMin / 60).replace(',0', '')} horas de sono.`}</Note> : null}</View> },
+        {preview.settings ? <Note style={{ marginTop: 8 }}>{preview.inBedMin < 420 ? `São ${fmt1(preview.inBedMin / 60).replace(',0', '')} horas na cama. A referência para adultos é dormir 7 ou mais, e essa fica como sua meta.` : `São ${fmt1(preview.inBedMin / 60).replace(',0', '')} horas de sono.`}</Note> : null}</View> },
     estudo: { say: 'Quando a cabeça rende.', ask: 'Que horas você *estuda?*', art: 'ler', body: <Hora label="Começo às" value={draft.studyAt} onChange={(v) => set({ studyAt: v })} /> },
     trabalho: { say: 'Não marco nada em cima.', ask: 'Tem trabalho ou aula em *horário fixo?*', art: 'trabalhar', error: preview.error ?? '',
       body: <View style={{ gap: 10 }}><Row accessibilityRole="radiogroup" style={{ gap: 10 }}>{([[false, 'Não tenho'], [true, 'Tenho']] as const).map(([yes, label]) => { const on = !!draft.workStart === yes; return <Press key={label} box={{ flex: 1 }} accessibilityRole="radio" aria-checked={on} onPress={() => { tap(); set(yes ? { workStart: draft.workStart || '09:00', workEnd: draft.workEnd || '18:00' } : { workStart: '', workEnd: '' }); }}

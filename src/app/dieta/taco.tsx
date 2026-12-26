@@ -46,7 +46,7 @@ export default function Taco() {
   const target = meal ? plan.find((m) => m.id === meal) : undefined;
   const add = () => {
     if (!sel) return;
-    if (pick) { router.navigate({ pathname: '/dieta/registrar', params: { meal: meal ?? '', add: `${sel.id}:${grams}:${Date.now()}` } }); return; }
+    if (pick) { setSel(null); router.dismissTo({ pathname: '/dieta/registrar', params: { meal: meal ?? '', add: `${sel.id}:${grams}@${Date.now()}` } }); return; }
     const date = todayISO();
     putWithUndo('meals', { id: `${date}-${Date.now().toString(36)}`, date, mealId: null, title: sel.name, items: [{ food: sel, grams }], at: Date.now() }, `${sel.name} adicionado.`);
     setSel(null);

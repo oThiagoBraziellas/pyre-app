@@ -21,9 +21,11 @@ const ENERGY: [EnergyLevel, string][] = [[1, 'Com cansaço'], [2, 'Normal'], [3,
 
 export default function Sono() {
   const settings = useStore((s) => s.data.settings.main);
-  const nights = nightsByDate(useStore((s) => s.data.sleep));
+  const manual = useStore((s) => s.data.sleep);
+  const nights = nightsByDate(manual);
   const checkins = useStore((s) => s.data.checkins);
   const put = useStore((s) => s.put);
+  const remove = useStore((s) => s.remove);
   const events = useList('events');
   const [energy, setEnergy] = useState<EnergyLevel | null>(null);
   const toast = useStore((s) => s.showToast);
@@ -50,6 +52,10 @@ export default function Sono() {
     setEnergy(null);
     setOpen(false);
   };
+  /** Abre a noite com o que já foi anotado; sem anotação, com o horário de costume. */
+  const pick = (d: string) => { const n = nights.get(d); setDay(d); setBed(hm(n?.bed ?? settings.bedtimeMin)); setWake(hm(n?.wake ?? settings.wakeMin)); setEnergy(null); };
+  const mine = manual[day];
+  const erase = () => { remove('sleep', day); setOpen(false); toast('Noite apagada.', () => put('sleep', mine)); };
   const connect = async () => {
     try { const r = await fn.tokenIssue('sleep-intake'); setLink(r.url); }
     catch (e) { toast(e instanceof Error ? e.message : 'Falha ao gerar o link.'); }
@@ -69,7 +75,7 @@ export default function Sono() {
         <Muted>Leva cinco segundos: a hora em que deitou e a hora em que acordou.</Muted>
       </>}
       <Gap h={18} />
-      <Button title={st.night ? 'Corrigir ou anotar outra noite' : 'Anotar noite'} variant={st.night ? 'outline' : 'primary'} onPress={() => setOpen(true)} />
+      <Button title={st.night ? 'Corrigir ou anotar outra noite' : 'Anotar noite'} variant={st.night ? 'outline' : 'primary'} onPress={() => { pick(today); setOpen(true); }} />
       </Card></Reveal>
       <Section title="Últimos 7 dias" right={<Muted size={14} num>Meta {dur(settings.sleepGoalMin)}</Muted>} />
       {bars.some((x) => x.value) ? <>
@@ -92,13 +98,15 @@ export default function Sono() {
       <Sheet visible={open} onClose={() => setOpen(false)}>
         <Txt size={20} weight="semibold">Registrar sono</Txt>
         <Gap />
-        <Row style={{ gap: 8 }}>{[0, -1].map((o) => { const d = addDays(today, o); return <Chip key={d} label={o === 0 ? 'Esta noite (hoje)' : 'Ontem'} active={day === d} onPress={() => setDay(d)} />; })}</Row>
+        <Muted size={14}>Dia em que acordou</Muted>
+        <Row style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>{[...days].reverse().map((d, i) => <Chip key={d} label={i === 0 ? 'Hoje' : i === 1 ? 'Ontem' : `${WEEK_SHORT[weekdayOf(d)]} ${Number(d.slice(8))}`} active={day === d} onPress={() => pick(d)} />)}</Row>
         <Gap />
         <View style={{ gap: 10 }}><Hora label="Deitou" value={bed} onChange={setBed} step={5} /><Hora label="Acordou" value={wake} onChange={setWake} step={5} /></View>
         <Txt center num size={18} weight="semibold" style={{ marginVertical: 16 }}>{minutes ? dur(minutes) : 'Horário inválido'}</Txt>
         <Muted size={14}>Como você acordou? Opcional.</Muted>
         <Row style={{ gap: 8, marginTop: 8, marginBottom: 18, flexWrap: 'wrap' }}>{ENERGY.map(([v, l]) => <Chip key={v} label={l} active={(energy ?? checkins[day]?.energy) === v} onPress={() => setEnergy(v)} />)}</Row>
         <Button title="Salvar" onPress={save} disabled={!minutes} />
+        {mine ? <Button title="Apagar esta noite" variant="ghost" style={{ marginTop: 8 }} onPress={erase} /> : null}
       </Sheet>
     </Screen>
   );

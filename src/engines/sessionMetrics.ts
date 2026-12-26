@@ -1,10 +1,11 @@
 import type { SessionMetrics, SetLog } from './types';
 
-export const SESSION_MET = 5;
+/** Compêndio de 2024, código 02054: musculação com vários exercícios, 8 a 15 repetições. */
+export const SESSION_MET = 3.5;
 
 /**
  * Métricas da sessão a partir das séries feitas (done). Volume = Σ carga × reps (inteiro).
- * kcal = MET 5 × kg corporal × horas, arredondado a 10. Destaques = exercícios cuja maior
+ * kcal = MET 3,5 × kg corporal × horas, arredondado a 10. Destaques = exercícios cuja maior
  * carga superou a anterior, do maior ganho para o menor.
  */
 export function sessionMetrics(logs: SetLog[], plannedSets: number, durationSec: number, bodyKg: number, previousVolumeKg: number | null, previousTopByExercise: Record<string, number>): SessionMetrics {
