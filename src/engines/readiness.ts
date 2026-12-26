@@ -1,10 +1,19 @@
-import type { Readiness, SleepDebt } from './types';
+/**
+ * Prontidão transparente: só a noite e a resposta da pessoa, sem nota de 0 a 100.
+ * Cansaço alto ou menos de 6 h de sono sugere −15% de volume; os dois juntos, −30%.
+ * É sempre uma sugestão: nada muda sem a pessoa aplicar. Dor não entra aqui de propósito
+ * (adaptar exercício por dor é dispositivo médico para a ANVISA).
+ */
+import type { Readiness } from './types';
+import { fmtDur } from './util/format';
 
-/** Faixas: <30 normal (0%); 30–89 reduzir 15%; 90–179 reduzir 30%; ≥180 descanso (100%). */
-export function readiness(debt: SleepDebt): Readiness {
-  const d = Math.max(0, Math.round(debt.debtMin));
-  if (d < 30) return { level: 'normal', volumeCutPct: 0, message: 'Prontidão normal · Carga mantida' };
-  if (d >= 180) return { level: 'descanso', volumeCutPct: 100, message: `Dívida de sono: ${d} min. Descanso recomendado hoje.` };
-  const pct = d < 90 ? 15 : 30;
-  return { level: 'reduzir', volumeCutPct: pct, message: `Dívida de sono: ${d} min. Aliviar ${pct}% do volume hoje.` };
+export type EnergyLevel = 1 | 2 | 3; // cansado, normal, disposto
+export const SHORT_NIGHT = 360;
+
+export function readiness({ sleepMin, energy }: { sleepMin?: number; energy?: EnergyLevel }): Readiness {
+  const short = !!sleepMin && sleepMin < SHORT_NIGHT;
+  const tired = energy === 1;
+  if (!short && !tired) return { level: 'normal', volumeCutPct: 0, message: 'Treino como planejado.' };
+  const why = [short && `dormiu ${fmtDur(sleepMin!)}`, tired && 'acordou com cansaço'].filter(Boolean).join(' e ');
+  return { level: 'reduzir', volumeCutPct: short && tired ? 30 : 15, message: `Você ${why}. Se quiser, faça uma versão mais leve.` };
 }

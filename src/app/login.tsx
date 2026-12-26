@@ -12,7 +12,7 @@ const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 function Check({ value, onChange, children }: { value: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value }} onPress={() => onChange(!value)}
+    <Pressable accessibilityRole="checkbox" aria-checked={value} onPress={() => onChange(!value)}
       style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 8 }}>
       <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: value ? colors.text : colors.textDim,
         backgroundColor: value ? colors.text : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
@@ -114,7 +114,7 @@ export default function Login() {
           </Check>
           <Check value={adult} onChange={setAdult}><Txt size={14}>Tenho 18 anos ou mais.</Txt></Check>
         </>)}
-        {err ? <Txt accessibilityRole="alert" color={colors.signal} style={{ marginTop: 10 }}>{err}</Txt> : null}
+        {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
         <Gap h={16} />
         <Button title={mode === 'entrar' ? 'Entrar' : mode === 'criar' ? 'Criar conta' : 'Enviar link'} onPress={submit} loading={busy}
           disabled={!email.trim() || (mode !== 'esqueci' && !pass)} />

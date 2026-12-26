@@ -1,19 +1,20 @@
 # PYRE
 
-Sistema operacional de performance pessoal: treino, dieta (TACO), estudos (SM-2), sono/prontidão e agenda iCal numa única linha do tempo. Offline-first, sem gamificação, toda mudança automática mostra `Antes → Novo` e pode ser desfeita.
+Treino e corrida no centro; comida (TACO), sono, estudos (FSRS) e agenda iCal entram como registros leves em uma única linha do tempo. Offline-first, sem gamificação, toda mudança automática mostra `Antes → Novo` e pode ser desfeita.
 
 ## Stack
-- **App:** Expo SDK 58 (React Native 0.88), Expo Router, TypeScript estrito. Roda em iOS, Android e no navegador (Expo Web, dentro de um shell de aparelho 9:16 de até 430 px).
+- **App:** Expo SDK 58 (React Native 0.88), Expo Router, TypeScript estrito. Roda em iOS, Android e no navegador (Expo Web, com menu lateral em telas largas).
 - **Local:** `expo-sqlite` (wasm no web) como armazenamento de documentos + fila de sincronização.
-- **Motores:** `src/engines/`, 17 funções puras com testes (Jest).
+- **Motores:** `src/engines/`, funções puras com testes (Jest).
 - **Backend (AWS, sa-east-1):** EC2 `PyreApi` (Node 24 + Caddy/HTTPS) e RDS PostgreSQL 17 `pyre-db`. Ver `docs/deploy-aws.md` e `docs/api-contract.md`.
 
 ## Estrutura
 ```
-src/app/              rotas (Expo Router): welcome, onboarding, login, (tabs)/hoje|treino|dieta|estudos|perfil,
-                      replan, treino/*, dieta/*, estudos/*, sono, progresso, agenda, busca, widget
+src/app/              rotas (Expo Router): welcome, onboarding, login, (tabs)/hoje|treino|dieta|estudos|evolucao,
+                      replan, treino/*, corrida/*, dieta/*, estudos/*, sono, progresso, agenda, busca, widget
 src/ui/               tema (tokens do brandbook), componentes, gráficos, mapa muscular, shell web, bonecos 3D
 src/state/            SQLite (db.ts), store (zustand), modelos, catálogo de exercícios, TACO, plano do dia
+src/run/              gravação da corrida por GPS (nativo e navegador)
 src/engines/          motores determinísticos + testes
 src/integration/      cliente da API e sincronização offline → nuvem
 backend/              API (TypeScript, node:http, pg) + migrações + testes de integração
@@ -28,13 +29,12 @@ docs/reference/       brandbook e as telas de referência
 ```bash
 npm install
 cp .env.example .env.local   # EXPO_PUBLIC_API_URL=https://56-126-66-85.sslip.io
-npx expo start --web         # abre http://localhost:8081 com o shell mobile
+npx expo start --web         # abre http://localhost:8081 
 ```
 
 ## Rodar no celular
 ```bash
-npx expo start               # escaneie o QR com o Expo Go (Android) ou a câmera (iOS)
-# build nativo de desenvolvimento (precisa de conta Expo):
+# o mapa e o GPS em segundo plano não rodam no Expo Go; use o build de desenvolvimento (precisa de conta Expo):
 npx eas-cli@latest build --profile development --platform android   # ou ios
 ```
 

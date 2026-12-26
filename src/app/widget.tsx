@@ -25,15 +25,15 @@ export default function Widget() {
   const nb = nowBlock(plan?.blocks ?? [], now.min, 120);
   const b = nb.block;
   const d = new Date(now.ms);
-  const load = sleep?.readiness.level === 'normal' ? 'Prontidão normal · Carga mantida' : sleep ? `Carga −${sleep.readiness.volumeCutPct}% por dívida de sono` : '';
+  const load = sleep?.readiness.message ?? '';
   const cap = pushCap(sent, settings?.pushCap ?? 4);
 
   const sendTest = async () => {
     if (!b) return;
     if (!cap.allowed) { toast('Teto diário de notificações atingido.'); return; }
     if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') await Notification.requestPermission();
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('PYRE', { body: `${b.title} às ${hm(b.start)}. ${load}.` });
-    if (apiConfigured() && auth) { try { await fn.sendPush('PYRE', `${b.title} às ${hm(b.start)}. ${load}.`); } catch { /* sem assinatura push: só local */ } }
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('PYRE', { body: `${b.title} às ${hm(b.start)}.` });
+    if (apiConfigured() && auth) { try { await fn.sendPush('PYRE', `${b.title} às ${hm(b.start)}.`); } catch { /* sem assinatura push: só local */ } }
     setSent(sent + 1);
   };
 
@@ -55,14 +55,12 @@ export default function Widget() {
       <Txt center size={84} weight="regular" num style={{ lineHeight: 96 }}>{hm(now.min)}</Txt>
       <Gap />
       <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16 }}>
-        <Row><Txt size={13} weight="medium" color={nb.state === 'agora' ? colors.signal : colors.textMuted} num>{b ? `${nb.state === 'agora' ? 'Agora' : 'Próximo'} · ${hm(b.start)}` : 'Livre'}</Txt></Row>
+        <Row><Txt size={13} weight="medium" color={nb.state === 'agora' ? colors.accent : colors.textMuted} num>{b ? `${nb.state === 'agora' ? 'Agora' : 'Próximo'} · ${hm(b.start)}` : 'Livre'}</Txt></Row>
         <Row style={{ marginTop: 6 }}><Txt size={18} weight="semibold" style={{ flex: 1 }}>{b ? b.title.replace(' — ', ' · ') : 'Sem bloco nas próximas 2 h'}</Txt><Icon name="arrow-forward" color={colors.textMuted} /></Row>
         <Muted size={14}>{load}</Muted>
       </View>
       <Gap h={28} />
-      {b ? <Note title={`Bloco Agora · ${hm(b.start)}`} time="agora" body={`${b.title.split(/ [—·]/)[0]} pronto. ${load}.`} /> : null}
-      <Gap h={10} />
-      {sleep && sleep.debt.debtMin ? <Note title={`Sono · ${hm(Math.max(0, (settings?.bedtimeMin ?? 1365) - 40))}`} time="hoje" body={`Dormir às ${hm(settings?.bedtimeMin ?? 1365).replace(':', 'h')} hoje recupera ${sleep.debt.recoveryMinIfBedAt} min da dívida.`} /> : null}
+      {b ? <Note title={`Bloco Agora · ${hm(b.start)}`} time="agora" body={`${b.title.split(/ [—·]/)[0]} às ${hm(b.start)}.`} /> : null}
       <Gap h={20} />
       <Button title={`Enviar notificação de teste (${cap.remaining} restantes)`} variant="outline" small onPress={sendTest} disabled={!b} />
       <Muted size={12} center style={{ marginTop: 10 }}>O widget mostra o bloco atual ou o próximo do dia.</Muted>

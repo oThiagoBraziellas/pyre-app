@@ -23,8 +23,8 @@ export default function Welcome() {
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: 28 }}>
         <Wordmark />
         <View style={{ flex: 1, justifyContent: 'center', paddingVertical: 40 }}>
-          <Txt size={34} weight="semibold" accessibilityRole="header">{'Um dia.\nUma linha do tempo.'}</Txt>
-          <Muted size={16} style={{ marginTop: 12, marginBottom: 40 }}>Treino, comida, estudo e sono em ordem, com o próximo passo sempre à vista.</Muted>
+          <Txt size={44} weight="bold" accessibilityRole="header">{'Treine.\nO resto do dia se encaixa.'}</Txt>
+          <Muted size={16} style={{ marginTop: 12, marginBottom: 40 }}>Treino e corrida no centro. Comida, sono e estudo em registros de segundos.</Muted>
           <View pointerEvents="none" accessible accessibilityLabel="Exemplo de um dia no PYRE" importantForAccessibility="no-hide-descendants">
             <Timeline blocks={EXAMPLE} nowMin={1150} currentId="b" isNow onOpen={() => {}} />
           </View>

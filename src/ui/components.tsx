@@ -13,7 +13,7 @@ import { colors, font, radius, tabular } from './theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: string }) {
-  return <Ionicons name={name} size={size} color={color} />;
+  return <Ionicons name={name} size={size} color={color} aria-hidden />;
 }
 
 // ——— Tipografia ———
@@ -35,7 +35,7 @@ export const Muted = (p: TxtProps) => <Txt color={colors.textMuted} {...p} />;
 export function Section({ title, right }: { title: string; right?: React.ReactNode }) {
   return (
     <Row style={{ minHeight: sizes.hit, marginTop: 28, gap: 12 }}>
-      <Txt size={17} weight="semibold" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
+      <Txt size={18} weight="semibold" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
       {right}
     </Row>
   );
@@ -85,7 +85,7 @@ export function TopBar({ title, note, onBack, right }: { title?: string; note?: 
     <Row style={{ paddingTop: 12, paddingBottom: 16, minHeight: 72, gap: 4 }}>
       {onBack ? <View style={{ marginLeft: -14 }}><IconButton name="chevron-back" label="Voltar" onPress={onBack} /></View> : null}
       <View style={{ flex: 1 }}>
-        {title ? <Txt size={26} weight="semibold" accessibilityRole="header">{title}</Txt> : null}
+        {title ? <Txt size={28} weight="bold" accessibilityRole="header">{title}</Txt> : null}
         {note ? <Muted size={14}>{note}</Muted> : null}
       </View>
       {right}
@@ -96,30 +96,30 @@ export function TopBar({ title, note, onBack, right }: { title?: string; note?: 
 export function ProgressTop({ value }: { value: number }) {
   return (
     <View style={{ height: 2, backgroundColor: colors.border, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: 2, backgroundColor: colors.text }} />
+      <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: 2, backgroundColor: colors.accent }} />
     </View>
   );
 }
 
 // ——— Botões ———
-type BtnVariant = 'primary' | 'accent' | 'ghost' | 'outline' | 'danger';
+type BtnVariant = 'primary' | 'light' | 'ghost' | 'outline' | 'danger';
 export function Button({ title, onPress, variant = 'primary', icon, iconRight, small, disabled, loading, style, flex }: {
   title: string; onPress?: () => void; variant?: BtnVariant; icon?: IconName; iconRight?: IconName; small?: boolean;
   disabled?: boolean; loading?: boolean; style?: ViewStyle; flex?: boolean;
 }) {
   const reduced = React.useContext(Reduced);
-  const bg = { primary: colors.text, accent: colors.accent, ghost: colors.surface3, outline: 'transparent', danger: 'transparent' }[variant];
-  const fg = { primary: colors.onPrimary, accent: colors.text, ghost: colors.text, outline: colors.text, danger: colors.signal }[variant];
+  const bg = { primary: colors.accent, light: colors.text, ghost: colors.surface3, outline: 'transparent', danger: 'transparent' }[variant];
+  const fg = { primary: colors.onPrimary, light: colors.onPrimary, ghost: colors.text, outline: colors.text, danger: colors.danger }[variant];
   const border = variant === 'outline' || variant === 'danger' ? colors.borderStrong : 'transparent';
   return (
     <Pressable
-      accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled || loading} onPress={() => {
+      accessibilityRole="button" aria-disabled={disabled} disabled={disabled || loading} onPress={() => {
         if (!reduced && Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
         onPress?.();
       }}
       style={({ pressed }) => [{
         backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: radius.md,
-        minHeight: small ? sizes.hit : 50, paddingHorizontal: small ? 14 : 20, alignItems: 'center', justifyContent: 'center',
+        minHeight: small ? sizes.hit : 54, paddingHorizontal: small ? 14 : 20, alignItems: 'center', justifyContent: 'center',
         flexDirection: 'row', gap: 8, opacity: disabled ? opacity.disabled : pressed ? opacity.pressed : 1, transform: [{ scale: pressed && !reduced ? 0.985 : 1 }],
       }, flex && { flex: 1 }, style]}
     >
@@ -143,7 +143,7 @@ export function IconButton({ name, onPress, label, color }: { name: IconName; on
 
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
   return (
-    <Pressable disabled={!onPress} onPress={onPress} hitSlop={5} accessibilityRole={onPress ? 'button' : undefined} accessibilityState={{ selected: !!active }}
+    <Pressable disabled={!onPress} onPress={onPress} hitSlop={5} accessibilityRole={onPress ? 'button' : undefined} aria-selected={!!active}
       style={{ backgroundColor: active ? colors.text : colors.surface3, borderRadius: radius.sm, paddingHorizontal: 12, height: 34, alignItems: 'center', justifyContent: 'center' }}>
       <Txt size={13} weight="medium" color={active ? colors.onPrimary : colors.textMuted} num>{label}</Txt>
     </Pressable>
@@ -154,15 +154,15 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
   const x = useRef(new Animated.Value(value ? 1 : 0)).current;
   useEffect(() => { Animated.timing(x, { toValue: value ? 1 : 0, duration: 150, useNativeDriver: false }).start(); }, [value, x]);
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }} onPress={() => onChange(!value)}
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={value} onPress={() => onChange(!value)}
       hitSlop={8}
-      style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: value ? colors.text : colors.borderStrong, padding: 3 }}>
+      style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: value ? colors.accent : colors.borderStrong, padding: 3 }}>
       <Animated.View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: value ? colors.bg : colors.text, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 18] }) }] }} />
     </Pressable>
   );
 }
 
-export function Bar({ value, color = colors.text, height = 3 }: { value: number; color?: string; height?: number }) {
+export function Bar({ value, color = colors.accent, height = 5 }: { value: number; color?: string; height?: number }) {
   const progress = useTween(Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
   return (
     <View style={{ height, backgroundColor: colors.border, borderRadius: height, overflow: 'hidden' }}>
@@ -179,7 +179,7 @@ export function Field({ value, onChangeText, placeholder, keyboardType, secure, 
       accessibilityLabel={label ?? placeholder} value={value} onChangeText={onChangeText} placeholder={placeholder}
       placeholderTextColor={colors.textDim} keyboardType={keyboardType} secureTextEntry={secure} multiline={multiline}
       autoFocus={autoFocus} autoCapitalize="none"
-      style={{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, color: colors.text,
+      style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.md, color: colors.text,
         fontFamily: font.regular, fontSize: 16, paddingHorizontal: 16, paddingVertical: 14, minHeight: multiline ? 110 : 50, textAlignVertical: multiline ? 'top' : 'center',
 }}
     />

@@ -100,7 +100,7 @@ export default function Perfil() {
       <Card>
         <Row style={{ gap: 8 }}><Txt weight="semibold">Conta e sincronização</Txt></Row>
         <Row style={{ gap: 6, marginTop: 6 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sync.error ? colors.signal : pending ? colors.textDim : colors.text }} />
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sync.error ? colors.danger : pending ? colors.textDim : colors.text }} />
           <Muted size={13} num style={{ flex: 1 }}>
             {!apiConfigured() ? 'Servidor não configurado' : !auth ? 'Sem conta: dados só neste aparelho' : auth.emailVerified === false ? 'Confirme o e-mail para sincronizar' : sync.error ? sync.error : sync.at || pending === 0 ? 'Tudo salvo na nuvem' : 'Enviando'}{pending ? ` · ${pending} a enviar` : ''}
           </Muted>

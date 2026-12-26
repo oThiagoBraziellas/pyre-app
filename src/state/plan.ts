@@ -1,10 +1,10 @@
 // Liga os motores ao estado: gera plano inicial, linha do tempo do dia e valores derivados.
 import {
-  adjustLoad, isDue, macroTargets, nextTemplate, nutrientsOf, readiness, sleepDebt,
+  isDue, macroTargets, nextTemplate, nutrientsOf, readiness, sleepStats,
 } from '@/engines';
 import type { Block, FoodPortion, MealOption, Nutrients, WorkoutTemplate } from '@/engines/types';
 import { defaultTemplates } from './catalog';
-import type { AgendaEvent, DayPlan, PlannedMeal, Profile, Settings } from './models';
+import type { AgendaEvent, DayPlan, PlannedMeal, Profile, Settings, SleepEntry } from './models';
 import { getState } from './store';
 import { MEAL_LIBRARY } from './taco';
 import { addDays, todayISO, weekdayOf } from './time';
@@ -19,9 +19,13 @@ export const DEFAULT_SETTINGS = (p: Profile): Settings => ({
   pushCap: 4, aiDailyLimit: 5, icalUrl: null, icalEnabled: false, icalLastSync: null,
 });
 
-const scaleOption = (o: MealOption, f: number): MealOption => ({
-  ...o, items: o.items.map((i) => ({ ...i, grams: Math.max(10, Math.round((i.grams * f) / 5) * 5) })),
-});
+// Carne, frango e peixe crescem menos que o resto do prato; os outros alimentos completam a energia da refeição.
+const lean = (i: FoodPortion) => i.food.proteinG * 4 > i.food.kcal / 2;
+const scaleOption = (o: MealOption, target: number): MealOption => {
+  const leanF = Math.sqrt(target / (nutrientsOf(o.items).kcal || 1));
+  const restF = Math.max(0.5, (target - leanF * nutrientsOf(o.items.filter(lean)).kcal) / (nutrientsOf(o.items.filter((i) => !lean(i))).kcal || 1));
+  return { ...o, items: o.items.map((i) => ({ ...i, grams: Math.max(10, Math.round((i.grams * (lean(i) ? leanF : restF)) / 5) * 5) })) };
+};
 
 // Distribui a meta calórica: café 25%, almoço 30%, lanche 15%, jantar 30%.
 export function buildMealPlan(goalKcal: number): PlannedMeal[] {
@@ -31,7 +35,7 @@ export function buildMealPlan(goalKcal: number): PlannedMeal[] {
   const titles: Record<string, string> = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche da tarde', jantar: 'Jantar' };
   return slots.map(([id, timeMin, lib, share]) => {
     const target = goalKcal * share;
-    const scaled = MEAL_LIBRARY[lib].map((o) => { const k = nutrientsOf(o.items).kcal || 1; return scaleOption(o, target / k); });
+    const scaled = MEAL_LIBRARY[lib].map((o) => scaleOption(o, target));
     return { id, timeMin, title: titles[id], option: scaled[0], alternatives: scaled.slice(1) };
   });
 }
@@ -56,10 +60,20 @@ export function seedFromOnboarding(p: Profile, preferences: Pick<Settings, 'modu
   if (!s.data.weight[date] && p.bodyKnown !== false) s.put('weight', { id: date, date, kg: p.weightKg });
 }
 
+// Uma noite por data: o registro manual vale mais que o importado (`intake-…`).
+export function nightsByDate(sleep: Record<string, SleepEntry>): Map<string, SleepEntry> {
+  const out = new Map<string, SleepEntry>();
+  for (const n of Object.values(sleep)) if (n.id === n.date || !out.has(n.date)) out.set(n.date, n);
+  return out;
+}
 export function computeSleep(settings: Settings, date = todayISO()) {
-  const logs = Object.values(getState().data.sleep).map(({ date: d, minutes }) => ({ date: d, minutes }));
-  const debt = sleepDebt(logs, settings.sleepGoalMin, date, settings.bedtimeMin, settings.wakeMin);
-  return { debt, readiness: readiness(debt) };
+  const { sleep, checkins } = getState().data;
+  const nights = nightsByDate(sleep);
+  const night = nights.get(date);
+  return {
+    night, stats: sleepStats([...nights.values()], settings.sleepGoalMin, date),
+    readiness: readiness({ sleepMin: night?.minutes, energy: checkins[date]?.energy }),
+  };
 }
 
 export function templateForDay(date: string, profile: Profile): { template: WorkoutTemplate | null; isTrainingDay: boolean } {
@@ -67,11 +81,6 @@ export function templateForDay(date: string, profile: Profile): { template: Work
   const templates = Object.values(st.templates).sort((a, b) => a.letter.localeCompare(b.letter));
   const history = Object.values(st.sessions).filter((x) => x.endedAt).map((x) => ({ templateId: x.templateId, date: x.date }));
   return nextTemplate(templates, history, profile.trainingDays, date);
-}
-
-export function adjustedTemplate(t: WorkoutTemplate, settings: Settings) {
-  const { readiness: r } = computeSleep(settings);
-  return adjustLoad(t, r);
 }
 
 export function eventsForDay(date: string, events: AgendaEvent[]): AgendaEvent[] {
@@ -111,9 +120,9 @@ export function ensureDayPlan(date = todayISO()): DayPlan | null {
     }
   }
   if (mods.estudos) {
-    const due = Object.values(s.data.cards).filter((c) => isDue(c.sm2, Date.now() + 86400000)).length;
-    blocks.push({ id: 'study-main', kind: 'estudo', title: 'Estudo · Pomodoro', start: profile.studyTimeMin, durationMin: 50, fixed: false, status: 'pendente', priority: 3 });
-    if (due > 0) blocks.push({ id: 'study-review', kind: 'revisao', title: 'Revisão SM-2', subtitle: `${due} cartões`, start: profile.studyTimeMin + 55, durationMin: 20, fixed: false, status: 'pendente', priority: 3 });
+    const due = Object.values(s.data.cards).filter((c) => isDue(c, Date.now() + 86400000)).length;
+    blocks.push({ id: 'study-main', kind: 'estudo', title: 'Estudo', start: profile.studyTimeMin, durationMin: 50, fixed: false, status: 'pendente', priority: 3 });
+    if (due > 0) blocks.push({ id: 'study-review', kind: 'revisao', title: 'Revisar cartões', subtitle: `${due} cartões`, start: profile.studyTimeMin + 55, durationMin: 20, fixed: false, status: 'pendente', priority: 3 });
   }
   if (mods.agenda) {
     for (const e of eventsForDay(date, Object.values(s.data.events))) {

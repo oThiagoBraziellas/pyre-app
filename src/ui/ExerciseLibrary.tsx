@@ -50,7 +50,7 @@ export function ExerciseLibrary({ onAdd }: { onAdd?: (exercise: CatalogExercise)
           return (
             <View key={e.key} style={{ borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 8 }}>
               <Row style={{ gap: 6 }}>
-                <Pressable accessibilityRole="button" accessibilityLabel={e.name} accessibilityState={{ expanded: open }}
+                <Pressable accessibilityRole="button" accessibilityLabel={e.name} aria-expanded={open}
                   style={{ flex: 1 }} onPress={() => onAdd ? onAdd(e) : setSelected(open ? '' : e.key)}>
                   <Row style={{ gap: 10 }}>
                     <Mannequin k={e.mannequin} size={48} />

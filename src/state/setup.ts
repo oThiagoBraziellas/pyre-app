@@ -4,7 +4,7 @@ import { hm, parseHM } from './time';
 export const MODULES: [ModuleKey, string][] = [
   ['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda'],
 ];
-export const DRAFT_KEY = 'setup.v2';
+export const DRAFT_KEY = 'setup.v3';
 
 export function initialSetup(p?: Profile, settings?: Settings) {
   return {

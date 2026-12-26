@@ -9,6 +9,7 @@ const S: Section[] = [
     'Conta: e-mail, senha (guardada só como hash bcrypt, nunca em texto) e, se você informar, seu nome.',
     'Rotina: treinos, cargas, refeições, água, sono, estudos, hábitos, agenda e metas que você registra.',
     'Dados do corpo, se você informar: sexo, idade, altura e peso. São dados pessoais sensíveis de saúde (LGPD, art. 11).',
+    'Localização: só durante a corrida que você inicia. O trajeto fica no aparelho e, se você tiver conta, é salvo nela com os outros registros. O mapa de fundo vem do OpenFreeMap, que recebe a região exibida e o endereço IP, sem o seu trajeto nem a sua conta.',
     'Fotos de refeição: só quando você usa a leitura por foto. A imagem é enviada para análise e não fica guardada no servidor.',
     'Registros técnicos: data de criação da conta, último acesso e ações de segurança (login, troca de senha, exclusão), com o endereço IP.',
   ]],
@@ -37,5 +38,5 @@ const S: Section[] = [
 ];
 
 export default function Privacidade() {
-  return <LegalPage title="Política de privacidade" updated="14/12/2026" sections={S} />;
+  return <LegalPage title="Política de privacidade" updated="26/12/2026" sections={S} />;
 }

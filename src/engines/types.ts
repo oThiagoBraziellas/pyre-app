@@ -14,13 +14,7 @@ export interface MacroTargets { kcal: number; proteinG: number; carbsG: number; 
 export interface WeightPoint { week: number; weightKg: number }
 
 export interface SleepLog { date: string; minutes: number } // noite que termina em `date`
-export interface SleepDebt {
-  debtMin: number;          // positivo = dívida (minutos abaixo da meta, média 7d * 7 limitada) — ver sleepDebt.ts
-  avg7dMin: number;
-  goalMin: number;
-  recoveryMinIfBedAt: number; // minutos recuperados ao dormir no alvo hoje
-}
-export type ReadinessLevel = 'normal' | 'reduzir' | 'descanso';
+export type ReadinessLevel = 'normal' | 'reduzir';
 export interface Readiness { level: ReadinessLevel; volumeCutPct: number; message: string }
 
 export interface PlannedSet { weightKg: number | null; reps: number; restSec: number }
@@ -40,8 +34,8 @@ export interface SessionMetrics {
   highlights: { exerciseId: string; name: string; deltaKg: number }[];
 }
 
+/** Formato antigo dos cartões, convertido por memory.ts na leitura. */
 export interface Sm2Card { id: string; ease: number; intervalDays: number; reps: number; dueAt: number /* epoch ms */ }
-export type Sm2Grade = 0 | 1 | 2 | 3; // Errei, Difícil, Bom, Fácil
 
 export interface Interval { start: number; end: number } // minutos no dia, end exclusivo
 export type BlockKind = 'treino' | 'estudo' | 'refeicao' | 'revisao' | 'leitura' | 'evento' | 'sono' | 'outro';

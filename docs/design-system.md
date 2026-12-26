@@ -1,6 +1,6 @@
 # Design system do PYRE
 
-Preto, branco e uma linha do tempo. A marca é firme, atlética e silenciosa: a tela responde "o que eu faço agora?" e sai do caminho.
+Escuro, com números grandes e uma cor de ação. A tela responde "o que eu faço agora?" e sai do caminho.
 Valores em `src/ui/theme.ts` e `src/ui/tokens`; peças em `src/ui/components.tsx`.
 
 ## Cor
@@ -9,23 +9,29 @@ Valores em `src/ui/theme.ts` e `src/ui/tokens`; peças em `src/ui/components.tsx
 | Fundo | `bg` |
 | Cartão, campo | `surface` |
 | Controle, folha | `surface2`, `surface3` |
-| Fio entre linhas, contorno de botão | `border`, `borderStrong` |
+| Painel sobre o mapa | `glass` |
+| Fio, contorno | `border`, `borderStrong` |
 | Texto | `text`, `textMuted`, `textDim` |
-| Preenchimento vermelho | `accent` |
-| Vermelho em texto e ícone | `signal` |
+| Ação principal, agora, feito, trajeto | `accent` (verde-limão, com `onPrimary` por cima) |
+| Esforço: descanso, ritmo, séries por músculo | `heat` (coral) |
+| Erro e ação que apaga | `danger` |
 
-O vermelho só aparece em três casos: agora ou hoje, erro, e ação que apaga. Seleção, progresso e ação comum são brancos. Nunca usar `accent` como cor de texto: o contraste é baixo no preto.
+Verde-limão e coral nunca decoram: cada uso tem um dos papéis acima. Sem gradiente, sombra colorida ou brilho.
 
 ## Tipo
-Inter em três pesos: `regular`, `medium`, `semibold`. Título de tela 26, seção 17, texto 15, apoio 13. Números usam `num` (largura fixa). Sem texto em caixa alta.
+Figtree: `regular`, `medium`, `semibold` e `bold` (só título de tela e número principal). Número principal 56 a 64, título 28 a 34, seção 18, texto 15, apoio 13. Números usam `num` (largura fixa). Sem texto em caixa alta.
 
 ## Forma
-- Lista é linha com fio (`ListItem`, `LinkRow`), não pilha de cartões. `Card` fica para o bloco principal da tela.
-- Cantos: 8 no controle pequeno, 10 no botão, 14 no cartão, 20 na folha. Sem brilho, gradiente ou faixa lateral.
-- Um botão cheio por tela. As outras ações são `outline` ou `ghost`.
-- Todo cabeçalho é `TopBar`; todo título interno é `Section`; toda semana é `WeekStrip`.
-- `Timeline` é a assinatura: trilho único e ponto vermelho no agora.
-- O símbolo aparece com 24 px ou mais, o wordmark com 96 px ou mais, e nenhum se repete em cabeçalho.
+- Cantos: 12 no controle, 16 no botão, 24 no cartão, 28 na folha e no painel.
+- `Card` é para o bloco principal e pares de números. Lista é linha com fio.
+- Um botão cheio por bloco. As outras ações são `outline`, `ghost` ou `light`.
+- `Ring` mostra séries (em segmentos), descanso e foco. `MonthGrid` mostra o mês de treino. `Timeline` mostra o dia.
+- Toda aba usa `TopBar` com `HubActions`; todo título interno é `Section`.
+
+## Texto
+- Estimativa leva `~` e nunca parece medida exata (calorias, gasto).
+- Sem culpa: descanso não quebra sequência, falha perdoada é dita em voz calma.
+- Sugestão traz o motivo e um botão; nada muda no treino sozinho. O app não adapta treino por dor.
 
 ## Acesso
 Alvo de toque de 44 px, foco visível no teclado, estado nunca só por cor, animação desligada quando o sistema pede menos movimento.

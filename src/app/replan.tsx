@@ -53,7 +53,7 @@ export default function Replan() {
         <ScrollView>
           <Txt size={24} weight="semibold">Replanejar o restante do dia</Txt>
           <Muted size={15} style={{ marginTop: 6 }} num>
-            {result.moves.length === 0 ? 'Nenhum bloco precisa mudar de horário.' : `${result.moves.length} blocos serão movidos respeitando trabalho, sono (${hm(settings.bedtimeMin).replace(':', 'h')}) e eventos fixos.`}
+            {result.moves.length === 0 ? 'Nenhum bloco precisa mudar de horário.' : `${result.moves.length === 1 ? '1 bloco será movido' : `${result.moves.length} blocos serão movidos`} respeitando trabalho, sono (${hm(settings.bedtimeMin).replace(':', 'h')}) e eventos fixos.`}
           </Muted>
           <Gap h={16} />
           {result.moves.map((m) => (

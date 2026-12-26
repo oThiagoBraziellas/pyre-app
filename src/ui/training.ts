@@ -1,0 +1,25 @@
+import { useMemo } from 'react';
+import { weeklyVolume, weekStreak } from '@/engines';
+import { exerciseByName } from '@/state/catalog';
+import { useList, useStore } from '@/state/store';
+import { addDays, weekOf } from '@/state/time';
+
+const WEEKS = 26;
+/** Treinos e corridas juntos: dias ativos, constância semanal e séries por músculo. */
+export function useTraining(date: string) {
+  const sessions = useList('sessions');
+  const runs = useList('runs');
+  const goal = useStore((s) => s.data.profile.me?.trainingDays.length ?? 0);
+  return useMemo(() => {
+    const done = sessions.filter((s) => s.endedAt);
+    const days = new Set([...done.map((s) => s.date), ...runs.map((r) => r.date)]);
+    const perWeek = Array.from({ length: WEEKS }, (_, i) => weekOf(addDays(date, -7 * i)).filter((d) => days.has(d)).length);
+    const week = weekOf(date);
+    const muscles = weeklyVolume(done.filter((s) => week.includes(s.date)).flatMap((s) => s.sets).filter((s) => s.done).flatMap((s) => {
+      const e = exerciseByName(s.name);
+      return e && !['Cardio', 'Mobilidade'].includes(e.muscle) ? [e] : [];
+    }));
+    return { done, runs, days, goal, perWeek, streak: weekStreak(perWeek, goal), muscles };
+  }, [sessions, runs, goal, date]);
+}
+export const streakLabel = ({ weeks }: { weeks: number }) => weeks ? `${weeks} ${weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : 'Comece a sequência';

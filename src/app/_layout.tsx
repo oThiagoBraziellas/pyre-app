@@ -4,11 +4,12 @@ import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { useFonts, Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_800ExtraBold } from '@expo-google-fonts/figtree';
 import { useStore } from '@/state/store';
 import { refreshSession, startSyncLoop } from '@/integration/sync';
 import { WebShell } from '@/ui/WebShell';
 import { ToastHost } from '@/ui/ToastHost';
+import { recoverRun } from '@/run/tracker';
 import { colors } from '@/ui/theme';
 
 export default function RootLayout() {
@@ -17,10 +18,10 @@ export default function RootLayout() {
 
 function AppRoot() {
   const reduced = React.useContext(Reduced);
-  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
+  const [fontsLoaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_800ExtraBold });
   const ready = useStore((s) => s.ready);
   const init = useStore((s) => s.init);
-  useEffect(() => { void init().then(async () => { await refreshSession(); startSyncLoop(); }); }, [init]);
+  useEffect(() => { void init().then(async () => { await recoverRun().catch(() => {}); await refreshSession(); startSyncLoop(); }); }, [init]);
 
   return (
     <SafeAreaProvider>

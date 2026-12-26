@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { goBack } from '@/ui/nav';
-import { isDue, newCard } from '@/engines';
+import { isDue, memoryOf, newMemory, waitLabel } from '@/engines';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { Button, Field, Gap, IconButton, Section, Muted, Row, Screen, TopBar, Txt } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
-// Detalhe da matéria: criar, editar e excluir cartões SM-2.
+// Detalhe da matéria: criar, editar e excluir cartões.
 export default function Materia() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const subject = useStore((s) => s.data.subjects[id]);
@@ -34,17 +34,17 @@ export default function Materia() {
       <Gap h={10} />
       <Button title="Adicionar cartão" disabled={!front.trim() || !back.trim()} onPress={() => {
         const cid = `card-${Date.now().toString(36)}`;
-        putWithUndo('cards', { id: cid, subjectId: id, front: front.trim(), back: back.trim(), sm2: newCard(cid, Date.now()) }, 'Cartão criado.');
+        putWithUndo('cards', { id: cid, subjectId: id, front: front.trim(), back: back.trim(), memory: newMemory(Date.now()) }, 'Cartão criado.');
         setFront(''); setBack('');
       }} />
-      <Section title={`${cards.length} cartões`} />
+      <Section title={cards.length === 1 ? '1 cartão' : `${cards.length} cartões`} />
       {cards.map((c) => (
         <View key={c.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
           <Row style={{ gap: 8 }}>
             <Txt weight="semibold" style={{ flex: 1 }}>{c.front}</Txt>
             <IconButton name="close" label="Excluir cartão" onPress={() => { remove('cards', c.id); toast('Cartão excluído.', () => put('cards', c)); }} />
           </Row>
-          <Muted size={13} num>{isDue(c.sm2, Date.now()) ? 'Revisão hoje' : `Próxima em ${new Date(c.sm2.dueAt).toLocaleDateString('pt-BR')}`} · intervalo {c.sm2.intervalDays}d · facilidade {c.sm2.ease.toFixed(2)}</Muted>
+          <Muted size={13} num>{isDue(c, Date.now()) ? 'Para revisar agora' : `Volta em ${waitLabel(memoryOf(c).due - Date.now())}`}</Muted>
         </View>
       ))}
     </Screen>

@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
+        "backgroundColor": "#0B0C0A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -37,12 +37,25 @@
       ],
       "expo-sqlite",
       "expo-font",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O PYRE usa sua localização para medir distância, ritmo e trajeto durante a corrida que você iniciar.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-notifications",
+      "@maplibre/maplibre-react-native"
     ],
     "scheme": "pyre",
-    "backgroundColor": "#000000",
+    "backgroundColor": "#0B0C0A",
     "splash": {
-      "backgroundColor": "#000000",
+      "backgroundColor": "#0B0C0A",
       "resizeMode": "contain"
     },
     "experiments": {

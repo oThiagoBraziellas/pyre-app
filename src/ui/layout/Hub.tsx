@@ -7,11 +7,12 @@ import { Reveal } from '../motion';
 import { Columns } from './Columns';
 import { useStore } from '@/state/store';
 
-// Busca e perfil, iguais em todo destino principal.
+// Busca, assistente e perfil, iguais em todo destino principal.
 export function HubActions() {
   const name = useStore(s => s.data.profile.me?.name);
   return <>
     <IconButton name="search-outline" label="Buscar" onPress={() => router.push('/busca')} />
+    <IconButton name="chatbubble-ellipses-outline" label="Assistente" onPress={() => router.push('/assistente')} />
     <Pressable accessibilityLabel="Meu perfil" accessibilityRole="button" onPress={() => router.push('/perfil')}
       style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
       <Txt center size={13} weight="semibold" style={{ width: 30, lineHeight: 30, borderRadius: 15, overflow: 'hidden', backgroundColor: colors.surface3 }}>{name?.slice(0, 1).toUpperCase() || 'P'}</Txt>

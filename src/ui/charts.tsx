@@ -28,8 +28,8 @@ export function LineChart({ values, height = 150, startLabel, endLabel, yLabels 
         {yLabels?.map((l, i) => (
           <SvgText key={l + i} x={2} y={pad.t + (i / Math.max(1, yLabels.length - 1)) * (height - pad.t - pad.b) + 4} fill={colors.textMuted} fontSize={13} fontFamily={font.regular}>{l}</SvgText>
         ))}
-        <Path d={d} stroke={colors.text} strokeWidth={2} fill="none" />
-        <Circle cx={last[0]} cy={last[1]} r={4} fill={colors.text} />
+        <Path d={d} stroke={colors.accent} strokeWidth={2.5} strokeLinecap="round" fill="none" />
+        <Circle cx={last[0]} cy={last[1]} r={5} fill={colors.accent} />
         {startLabel ? <SvgText x={pts[0][0] + 2} y={pts[0][1] - 10} fill={colors.textMuted} fontSize={14} fontFamily={font.regular}>{startLabel}</SvgText> : null}
         {endLabel ? <SvgText x={last[0]} y={Math.max(16, last[1] - 14)} textAnchor="end" fill={colors.text} fontSize={15} fontFamily={font.semibold}>{endLabel}</SvgText> : null}
       </Svg>
@@ -52,7 +52,7 @@ export function BarChart({ bars, goal, height = 220 }: { bars: { label: string; 
           const ok = b.value >= goal;
           return (
             <React.Fragment key={b.label + i}>
-              <Rect x={x} y={top + plotH - h} width={bw} height={h} rx={3} fill={ok ? colors.text : colors.textDim} />
+              <Rect x={x} y={top + plotH - h} width={bw} height={h} rx={Math.min(8, bw / 2)} fill={ok ? colors.accent : colors.borderStrong} />
               <SvgText x={x + bw / 2} y={top + plotH - h - 8} textAnchor="middle" fill={colors.text} fontSize={12} fontFamily={font.semibold}>{b.top}</SvgText>
               <SvgText x={x + bw / 2} y={height - 6} textAnchor="middle" fill={colors.textMuted} fontSize={13} fontFamily={font.regular}>{b.label}</SvgText>
             </React.Fragment>

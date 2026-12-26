@@ -1,24 +1,34 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
-import { adjustLoad, sessionMetrics } from '@/engines';
+import { adjustLoad, sessionMetrics, suggestLoad, type Effort } from '@/engines';
+import { alertAt } from '@/state/notify';
+import { exerciseByName } from '@/state/catalog';
+import { ExerciseLibrary } from '@/ui/ExerciseLibrary';
+import { Ring } from '@/ui/Ring';
 import { changeRest, restLeft, toggleRest, type RestClock } from '@/engines/workoutClock';
 import type { Session } from '@/state/models';
 import { computeSleep } from '@/state/plan';
 import { useStore } from '@/state/store';
 import { fmt1, mmss, todayISO } from '@/state/time';
 import { LineChart } from '@/ui/charts';
-import { Button, Card, Field, Gap, Icon, IconButton, Muted, ProgressTop, Row, Screen, Sheet, Txt } from '@/ui/components';
+import { Button, Card, Field, Gap, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
 import { setBlockStatus } from '@/ui/hooks';
 import { ExerciseDemonstration } from '@/ui/Mannequin';
-import { colors } from '@/ui/theme';
+import { colors, radius } from '@/ui/theme';
 
 type SetRow = Session['sets'][number];
 type Workout = Session & { rest?: RestClock; current?: string; pausedAt?: number; pausedMs?: number; notes?: string };
 
+const EFFORT: [Effort, string][] = [['facil', 'Fácil'], ['ok', 'No ponto'], ['dificil', 'Difícil']];
+const load = (kg: number) => kg ? `${kg.toLocaleString('pt-BR')} kg` : 'Peso do corpo';
+
 export default function Player() {
-  useKeepAwake();
+  const { width } = useWindowDimensions();
+  const [swapping, setSwapping] = useState(false);
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   const { id } = useLocalSearchParams<{ id: string }>();
   const base = useStore(s => s.data.templates[id]);
   const settings = useStore(s => s.data.settings.main);
@@ -53,6 +63,15 @@ export default function Player() {
     return () => clearInterval(timer);
   }, []);
 
+  // O fim do descanso fica guardado na sessão e agendado no sistema: vale com a tela bloqueada.
+  const deadline = session?.rest && !session.rest.pausedAt && !session.pausedAt ? session.rest.deadline : null;
+  useEffect(() => {
+    void alertAt('descanso', deadline, 'Descanso terminou', 'Hora da próxima série.');
+    if (!deadline || deadline <= Date.now()) return;
+    const t = setTimeout(() => { if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }, deadline - Date.now());
+    return () => clearTimeout(t);
+  }, [deadline]);
+
   if (!profile || !settings || (!session && !base) || (session ? !session.sets.length : !base.exercises.some(e => e.sets.length))) {
     return <Screen><Gap /><Muted>Esta ficha não está disponível.</Muted><Button title="Ver treinos" onPress={() => router.replace('/treino')} /></Screen>;
   }
@@ -76,6 +95,19 @@ export default function Player() {
   const rest = session.rest;
   const left = rest ? restLeft(rest, now) : 0;
   const save = (patch: Partial<Workout>) => put('sessions', { ...session, ...patch });
+  const lastDone = rows.filter(r => r.done).pop();
+  const target = base?.exercises.find(e => e.id === current)?.sets[0]?.reps ?? exerciseByName(name)?.reps ?? rows[0].reps;
+  const lastDate = [...history].reverse().find(h => h.sets.some(r => r.name === name && r.done))?.startedAt;
+  const tip = !lastDone && lastDate ? suggestLoad(previous, target, Math.floor((now - lastDate) / 86400000)) : null;
+  const applied = !!tip && rows.every(r => r.weightKg === tip.weightKg && r.reps === tip.reps);
+  const swap = (e: { key: string; name: string; kg: number | null; reps: number; restSec: number }) => {
+    // Séries já feitas ficam com o exercício original.
+    const newId = `${e.key}-${Date.now().toString(36)}`;
+    let n = 0;
+    save({ current: newId, sets: session.sets.map(r => r.exerciseId === current && !r.done
+      ? { exerciseId: newId, name: e.name, weightKg: e.kg ?? 0, reps: e.reps, restSec: e.restSec, done: false, setIndex: n++ } : r) });
+    setSwapping(false);
+  };
   const complete = (row: SetRow) => {
     const at = Date.now();
     setNow(at);
@@ -117,63 +149,109 @@ export default function Player() {
     </Screen>
   );
 
+  const resting = !!rest && left > 0;
+  const size = Math.min(width - 72, 280);
   return (
     <Screen footer={
       <Row style={{ gap: 12 }}>
-        <IconButton name="add" label="Adicionar série" onPress={add} />
-        {active ? <Button title={'Concluir ' + (active.setIndex + 1) + 'ª série'} onPress={() => complete(active)} flex />
-          : next ? <Button title="Próximo exercício" iconRight="arrow-forward" flex onPress={() => go(index + 1)} />
+        {active ? <Button title={resting ? 'Pular descanso' : `Concluir ${active.setIndex + 1}ª série`} variant={resting ? 'light' : 'primary'} flex
+            onPress={() => resting ? save({ rest: undefined }) : complete(active)} />
+          : next ? <Button title={`Ir para ${next.name}`} flex onPress={() => go(index + 1)} />
           : <Button title="Finalizar treino" flex onPress={askFinish} />}
       </Row>
     }>
-      <Gap /><ProgressTop value={done / total} />
-      <Row style={{ gap: 8, paddingVertical: 12 }}>
-        <IconButton name="chevron-back" label="Voltar aos treinos" onPress={() => router.replace('/treino')} />
-        <View style={{ flex: 1 }}><Txt weight="semibold" num>{mmss(elapsed)}</Txt><Muted size={12}>{done}/{total} séries</Muted></View>
+      <Row style={{ gap: 4, paddingVertical: 10 }}>
+        <View style={{ marginLeft: -14 }}><IconButton name="chevron-back" label="Voltar aos treinos" onPress={() => router.replace('/treino')} /></View>
+        <View style={{ flex: 1 }}><Txt weight="semibold" num>{mmss(elapsed)}</Txt><Muted size={13} num>{done} de {total} séries</Muted></View>
         <IconButton name="pause" label="Pausar treino" onPress={() => save({ pausedAt: Date.now() })} />
         <Button title="Finalizar" variant="outline" small disabled={!done} onPress={askFinish} />
       </Row>
-      <Row style={{ gap: 8, marginBottom: 12 }}>
-        {index > 0 && <IconButton name="chevron-back" label="Exercício anterior" onPress={() => go(index - 1)} />}
+      <Row style={{ gap: 4 }}>
+        <View style={{ width: 44, marginLeft: -14 }}>{index > 0 && <IconButton name="chevron-back" label="Exercício anterior" onPress={() => go(index - 1)} />}</View>
         <View style={{ flex: 1 }}>
-          <Muted size={13}>Exercício {index + 1} de {ids.length}</Muted>
-          <Txt size={23} weight="semibold">{name}</Txt>
+          <Txt size={26} weight="bold" center>{name}</Txt>
+          <Muted size={14} center num>Exercício {index + 1} de {ids.length}</Muted>
         </View>
-        {next && <IconButton name="chevron-forward" label="Próximo exercício" onPress={() => go(index + 1)} />}
+        <View style={{ width: 44, marginRight: -14 }}>{next && <IconButton name="chevron-forward" label="Próximo exercício" onPress={() => go(index + 1)} />}</View>
       </Row>
-      <ExerciseDemonstration key={current} name={name} />
-      <Gap />
-      {rest && left > 0 ? <Card style={{ marginBottom: 12 }}>
-        <Muted>Descanso</Muted>
-        <Txt weight="semibold" size={44} num>{mmss(left)}</Txt>
-        <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
-          <Button title="−15 s" variant="ghost" small onPress={() => save({ rest: changeRest(rest, -15, Date.now()) })} />
-          <Button title={rest.pausedAt ? 'Retomar' : 'Pausar'} small onPress={() => save({ rest: toggleRest(rest, Date.now()) })} />
-          <Button title="+15 s" variant="ghost" small onPress={() => save({ rest: changeRest(rest, 15, Date.now()) })} />
+
+      <View style={{ alignItems: 'center', paddingVertical: 22 }}>
+        <Ring size={size} stroke={12} segments={resting ? 1 : rows.length} color={resting ? colors.heat : colors.accent}
+          value={resting ? left / rest!.total : rows.filter(r => r.done).length / rows.length}>
+          {resting ? <>
+            <Muted>Descanso</Muted>
+            <Txt size={64} weight="bold" num accessibilityRole="timer">{mmss(left)}</Txt>
+            <Row style={{ gap: 4 }}>
+              <Button title="−15" variant="ghost" small onPress={() => save({ rest: changeRest(rest!, -15, Date.now()) })} />
+              <IconButton name={rest!.pausedAt ? 'play' : 'pause'} label={rest!.pausedAt ? 'Retomar descanso' : 'Pausar descanso'} onPress={() => save({ rest: toggleRest(rest!, Date.now()) })} />
+              <Button title="+15" variant="ghost" small onPress={() => save({ rest: changeRest(rest!, 15, Date.now()) })} />
+            </Row>
+          </> : active ? <>
+            <Muted num>Série {active.setIndex + 1} de {rows.length}</Muted>
+            <Txt size={active.weightKg ? 48 : 26} weight="bold" num center>{load(active.weightKg)}</Txt>
+            <Txt size={20} weight="medium" num>{active.reps} repetições</Txt>
+          </> : <><Icon name="checkmark" size={40} color={colors.accent} /><Txt size={20} weight="semibold">Exercício feito</Txt></>}
+        </Ring>
+      </View>
+
+      {lastDone && resting ? <View style={{ marginBottom: 18 }}>
+        <Muted center size={14}>Como foi a última série?</Muted>
+        <Row style={{ gap: 8, marginTop: 10 }}>
+          {EFFORT.map(([value, label]) => {
+            const on = lastDone.effort === value;
+            return <Pressable key={value} accessibilityRole="radio" aria-checked={on}
+              onPress={() => save({ sets: session.sets.map(r => r === lastDone ? { ...r, effort: on ? undefined : value } : r) })}
+              style={{ flex: 1, minHeight: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.text : colors.surface3 }}>
+              <Txt weight="medium" color={on ? colors.onPrimary : colors.text}>{label}</Txt>
+            </Pressable>;
+          })}
+        </Row>
+      </View> : null}
+
+      {tip && !applied ? <Card style={{ marginBottom: 14 }}>
+        <Row style={{ gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Txt weight="semibold" num>Sugestão: {load(tip.weightKg)} × {tip.reps}</Txt>
+            <Muted size={14}>{tip.reason}</Muted>
+          </View>
+          <Button title="Usar" variant="outline" small onPress={() => save({ current, sets: session.sets.map(r => r.exerciseId === current && !r.done ? { ...r, weightKg: tip.weightKg, reps: tip.reps } : r) })} />
         </Row>
       </Card> : null}
-      <Muted size={13}>Toque nos valores para editar a série.</Muted>
+
       {rows.map((r, i) => (
-        <Row key={r.setIndex} style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 6 }}>
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: r.done }} accessibilityLabel={'Marcar série ' + (i + 1)}
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => complete(r)}>
-            <Icon name={r.done ? 'checkmark-circle' : r === active ? 'radio-button-on' : 'ellipse-outline'} size={24} color={r.done ? colors.textMuted : r === active ? colors.signal : colors.textDim} />
+        <Row key={r.setIndex} style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border, minHeight: 60 }}>
+          <Pressable accessibilityRole="checkbox" aria-checked={r.done} accessibilityLabel={'Marcar série ' + (i + 1)}
+            style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }} onPress={() => complete(r)}>
+            <Icon name={r.done ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={r.done || r === active ? colors.accent : colors.textDim} />
           </Pressable>
-          <Pressable accessibilityRole="button" style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => {
-            setEditing(r); setWeight(String(r.weightKg)); setReps(String(r.reps));
+          <Pressable accessibilityRole="button" accessibilityLabel={`Editar série ${i + 1}: ${load(r.weightKg)}, ${r.reps} repetições`} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => {
+            setEditing(r); setWeight(String(r.weightKg).replace('.', ',')); setReps(String(r.reps));
           }}>
-            <Txt weight="medium" num>{i + 1}ª · {r.weightKg ? fmt1(r.weightKg) + ' kg' : 'PC'} × {r.reps}</Txt>
-            {last?.[i] && <Muted size={12}>Anterior · {fmt1(last[i].weightKg)} kg × {last[i].reps}</Muted>}
+            <Txt weight="medium" num>{load(r.weightKg)} × {r.reps}</Txt>
+            {last?.[i] && <Muted size={13} num>Última vez: {load(last[i].weightKg)} × {last[i].reps}</Muted>}
           </Pressable>
-          <Muted size={13} num>{r.restSec} s</Muted>
+          <Icon name="create-outline" size={16} color={colors.textDim} />
         </Row>
       ))}
+      <Row style={{ gap: 8, marginTop: 12 }}>
+        <Button title="Mais uma série" icon="add" variant="ghost" small flex onPress={add} />
+        {active ? <Button title="Trocar exercício" icon="swap-horizontal" variant="ghost" small flex onPress={() => setSwapping(true)} /> : null}
+      </Row>
+      {next && <Row style={{ gap: 12, minHeight: 60, marginTop: 10 }}>
+        <Muted>A seguir</Muted><Txt weight="medium" style={{ flex: 1 }} numberOfLines={1}>{next.name}</Txt>
+        <Muted num>{session.sets.filter(r => r.exerciseId === next.exerciseId).length} × {next.reps}</Muted>
+      </Row>}
       <Gap />
-      {next && <Muted>Em seguida · {next.name}</Muted>}
+      <ExerciseDemonstration key={current} name={name} />
       {tops.length > 1 && Math.max(...tops) > 0 && <Card style={{ marginTop: 14 }}>
-        <Txt weight="semibold">Maior carga por sessão</Txt>
+        <Txt weight="semibold">Maior carga por treino</Txt>
         <LineChart values={tops} height={130} startLabel={fmt1(tops[0])} endLabel={fmt1(tops[tops.length - 1]) + ' kg'} />
       </Card>}
+      <Sheet visible={swapping} onClose={() => setSwapping(false)}>
+        <Txt weight="semibold" size={20}>Trocar {name}</Txt>
+        <Muted size={14}>Só hoje. Sua ficha não muda.</Muted><Gap />
+        <ExerciseLibrary onAdd={swap} />
+      </Sheet>
       <Sheet visible={!!editing} onClose={() => setEditing(null)}>
         <Txt weight="semibold" size={20}>Editar série</Txt><Gap />
         <Muted>Carga (kg) · zero para peso corporal</Muted>

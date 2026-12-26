@@ -49,7 +49,7 @@ export default function RedefinirSenha() {
         <Field label="Nova senha" value={pass} onChangeText={setPass} placeholder="Nova senha (mínimo 8 caracteres)" secure autoFocus />
         <Gap h={10} />
         <Field label="Repita a senha" value={again} onChangeText={setAgain} placeholder="Repita a senha" secure />
-        {err ? <Txt accessibilityRole="alert" color={colors.signal} style={{ marginTop: 10 }}>{err}</Txt> : null}
+        {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
         <Gap h={16} />
         <Button title="Salvar senha" loading={busy} disabled={!pass || !again} onPress={submit} />
       </>)}

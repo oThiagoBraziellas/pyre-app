@@ -11,7 +11,7 @@ import { minOfDay } from '@/state/plan';
 import { Gap, Icon, Section, Muted, Row, Screen, Txt } from '@/ui/components';
 import { colors, font, radius } from '@/ui/theme';
 
-const TITLES: Record<SearchKind, string> = { treino: 'Fichas de treino', alimento: 'Refeições e alimentos', estudo: 'Matérias & Cartões SM-2', evento: 'Eventos da agenda' };
+const TITLES: Record<SearchKind, string> = { treino: 'Fichas de treino', alimento: 'Refeições e alimentos', estudo: 'Matérias e cartões', evento: 'Eventos da agenda' };
 
 export default function Busca() {
   const [q, setQ] = useState('');
@@ -24,7 +24,7 @@ export default function Busca() {
     }
     for (const f of TACO) out.push({ id: `food:${f.id}`, kind: 'alimento', title: f.name, subtitle: `${Math.round(f.kcal)} kcal · ${Math.round(f.proteinG)}g P · TACO 100g` });
     for (const s of Object.values(data.subjects)) out.push({ id: `sub:${s.id}`, kind: 'estudo', title: s.name, subtitle: `Matéria · peso ${s.weight}` });
-    for (const c of Object.values(data.cards)) out.push({ id: `card:${c.subjectId}`, kind: 'estudo', title: c.front, subtitle: `Cartão SM-2 · ${data.subjects[c.subjectId]?.name ?? ''}` });
+    for (const c of Object.values(data.cards)) out.push({ id: `card:${c.subjectId}`, kind: 'estudo', title: c.front, subtitle: `Cartão · ${data.subjects[c.subjectId]?.name ?? ''}` });
     for (const e of Object.values(data.events)) out.push({ id: `ev:${e.id}`, kind: 'evento', title: e.title, subtitle: `${hm(minOfDay(e.start))} – ${hm(minOfDay(e.end))} · ${e.source === 'ical' ? 'iCal' : 'Local'}` });
     return out;
   }, [data.templates, data.subjects, data.cards, data.events]);

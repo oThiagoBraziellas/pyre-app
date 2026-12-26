@@ -104,7 +104,7 @@ function Conversation() {
     <Screen scroll={false} padded={false}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', maxWidth: 740, alignSelf: 'center' }}>
         <Row style={{ paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
-          <View style={{ flex: 1 }}><Txt size={26} weight="semibold">Assistente</Txt><Muted size={13}>{access}</Muted></View>
+          <View style={{ flex: 1 }}><Txt size={28} weight="bold">Assistente</Txt><Muted size={13}>{access}</Muted></View>
           <IconButton name="options-outline" label="Autonomia e privacidade" onPress={saving ? undefined : () => setPreferences(true)} />
         </Row>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"
@@ -170,7 +170,7 @@ function Conversation() {
         <ScrollView contentContainerStyle={{ gap: 14 }}>
           <Row><Txt size={20} weight="semibold" style={{ flex: 1 }}>Autonomia</Txt><IconButton label="Fechar painel" name="close" onPress={() => setPreferences(false)} /></Row>
           {(Object.keys(levels) as Access[]).map(level => (
-            <Pressable key={level} accessibilityRole="radio" accessibilityState={{ selected: access === level }}
+            <Pressable key={level} accessibilityRole="radio" aria-selected={access === level}
               onPress={() => { setAccess(level); setPreferences(false); }} style={{ gap: 6, paddingVertical: 8 }}>
               <Row style={{ gap: 12 }}><Icon name={level === access ? 'radio-button-on' : 'radio-button-off'} /><Txt weight="semibold">{level}</Txt></Row>
               <Muted>{levels[level]}</Muted>

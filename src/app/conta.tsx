@@ -134,7 +134,7 @@ export default function Conta() {
           <Field label="Senha atual" value={cur} onChangeText={setCur} placeholder="Senha atual" secure />
           <Gap h={10} />
           <Field label="Senha nova" value={next} onChangeText={setNext} placeholder="Senha nova (mínimo 8 caracteres)" secure />
-          {err ? <Txt accessibilityRole="alert" color={colors.signal} style={{ marginTop: 10 }}>{err}</Txt> : null}
+          {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
           <Gap h={14} />
           <Button title="Salvar" loading={busy} disabled={!cur || !next} onPress={changePassword} />
         </>) : (<>
@@ -143,7 +143,7 @@ export default function Conta() {
           <Muted>Digite sua senha para confirmar. Todos os treinos, refeições, sono e estudos serão apagados.</Muted>
           <Gap />
           <Field label="Senha" value={confirm} onChangeText={setConfirm} placeholder="Senha" secure />
-          {err ? <Txt accessibilityRole="alert" color={colors.signal} style={{ marginTop: 10 }}>{err}</Txt> : null}
+          {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
           <Gap h={14} />
           <Button title="Excluir para sempre" variant="danger" loading={busy} disabled={!confirm} onPress={remove} />
         </>)}

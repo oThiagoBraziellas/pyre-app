@@ -1,26 +1,29 @@
 // Tokens do PYRE. Regras de uso em docs/design-system.md.
-// Vermelho é estado: "agora" ou ação destrutiva. Nunca decoração.
+// Verde-limão é ação e "agora". Coral é esforço (batimento, descanso). Vermelho é erro ou apagar.
 export const colors = {
-  bg: '#000000',
-  surface: '#0F0F10',
-  surface2: '#141416',
-  surface3: '#1C1C1F',
-  border: '#1F1F22',
-  borderStrong: '#343439',
-  accent: '#B90B14', // preenchimento, com texto branco
-  signal: '#F2474D', // o mesmo vermelho legível como texto, ícone ou traço no preto
-  text: '#FFFFFF',
-  textMuted: '#A3A3AA',
-  textDim: '#85858D',
-  onPrimary: '#000000',
+  bg: '#0B0C0A',
+  surface: '#161814',
+  surface2: '#1C1F1A',
+  surface3: '#272B24',
+  border: '#24271F',
+  borderStrong: '#3B4035',
+  glass: 'rgba(22,24,20,0.88)', // painel sobre o mapa
+  accent: '#D3FB52', // ação principal e agora; texto em cima usa onPrimary
+  heat: '#FF6A45', // esforço
+  danger: '#FF7A72',
+  text: '#F7F8F3',
+  textMuted: '#A9AEA1',
+  textDim: '#878C80',
+  onPrimary: '#12150B',
 } as const;
 
-export const radius = { sm: 8, md: 10, lg: 14, sheet: 20, pill: 999 } as const;
+export const radius = { sm: 12, md: 16, lg: 24, sheet: 28, pill: 999 } as const;
 
 export const font = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
+  regular: 'Figtree_400Regular',
+  medium: 'Figtree_500Medium',
+  semibold: 'Figtree_600SemiBold',
+  bold: 'Figtree_800ExtraBold', // só números grandes e títulos de tela
 } as const;
 
 // Números tabulares obrigatórios em relógios, cargas, kcal, macros e contadores.

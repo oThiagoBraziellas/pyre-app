@@ -1,29 +1,28 @@
-import React, { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { projectWeight } from '@/engines';
 import type { ActivityLevel, Goal, Weekday } from '@/engines/types';
-import { seedFromOnboarding } from '@/state/plan';
-import type { Profile, TrainingType } from '@/state/models';
 import { getMeta, setMeta } from '@/state/db';
+import type { Profile, TrainingType } from '@/state/models';
+import { seedFromOnboarding } from '@/state/plan';
+import { DRAFT_KEY, initialSetup, MODULES, routine, validTime, type Setup } from '@/state/setup';
 import { getState } from '@/state/store';
-import { DRAFT_KEY, MODULES, initialSetup, routine, validTime as time, type Setup } from '@/state/setup';
-import { parseHM, fmt1, dur } from '@/state/time';
-import { LineChart } from '@/ui/charts';
-import { Button, Card, Field, Icon, IconButton, IconName, Muted, ProgressTop, Row, Txt } from '@/ui/components';
+import { parseHM } from '@/state/time';
+import { Button, Chip, Field, Gap, Icon, IconButton, Muted, ProgressTop, Row, Section, Toggle, Txt } from '@/ui/components';
 import { MuscleMap } from '@/ui/MuscleMap';
-import { colors, radius } from '@/ui/theme';
 import { Reveal } from '@/ui/motion';
+import { colors, radius } from '@/ui/theme';
 
-const GOALS: [Goal, string][] = [['hipertrofia', 'Hipertrofia'], ['perda', 'Perder gordura'], ['manutencao', 'Manter o peso'], ['performance', 'Performance']];
-const TYPES: [TrainingType, string, IconName][] = [['musculacao', 'Musculação', 'barbell-outline'], ['corrida', 'Corrida', 'walk-outline'], ['esportes', 'Preparo para esportes', 'football-outline']];
-const LEVELS: [ActivityLevel, string][] = [['sedentario', 'Sedentário'], ['leve', 'Leve'], ['moderado', 'Moderado'], ['alto', 'Alto'], ['atleta', 'Atleta']];
+const GOALS: [Goal, string][] = [['hipertrofia', 'Ganhar músculo'], ['perda', 'Perder gordura'], ['manutencao', 'Manter o peso'], ['performance', 'Render mais']];
+const TYPES: [TrainingType, string][] = [['musculacao', 'Musculação'], ['corrida', 'Corrida'], ['esportes', 'Preparo para esportes']];
+const LEVELS: [ActivityLevel, string][] = [['sedentario', 'Quase parado'], ['leve', 'Leve'], ['moderado', 'Moderado'], ['alto', 'Alto'], ['atleta', 'Atleta']];
 const DAYS: [Weekday, string][] = [[1, 'Seg'], [2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb'], [0, 'Dom']];
+const STEPS = 4;
 
 const num = (s: string) => Number(s.replace(',', '.'));
-const inRange = (s: string, min: number, max: number) =>
-  /^\d+([.,]\d+)?$/.test(s.trim()) && num(s) >= min && num(s) <= max;
+const inRange = (s: string, min: number, max: number) => /^\d+([.,]\d+)?$/.test(s.trim()) && num(s) >= min && num(s) <= max;
+
 export default function Onboarding() {
   const [initial, setInitial] = useState<Setup>();
   const [failed, setFailed] = useState(false);
@@ -33,84 +32,59 @@ export default function Onboarding() {
       const saved = await getMeta(DRAFT_KEY);
       const { data } = getState();
       const defaults = initialSetup(data.profile.me, data.settings.main);
-      setInitial(saved ? { ...defaults, ...JSON.parse(saved) } : defaults);
-    } catch {
-      setFailed(true);
-    }
+      const draft = saved ? { ...defaults, ...JSON.parse(saved) } as Setup : defaults;
+      setInitial({ ...draft, step: Math.min(Math.max(0, draft.step), STEPS - 1) });
+    } catch { setFailed(true); }
   };
   useEffect(() => { void load(); }, []);
-  if (initial) return <Conversation initial={initial} />;
+  if (initial) return <Wizard initial={initial} />;
   return <SafeAreaView style={{ flex: 1, padding: 24, justifyContent: 'center', gap: 16 }}>
-    <Txt>{failed ? 'Não foi possível recuperar seu progresso.' : 'Abrindo sua conversa…'}</Txt>
+    <Txt>{failed ? 'Não foi possível recuperar seu progresso.' : 'Abrindo…'}</Txt>
     {failed && <Button title="Tentar novamente" onPress={load} />}
   </SafeAreaView>;
 }
 
-function Conversation({ initial }: { initial: Setup }) {
+function Options<T extends string>({ items, value, onChange }: { items: [T, string][]; value: T; onChange: (v: T) => void }) {
+  return <View accessibilityRole="radiogroup" style={{ gap: 8 }}>{items.map(([id, label]) => {
+    const on = id === value;
+    return <Pressable key={id} accessibilityRole="radio" aria-checked={on} onPress={() => onChange(id)}
+      style={{ minHeight: 56, paddingHorizontal: 18, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', backgroundColor: on ? colors.surface3 : colors.surface, borderWidth: 1.5, borderColor: on ? colors.accent : colors.surface }}>
+      <Txt size={16} weight="medium" style={{ flex: 1 }}>{label}</Txt>
+      {on ? <Icon name="checkmark" color={colors.accent} /> : null}
+    </Pressable>;
+  })}</View>;
+}
+
+function Labeled({ label, ...p }: { label: string } & React.ComponentProps<typeof Field>) {
+  return <View style={{ flex: 1 }}><Muted size={14} style={{ marginBottom: 6 }}>{label}</Muted><Field label={label} {...p} /></View>;
+}
+
+function Wizard({ initial }: { initial: Setup }) {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const { step, modules, name, sex, age, height, weight, goal, target, type, muscles,
-    days, restr, trainAt, studyAt, level } = draft;
-  const update = <K extends keyof Setup,>(key: K) => (value: Setup[K]) => {
-    setError('');
-    setDraft(prev => ({ ...prev, [key]: value }));
-  };
+  const { step, modules, name, sex, age, height, weight, goal, target, type, muscles, days, restr, trainAt, studyAt, level } = draft;
+  const update = <K extends keyof Setup,>(key: K) => (value: Setup[K]) => { setError(''); setDraft((prev) => ({ ...prev, [key]: value })); };
   useEffect(() => {
     void setMeta(DRAFT_KEY, JSON.stringify(draft)).catch(() => setError('Falha ao salvar o rascunho neste aparelho.'));
   }, [draft]);
+  useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [step]);
 
-  const advance = () => update('step')(step + 1);
-  function choices<T extends string>(items: [T, string, IconName?][], select: (v: T) => void) {
-    return items.map(([id, label, icon]) => (
-      <Pressable key={id} accessibilityLabel={label} accessibilityRole="button" onPress={() => { select(id); advance(); }}
-        style={({ pressed }) => ({ backgroundColor: pressed ? colors.surface3 : colors.surface,
-          borderRadius: radius.md, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 })}>
-        {icon && <Icon name={icon} />}
-        <Txt weight="medium" style={{ flex: 1 }}>{label}</Txt>
-        <Icon name="chevron-forward" size={16} color={colors.textMuted} />
-      </Pressable>
-    ));
-  }
-
-  type Turn = {
-    kind?: 'modules' | 'target' | 'days' | 'muscles' | 'restr' | 'summary';
-    hide?: boolean;
-    ask: string; answer: string; options?: React.ReactNode; invalid?: string;
-    field?: [string, (v: string) => void, string, ('numeric' | 'decimal-pad')?];
-  };
-  const active = MODULES.filter(([key]) => modules[key]).map(([, title]) => title);
   const preview = routine(draft, getState().data.settings.main);
-  const all: Turn[] = [
-    { ask: 'Como posso te chamar?', answer: name.trim(), field: [name, update('name'), 'Seu nome'],
-      invalid: name.trim() ? '' : 'Digite seu nome para começar.' },
-    { kind: 'modules', ask: 'O que você quer acompanhar?', answer: active.join(' · '),
-      invalid: active.length ? '' : 'Escolha ao menos um módulo.' },
-    { ask: `${name.trim()}, qual é seu principal objetivo?`, answer: GOALS.find(([g]) => g === goal)![1], options: choices(GOALS, update('goal')) },
-    { ask: 'Qual sexo devo usar no cálculo do gasto energético?', answer: sex === 'M' ? 'Masculino' : 'Feminino',
-      options: choices<'M' | 'F'>([['M', 'Masculino'], ['F', 'Feminino']], update('sex')) },
-    { ask: 'Quantos anos você tem?', answer: age + ' anos', field: [age, update('age'), 'Idade em anos', 'numeric'],
-      invalid: inRange(age, 18, 100) && Number.isInteger(num(age)) ? '' : 'Informe a idade em anos completos, de 18 a 100. O PYRE é para maiores de 18 anos.' },
-    { ask: 'Qual é sua altura? Se preferir, deixe em branco.', answer: height.trim() ? height + ' cm' : 'Prefiro não informar', field: [height, update('height'), 'Altura em cm (opcional)', 'decimal-pad'],
-      invalid: !height.trim() || inRange(height, 120, 230) ? '' : 'Use centímetros, entre 120 e 230, ou deixe em branco.' },
-    { ask: 'Quanto você pesa hoje? Também é opcional.', answer: weight.trim() ? weight + ' kg' : 'Prefiro não informar', field: [weight, update('weight'), 'Peso em kg (opcional)', 'decimal-pad'],
-      invalid: !weight.trim() || inRange(weight, 35, 250) ? '' : 'Informe um peso de 35 a 250 kg, ou deixe em branco.' },
-    { kind: 'target', hide: !weight.trim(), ask: 'Qual peso você quer alcançar?', answer: target.trim() ? target + ' kg' : 'Sem meta de peso', field: [target, update('target'), 'Meta em kg (opcional)', 'decimal-pad'],
-      invalid: !target.trim() || inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg, ou deixe em branco.' },
-    { hide: !modules.treino, ask: 'Qual treino você prefere?', answer: TYPES.find(([t]) => t === type)![1], options: choices(TYPES, update('type')) },
-    { kind: 'muscles', hide: !modules.treino || type !== 'musculacao', ask: 'Quais músculos quer priorizar?', answer: muscles.join(' · ') || 'Sem preferência' },
-    { kind: 'days', hide: !modules.treino, ask: 'Em quais dias você quer treinar?', answer: DAYS.filter(([d]) => days.includes(d)).map(([, l]) => l).join(' · '),
-      invalid: days.length ? '' : 'Selecione pelo menos um dia.' },
-    { ask: 'Fora dos treinos, como é seu nível de atividade?', answer: LEVELS.find(([l]) => l === level)![1], options: choices(LEVELS, update('level')) },
-    { kind: 'restr', hide: !modules.treino && !modules.dieta, ask: 'Tem alguma restrição de treino ou alimentação?', answer: restr.trim() || 'Sem restrições', field: [restr, update('restr'), 'Escreva aqui'] },
-    { hide: !modules.treino, ask: 'Que horas você costuma treinar?', answer: trainAt, field: [trainAt, update('trainAt'), '19:00'], invalid: time(trainAt) ? '' : 'Use um horário de 00:00 a 23:59.' },
-    { hide: !modules.estudos, ask: 'Que horas quer estudar?', answer: studyAt, field: [studyAt, update('studyAt'), '20:45'], invalid: time(studyAt) ? '' : 'Use um horário de 00:00 a 23:59.' },
-    { kind: 'summary', ask: `${name.trim()}, confira sua rotina`, answer: '', invalid: preview.error },
+  const invalid = [
+    !name.trim() ? 'Diga como podemos te chamar.' : !MODULES.some(([k]) => modules[k]) ? 'Escolha ao menos uma área.' : '',
+    '',
+    !inRange(age, 18, 100) || !Number.isInteger(num(age)) ? 'Informe a idade em anos completos, de 18 a 100. O PYRE é para maiores de 18 anos.'
+      : height.trim() && !inRange(height, 120, 230) ? 'Informe a altura em centímetros, de 120 a 230, ou deixe em branco.'
+      : weight.trim() && !inRange(weight, 35, 250) ? 'Informe um peso de 35 a 250 kg, ou deixe em branco.'
+      : weight.trim() && target.trim() && !inRange(target, 35, 250) ? 'Informe uma meta de 35 a 250 kg, ou deixe em branco.' : '',
+    modules.treino && !days.length ? 'Escolha pelo menos um dia de treino.'
+      : modules.treino && !validTime(trainAt) ? 'Confira o horário do treino. Use o formato 19:00.'
+      : modules.estudos && !validTime(studyAt) ? 'Confira o horário de estudo. Use o formato 20:45.'
+      : preview.error ?? '',
   ];
-  const turns = all.filter(t => !t.hide);
-  const current = turns[step] ?? turns[0];
-  const projection = inRange(weight, 35, 250) && inRange(target, 35, 250) && turns.some(t => t.kind === 'target') && step > turns.findIndex(t => t.kind === 'target') ? projectWeight(num(weight), num(target)).map(p => p.weightKg) : [];
+
   const back = () => {
     if (saving) return;
     setError('');
@@ -118,134 +92,119 @@ function Conversation({ initial }: { initial: Setup }) {
     else if (router.canGoBack()) router.back();
     else router.replace('/welcome');
   };
-  const send = async () => {
+  const next = async () => {
     if (saving) return;
-    if (current.invalid) return setError(current.invalid);
-    if (step < turns.length - 1) return advance();
-    const unfinished = turns.findIndex(t => !!t.invalid);
-    if (unfinished >= 0) return update('step')(unfinished);
+    if (invalid[step]) return setError(invalid[step]);
+    if (step < STEPS - 1) return update('step')(step + 1);
+    const missing = invalid.findIndex(Boolean);
+    if (missing >= 0) { update('step')(missing); return setError(invalid[missing]); }
+    if (!preview.settings) return;
+    const previous = getState().data.profile.me;
+    const kg = weight.trim() ? num(weight) : sex === 'F' ? 62 : 75;
     const profile: Profile = {
       id: 'me', name: name.trim(), sex, ageYears: num(age),
       // Sem peso ou altura, as metas usam valores de referência e ficam marcadas como aproximadas.
       heightCm: height.trim() ? num(height) : sex === 'F' ? 162 : 175,
-      weightKg: weight.trim() ? num(weight) : sex === 'F' ? 62 : 75,
-      targetWeightKg: weight.trim() && target.trim() ? num(target) : weight.trim() ? num(weight) : sex === 'F' ? 62 : 75,
+      weightKg: kg, targetWeightKg: weight.trim() && target.trim() ? num(target) : kg,
       bodyKnown: !!(height.trim() && weight.trim()),
-      goal, level, trainingType: type, priorityMuscles: type === 'musculacao' ? muscles : [], trainingDays: days.length ? days : initial.days, restrictions: restr.trim() || 'Sem restrições',
-      trainingTimeMin: time(trainAt) ? parseHM(trainAt)! : getState().data.profile.me?.trainingTimeMin ?? 1140,
-      studyTimeMin: time(studyAt) ? parseHM(studyAt)! : getState().data.profile.me?.studyTimeMin ?? 1245,
+      goal, level, trainingType: type, priorityMuscles: type === 'musculacao' ? muscles : [], trainingDays: days.length ? days : initial.days,
+      restrictions: restr.trim() || 'Sem restrições',
+      trainingTimeMin: validTime(trainAt) ? parseHM(trainAt)! : previous?.trainingTimeMin ?? 1140,
+      studyTimeMin: validTime(studyAt) ? parseHM(studyAt)! : previous?.studyTimeMin ?? 1245,
     };
-    if (!preview.settings) return;
     setSaving(true);
     try {
       const state = getState();
       seedFromOnboarding(profile, preview.settings);
       await setMeta(DRAFT_KEY, null);
-      if (state.auth || state.onboarded) {
-        state.setOnboarded(true);
-        router.replace('/hoje');
-      } else router.push('/login');
+      if (state.auth || state.onboarded) { state.setOnboarded(true); router.replace('/hoje'); }
+      else router.push('/login');
     } catch {
       setError('Não foi possível concluir. Verifique o espaço livre e tente novamente.');
     } finally { setSaving(false); }
   };
-  const bottom = () => scroll.current?.scrollToEnd({ animated: false });
+
+  const pages = [
+    { title: 'Vamos montar seu dia', body: <>
+      <Labeled label="Como podemos te chamar?" value={name} onChangeText={update('name')} placeholder="Seu nome" />
+      <Section title="O que você quer acompanhar?" />
+      {MODULES.map(([key, title]) => (
+        <Row key={key} style={{ minHeight: 56, borderBottomWidth: 1, borderColor: colors.border }}>
+          <Txt size={16} style={{ flex: 1 }}>{title}</Txt>
+          <Toggle label={title} value={modules[key]} onChange={(v) => update('modules')({ ...modules, [key]: v })} />
+        </Row>
+      ))}
+    </> },
+    { title: 'Qual é o objetivo?', body: <>
+      <Options items={GOALS} value={goal} onChange={update('goal')} />
+      {modules.treino ? <><Section title="Treino principal" /><Options items={TYPES} value={type} onChange={update('type')} /></> : null}
+      {modules.treino && type === 'musculacao' ? <>
+        <Section title="Músculos em destaque" /><Muted style={{ marginBottom: 12 }}>Até três. Pode deixar em branco.</Muted>
+        <MuscleMap selected={muscles} onToggle={(m) => update('muscles')(muscles.includes(m) ? muscles.filter((x) => x !== m) : muscles.length < 3 ? [...muscles, m] : muscles)} />
+      </> : null}
+    </> },
+    { title: 'Sobre você', body: <>
+      <Muted style={{ marginBottom: 18 }}>Serve só para estimar gasto de energia e proteína. Altura e peso são opcionais.</Muted>
+      <Row style={{ gap: 8, marginBottom: 18 }}>
+        {([['M', 'Masculino'], ['F', 'Feminino']] as const).map(([v, l]) => <Button key={v} title={l} variant={sex === v ? 'light' : 'ghost'} flex onPress={() => update('sex')(v)} />)}
+      </Row>
+      <Row style={{ gap: 12 }}>
+        <Labeled label="Idade" value={age} onChangeText={update('age')} keyboardType="numeric" />
+        <Labeled label="Altura (cm)" value={height} onChangeText={update('height')} keyboardType="decimal-pad" />
+      </Row>
+      <Gap h={14} />
+      <Row style={{ gap: 12 }}>
+        <Labeled label="Peso (kg)" value={weight} onChangeText={update('weight')} keyboardType="decimal-pad" />
+        <Labeled label="Meta (kg)" value={target} onChangeText={update('target')} keyboardType="decimal-pad" />
+      </Row>
+      <Section title="Movimento fora do treino" />
+      <Row style={{ gap: 8, flexWrap: 'wrap' }}>{LEVELS.map(([v, l]) => <Chip key={v} label={l} active={level === v} onPress={() => update('level')(v)} />)}</Row>
+      {modules.dieta ? <><Gap h={24} /><Labeled label="Restrição alimentar (opcional)" value={restr} onChangeText={update('restr')} placeholder="Ex.: sem lactose" /></> : null}
+    </> },
+    { title: 'Sua rotina', body: <>
+      {modules.treino ? <>
+        <Muted size={14} style={{ marginBottom: 8 }}>Dias de treino</Muted>
+        <Row style={{ gap: 4, marginBottom: 18 }}>
+          {DAYS.map(([d, label]) => {
+            const on = days.includes(d);
+            return <Pressable key={d} accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={on} onPress={() => update('days')(on ? days.filter((x) => x !== d) : [...days, d])}
+              style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: on ? colors.accent : colors.surface3 }}>
+              <Txt size={13} weight="semibold" color={on ? colors.onPrimary : colors.text}>{label}</Txt>
+            </Pressable>;
+          })}
+        </Row>
+      </> : null}
+      <Row style={{ gap: 12 }}>
+        {modules.treino ? <Labeled label="Hora do treino" value={trainAt} onChangeText={update('trainAt')} /> : null}
+        {modules.estudos ? <Labeled label="Hora de estudar" value={studyAt} onChangeText={update('studyAt')} /> : null}
+      </Row>
+      {modules.sono ? <><Gap h={14} /><Row style={{ gap: 12 }}>
+        <Labeled label="Dormir" value={draft.bed} onChangeText={update('bed')} /><Labeled label="Acordar" value={draft.wake} onChangeText={update('wake')} />
+      </Row></> : null}
+      {modules.agenda ? <><Gap h={14} /><Row style={{ gap: 12 }}>
+        <Labeled label="Trabalho ou aula: início" value={draft.workStart} onChangeText={update('workStart')} placeholder="Opcional" /><Labeled label="Fim" value={draft.workEnd} onChangeText={update('workEnd')} placeholder="Opcional" />
+      </Row></> : null}
+      <Muted size={14} style={{ marginTop: 18 }}>Tudo isso pode mudar depois no perfil. Fichas e registros existentes são preservados.</Muted>
+    </> },
+  ];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={{ paddingHorizontal: 18, paddingTop: 12, gap: 12, alignItems: 'center' }}>
-          <View style={{ width: '100%' }}><ProgressTop value={(step + 1) / (turns.length + 1)} /></View>
-        </View>
-        <ScrollView ref={scroll} onContentSizeChange={bottom} onLayout={bottom} keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: 18, gap: 16 }}>
-          {turns.slice(0, step).map((turn, i) => (
-            <React.Fragment key={i}>
-              <Txt color={colors.textMuted}>{turn.ask}</Txt>
-              <View style={{ alignSelf: 'flex-end', backgroundColor: colors.surface3, borderRadius: radius.lg,
-                maxWidth: '86%', paddingHorizontal: 14, paddingVertical: 10 }}>
-                <Txt weight="medium">{turn.answer}</Txt>
-              </View>
-              {turn.kind === 'target' && projection.length > 1 && (
-                <Card>
-                  <Txt weight="semibold">Projeção estimada</Txt>
-                  <Muted size={13}>{projection.length - 1} semanas · simulação, não é previsão clínica</Muted>
-                  <LineChart values={projection} startLabel={fmt1(num(weight))} endLabel={fmt1(num(target)) + ' kg'} />
-                </Card>
-              )}
-            </React.Fragment>
-          ))}
+        <Row style={{ paddingHorizontal: 10, paddingTop: 8, gap: 12 }}>
+          <IconButton label="Voltar" name="chevron-back" onPress={back} />
+          <View style={{ flex: 1 }}><ProgressTop value={(step + 1) / STEPS} /></View>
+          <Muted size={14} num style={{ width: 44 }}>{step + 1} de {STEPS}</Muted>
+        </Row>
+        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
           <Reveal key={step}>
-            <Txt accessibilityLiveRegion="polite" size={24} weight="semibold">{current.ask}</Txt>
+            <Txt size={34} weight="bold" accessibilityRole="header" style={{ marginBottom: 22 }}>{pages[step].title}</Txt>
+            {pages[step].body}
           </Reveal>
-          {current.kind === 'modules' && <View style={{ gap: 6 }}>
-            <Muted size={14}>A escolha muda sua tela Hoje. Você pode ajustar os módulos no perfil.</Muted>
-            {MODULES.map(([key, title]) => (
-              <Pressable key={key} accessibilityRole="checkbox" accessibilityLabel={title} accessibilityState={{ checked: modules[key] }}
-                onPress={() => update('modules')({ ...modules, [key]: !modules[key] })}
-                style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderColor: colors.border }}>
-                <Txt weight="medium" style={{ flex: 1 }}>{title}</Txt>
-                <Icon name={modules[key] ? 'checkmark-circle' : 'ellipse-outline'} color={modules[key] ? colors.text : colors.textMuted} />
-              </Pressable>
-            ))}
-          </View>}
-          {current.kind === 'summary' && <>
-            <Card>
-              <Txt weight="semibold">{active.join(' · ')}</Txt>
-              {modules.treino && <Txt num style={{ marginTop: 10 }}>Treino às {trainAt} · {turns.find(t => t.kind === 'days')?.answer}</Txt>}
-              {modules.estudos && <Txt num style={{ marginTop: 10 }}>Estudo às {studyAt} · 50 min por dia</Txt>}
-              {modules.dieta && <Txt style={{ marginTop: 10 }}>Quatro refeições planejadas por dia</Txt>}
-              <Muted size={13} style={{ marginTop: 12 }}>Os módulos selecionados ficam em Hoje. Fichas e registros existentes são preservados.</Muted>
-            </Card>
-            {modules.sono && <>
-              <Txt weight="medium">Sono{preview.settings ? ' · ' + dur(preview.settings.sleepGoalMin) : ''}</Txt>
-              <Row style={{ gap: 12 }}>
-                <View style={{ flex: 1 }}><Muted>Dormir</Muted><Field label="Dormir" value={draft.bed} onChangeText={update('bed')} /></View>
-                <View style={{ flex: 1 }}><Muted>Acordar</Muted><Field label="Acordar" value={draft.wake} onChangeText={update('wake')} /></View>
-              </Row>
-            </>}
-            {modules.agenda && <>
-              <Txt weight="medium">Horário de trabalho · opcional</Txt>
-              <Row style={{ gap: 12 }}>
-                <View style={{ flex: 1 }}><Field label="Início do trabalho" placeholder="Início" value={draft.workStart} onChangeText={update('workStart')} /></View>
-                <View style={{ flex: 1 }}><Field label="Fim do trabalho" placeholder="Fim" value={draft.workEnd} onChangeText={update('workEnd')} /></View>
-              </Row>
-            </>}
-            <Button title="Editar escolhas" variant="outline" onPress={() => update('step')(1)} disabled={saving} />
-          </>}
-          {current.options && <View style={{ gap: 8 }}>{current.options}</View>}
-          {current.kind === 'muscles' && <>
-            <Muted>Escolha até três ou continue sem preferência.</Muted>
-            <MuscleMap selected={muscles} onToggle={m => update('muscles')(muscles.includes(m) ? muscles.filter(x => x !== m) : muscles.length < 3 ? [...muscles, m] : muscles)} />
-          </>}
-          {current.kind === 'days' && <Row style={{ gap: 4 }}>
-            {DAYS.map(([d, label]) => {
-              const on = days.includes(d);
-              return <Pressable key={d} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-                onPress={() => { setError(''); update('days')(on ? days.filter(x => x !== d) : [...days, d]); }}
-                style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: radius.md, backgroundColor: on ? colors.text : colors.surface3 }}>
-                <Txt size={13} weight="medium" color={on ? colors.onPrimary : colors.text}>{label}</Txt>
-              </Pressable>;
-            })}
-          </Row>}
-          {current.kind === 'restr' && <Button title="Sem restrições" variant="ghost" onPress={() => { update('restr')(''); advance(); }} />}
         </ScrollView>
-        <View style={{ padding: 14, gap: 8 }}>
-          {!!error && <Txt accessibilityRole="alert" size={14}>{error}</Txt>}
-          <Row style={{ gap: 10 }}>
-            <IconButton label="Voltar" name="chevron-back" onPress={back} />
-            {current.field && <Row style={{ flex: 1, backgroundColor: colors.surface3, borderRadius: radius.lg, padding: 4 }}>
-              <TextInput testID="composer" key={step} maxLength={step === 0 ? 120 : 300} accessibilityLabel={current.ask} autoFocus value={current.field[0]}
-                onChangeText={v => { setError(''); current.field?.[1](v); }} placeholder={current.field[2]}
-                keyboardType={current.field[3]} placeholderTextColor={colors.textDim} returnKeyType="send" onSubmitEditing={send}
-                style={{ flex: 1, minWidth: 0, paddingHorizontal: 12, color: colors.text, fontSize: 16, height: 44 }} />
-              <Pressable accessibilityRole="button" accessibilityLabel="Enviar" onPress={send}
-                style={{ width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="arrow-up" color={colors.bg} />
-              </Pressable>
-            </Row>}
-            {!current.options && !current.field && <Button title={current.kind === 'summary' ? 'Confirmar rotina' : 'Continuar'} loading={saving} onPress={send} flex />}
-          </Row>
+        <View style={{ padding: 20, paddingTop: 12, gap: 10, borderTopWidth: 1, borderColor: colors.border }}>
+          {error ? <Txt accessibilityRole="alert" size={14} color={colors.danger}>{error}</Txt> : null}
+          <Button title={step < STEPS - 1 ? 'Continuar' : 'Montar meu dia'} loading={saving} onPress={next} />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

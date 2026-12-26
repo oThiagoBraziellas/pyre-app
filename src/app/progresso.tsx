@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { goBack } from '@/ui/nav';
-import { projectWeight } from '@/engines';
+import { memoryOf, projectWeight } from '@/engines';
 import { consumedOn } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmt1, fmtInt, todayISO } from '@/state/time';
@@ -15,7 +15,7 @@ export default function Progresso() {
   const weights = useList('weight').sort((a, b) => a.date.localeCompare(b.date));
   const sessions = useList('sessions').filter((s) => s.date === todayISO() && s.endedAt);
   const meals = useList('meals').filter((m) => m.date === todayISO());
-  const reviews = useList('cards').filter((c) => c.sm2.reps > 0);
+  const reviews = useList('cards').filter((c) => memoryOf(c).reps > 0);
   const [open, setOpen] = useState(false);
   const [kg, setKg] = useState('');
   useStore((s) => s.data.meals);
@@ -30,26 +30,24 @@ export default function Progresso() {
 
   return (
     <Screen>
-      <TopBar title="Progresso" onBack={() => goBack('/evolucao')} right={<Button title="Peso" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
-      <View>
-        <Muted>Projeção de peso</Muted>
-        <Row style={{ gap: 8, marginTop: 4 }}>
-          <Txt size={24} weight="semibold" num>{fmt1(current)} kg</Txt><Icon name="arrow-forward" color={colors.textDim} /><Txt size={24} weight="semibold" num>{fmt1(profile.targetWeightKg)} kg</Txt>
-        </Row>
-        <Muted num size={13}>Ritmo: {current > profile.targetWeightKg ? '-' : '+'}{fmt1(rate)} kg/sem</Muted>
-        <Gap h={8} />
+      <TopBar title="Peso" onBack={() => goBack('/evolucao')} right={<Button title="Registrar" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
+      <Txt size={56} weight="bold" num>{fmt1(current)}<Muted size={18}> kg</Muted></Txt>
+      <Muted num>{weights.length > 1 ? `${fmt1(Math.abs(current - weights[0].kg))} kg ${current < weights[0].kg ? 'a menos' : 'a mais'} desde ${weights[0].date.split('-').reverse().join('/')}` : 'Uma pesagem por semana, no mesmo horário, já basta.'}</Muted>
+      {weights.length > 1 ? <LineChart values={weights.slice(-30).map((w) => w.kg)} height={170} startLabel={fmt1(weights.slice(-30)[0].kg)} endLabel={fmt1(current)} /> : null}
+      {proj.length > 1 ? <>
+        <Section title="Até a meta" />
         <LineChart values={proj} height={170} yLabels={[fmt1(hi), fmt1((hi + lo) / 2), fmt1(lo)]} endLabel={`${fmt1(profile.targetWeightKg)} kg`} />
-        <Muted size={13} style={{ marginTop: 8 }} num>{proj.length - 1} semanas · Simulação semanal, não é previsão clínica</Muted>
-      </View>
-      <Section title="Balanço de hoje" />
+        <Muted size={13} style={{ marginTop: 8 }} num>Cerca de {proj.length - 1} semanas a {fmt1(rate)} kg por semana. É uma simulação, não uma previsão clínica.</Muted>
+      </> : null}
+      <Section title="Hoje" />
       <Row style={{ gap: 16 }}>
         <View style={{ flex: 1 }}><Muted size={13}>Ingerido</Muted><Txt size={20} weight="semibold" num>{fmtInt(eaten)} kcal</Txt></View>
-        <View style={{ flex: 1 }}><Muted size={13}>Queima estimada no treino</Muted><Txt size={20} weight="semibold" num>{fmtInt(burned)} kcal</Txt></View>
+        <View style={{ flex: 1 }}><Muted size={13}>Gasto estimado no treino</Muted><Txt size={20} weight="semibold" num>{fmtInt(burned)} kcal</Txt></View>
       </Row>
-      <Section title="Atividades de hoje" />
+      <Section title="Atividades" />
       {sessions.map((s) => <ListItem key={s.id} left={<Icon name="barbell-outline" />} title={`Treino ${templates[s.templateId]?.letter ?? ''} · ${Math.round((s.metrics?.durationSec ?? 0) / 60)} min`} right={<Muted>Concluído ›</Muted>} onPress={() => router.push(`/treino/resumo/${s.id}`)} />)}
       {meals.map((m) => <ListItem key={m.id} left={<Icon name="restaurant-outline" />} title={m.title} subtitle={`${fmtInt(m.items.reduce((a, i) => a + (i.food.kcal * i.grams) / 100, 0))} kcal`} onPress={() => router.push('/dieta')} />)}
-      {reviews.length ? <ListItem left={<Icon name="albums-outline" />} title={`Revisão · ${reviews.length} cartões em ciclo`} onPress={() => router.push('/estudos')} /> : null}
+      {reviews.length ? <ListItem left={<Icon name="albums-outline" />} title={`Revisão · ${reviews.length} ${reviews.length === 1 ? 'cartão' : 'cartões'} em ciclo`} onPress={() => router.push('/estudos')} /> : null}
       {!sessions.length && !meals.length ? <Muted>Sem atividades registradas hoje.</Muted> : null}
       <Sheet visible={open} onClose={() => setOpen(false)}>
         <Txt size={20} weight="semibold">Registrar peso</Txt>

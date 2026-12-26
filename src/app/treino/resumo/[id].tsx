@@ -10,7 +10,7 @@ import { colors } from '@/ui/theme';
 const Stat = ({ label, value, note }: { label: string; value: string; note?: string }) => (
   <View style={{ flex: 1, paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.border }}>
     <Muted size={13}>{label}</Muted>
-    <Txt size={24} weight="semibold" num>{value}</Txt>
+    <Txt size={30} weight="bold" num>{value}</Txt>
     {note ? <Muted size={13} num>{note}</Muted> : null}
   </View>
 );
@@ -24,7 +24,7 @@ export default function Resumo() {
   const notes = (s as Session & { notes?: string }).notes;
   return (
     <Screen footer={<Button title="Concluir e voltar" onPress={() => router.replace('/treino')} />}>
-      <TopBar title="Sessão concluída" note={`${tpl ? `Treino ${tpl.letter} · ${tpl.title}` : 'Treino'} · ${s.date.split('-').reverse().join('/')}${s.adjusted ? ' · ajustado' : ''}`} />
+      <TopBar title="Treino concluído" note={`${tpl ? `Treino ${tpl.letter} · ${tpl.title}` : 'Treino'} · ${s.date.split('-').reverse().join('/')}${s.adjusted ? ' · ajustado' : ''}`} />
       {notes ? <><Txt>{notes}</Txt><Gap /></> : null}
       <Row style={{ gap: 20, alignItems: 'stretch' }}>
         <Stat label="Duração" value={mmss(m.durationSec)} />
@@ -33,10 +33,10 @@ export default function Resumo() {
       </Row>
       <Row style={{ gap: 20, alignItems: 'stretch' }}>
         <Stat label="Séries" value={`${m.setsDone} de ${m.setsPlanned}`} />
-        <Stat label="Queima estimada" value={`~${fmtInt(m.kcalEst)} kcal`} note={`Cálculo por MET ${m.met}`} />
+        <Stat label="Gasto estimado" value={`~${fmtInt(m.kcalEst)} kcal`} note="Pelo tempo e pelo seu peso" />
       </Row>
       <Section title="Mudanças de carga" />
-      {m.highlights.length === 0 ? <Muted>Sem aumentos de carga registrados para comparação.</Muted> : m.highlights.slice(0, 4).map((h) => (
+      {m.highlights.length === 0 ? <Muted>A comparação aparece a partir do segundo treino desta ficha.</Muted> : m.highlights.slice(0, 4).map((h) => (
         <Row key={h.exerciseId} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
           <Txt style={{ flex: 1 }}>{h.name}</Txt>
           <Txt weight="semibold" num color={h.deltaKg > 0 ? colors.text : colors.textMuted}>{h.deltaKg > 0 ? '+' : ''}{h.deltaKg} kg</Txt>

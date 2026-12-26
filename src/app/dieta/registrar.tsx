@@ -101,7 +101,7 @@ export default function Registrar() {
       <Gap h={14} />
       <Row style={{ backgroundColor: colors.surface3, borderRadius: radius.md, padding: 3 }}>
         {(['foto', 'galeria', 'texto'] as Mode[]).map((m) => (
-          <Pressable key={m} onPress={() => { setMode(m); if (m !== 'texto') void pickImage(m); }} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}
+          <Pressable key={m} onPress={() => { setMode(m); if (m !== 'texto') void pickImage(m); }} accessibilityRole="tab" aria-selected={mode === m}
             style={{ flex: 1, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? colors.text : 'transparent' }}>
             <Txt weight="semibold" color={mode === m ? colors.onPrimary : colors.textMuted}>{m[0].toUpperCase() + m.slice(1)}</Txt>
           </Pressable>

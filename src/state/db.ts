@@ -20,6 +20,7 @@ export function getDb() {
         CREATE TABLE IF NOT EXISTS sync_queue (
           op_id TEXT PRIMARY KEY NOT NULL, collection TEXT NOT NULL, id TEXT NOT NULL,
           data TEXT NOT NULL, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS run_points (seq INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
       `);
       return db;
@@ -118,6 +119,17 @@ async function setMetaNow(key: string, value: string | null) {
   else await db.runAsync('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
 }
 
+// Corrida em andamento: cada ponto é gravado na hora, só neste aparelho, para sobreviver ao app fechado.
+export const addRunPoints = (points: unknown[]) => serial(async () => {
+  const db = await getDb();
+  for (const p of points) await db.runAsync('INSERT INTO run_points (data) VALUES (?)', JSON.stringify(p));
+});
+export async function readRunPoints<T>(): Promise<T[]> {
+  const db = await getDb();
+  return (await db.getAllAsync<{ data: string }>('SELECT data FROM run_points ORDER BY seq')).map((r) => JSON.parse(r.data));
+}
+export const clearRunPoints = () => serial(async () => { await (await getDb()).execAsync('DELETE FROM run_points;'); });
+
 export async function exportAll() {
   const db = await getDb();
   return db.getAllAsync('SELECT collection, id, data, updated_at, deleted FROM docs');
@@ -125,6 +137,6 @@ export async function exportAll() {
 export function wipe() {
   return serial(async () => {
     const db = await getDb();
-    await db.execAsync('DELETE FROM docs; DELETE FROM sync_queue; DELETE FROM meta;');
+    await db.execAsync('DELETE FROM docs; DELETE FROM sync_queue; DELETE FROM meta; DELETE FROM run_points;');
   });
 }
