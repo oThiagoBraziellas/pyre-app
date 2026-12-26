@@ -7,8 +7,9 @@ import type { MealLog, PlannedMeal } from '@/state/models';
 import { newId } from '@/state/db';
 import { consumedOn } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
-import { addDays, fmtInt, hm } from '@/state/time';
-import { Bar, Button, Card, Field, IconButton, Gap, Icon, Muted, Row, Screen, Section, Sheet, Txt } from '@/ui/components';
+import { addDays, fmtInt, hm, weekOf } from '@/state/time';
+import { Button, Card, Field, IconButton, Gap, Icon, Muted, Row, Screen, Section, Sheet, Txt } from '@/ui/components';
+import { Note } from '@/ui/Caneta';
 import { setBlockStatus, useNow } from '@/ui/hooks';
 import { HubBar } from '@/ui/layout/Hub';
 import { PyreSays } from '@/ui/mascot';
@@ -17,6 +18,14 @@ import { RingRow, type RingItem } from '@/ui/Ring';
 import { colors } from '@/ui/theme';
 
 const sign = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n))}${unit}`;
+
+/** Água da semana, de segunda a domingo. */
+function WeekBars({ values, today }: { values: number[]; today: number }) {
+  return <Row aria-hidden style={{ gap: 6 }}>{values.map((v, i) => <View key={i} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+    <View style={{ width: '100%', height: 30, borderRadius: 6, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: colors.surface3 }}><View style={{ height: `${Math.min(1, v) * 100}%`, backgroundColor: colors.accent }} /></View>
+    <Txt size={11} weight={i === today ? 'bold' : 'regular'} color={i === today ? colors.text : colors.textMuted}>{'STQQSSD'[i]}</Txt>
+  </View>)}</Row>;
+}
 
 const foods = (m: MealLog) => m.items.map((i) => i.food.id).sort().join();
 
@@ -27,6 +36,7 @@ export default function Dieta() {
   const meals = useList('meals').filter((m) => m.date === now.date);
   const allMeals = useList('meals');
   const water = useStore((s) => s.data.water[now.date]);
+  const waters = useStore((s) => s.data.water);
   const put = useStore((s) => s.put);
   const [swap, setSwap] = useState<PlannedMeal | null>(null);
   const [choice, setChoice] = useState<MealOption | null>(null);
@@ -80,7 +90,7 @@ export default function Dieta() {
         { icon: 'flame', label: 'Calorias', value: fmtInt(kcalNow), note: `de ${fmtInt(g.kcal)}`, part: eaten.kcal / g.kcal },
         macro('fish', 'Proteína', eaten.proteinG, g.proteinG), macro('leaf', 'Carboidrato', eaten.carbsG, g.carbsG), macro('nutrition', 'Gordura', eaten.fatG, g.fatG),
       ]} />
-      <Muted center size={14} num style={{ marginVertical: 18 }}>{eaten.kcal <= g.kcal ? `Ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal hoje` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}</Muted>
+      <Note size={25} delay={0} style={{ marginVertical: 18 }}>{eaten.kcal <= g.kcal ? `ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal hoje` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}</Note>
       <Button title="Registrar o que comi" icon="add" onPress={() => router.push('/dieta/registrar')} />
       <Gap />
       <Reveal i={2}><Card style={{ overflow: 'hidden' }}>
@@ -88,7 +98,7 @@ export default function Dieta() {
           <Icon name="water" size={30} color={colors.accent} />
           <View style={{ flex: 1, gap: 8 }}>
             <Txt size={24} weight="semibold" num>{fmtInt(mlNow)}<Muted size={15}> de {fmtInt(g.waterMl)} ml</Muted></Txt>
-            <Bar value={ml / g.waterMl} />
+            <WeekBars values={weekOf(now.date).map((d) => (waters[d]?.ml ?? 0) / g.waterMl)} today={weekOf(now.date).indexOf(now.date)} />
             <Row style={{ gap: 8 }}><Button title="+250" variant="ghost" small flex onPress={() => addWater(250)} /><Button title="+500" variant="ghost" small flex onPress={() => addWater(500)} /></Row>
           </View>
         </Row>

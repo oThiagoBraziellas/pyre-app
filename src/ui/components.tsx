@@ -134,17 +134,17 @@ export function useTapFeedback() {
   return () => { if (!reduced && useStore.getState().data.settings.main?.haptics !== false) void Haptics.selectionAsync().catch(() => {}); };
 }
 type BtnVariant = 'primary' | 'light' | 'ghost' | 'outline' | 'danger';
-export function Button({ title, onPress, variant = 'primary', icon, iconRight, small, disabled, loading, style, flex }: {
+export function Button({ title, onPress, variant = 'primary', icon, iconRight, small, disabled, loading, style, flex, plain, testID }: {
   title: string; onPress?: () => void; variant?: BtnVariant; icon?: IconName; iconRight?: IconName; small?: boolean;
-  disabled?: boolean; loading?: boolean; style?: ViewStyle; flex?: boolean;
+  disabled?: boolean; loading?: boolean; style?: ViewStyle; flex?: boolean; plain?: boolean; testID?: string;
 }) {
   const tap = useTapFeedback();
   const bg = { primary: colors.accent, light: colors.text, ghost: colors.surface3, outline: 'transparent', danger: 'transparent' }[variant];
   const fg = { primary: colors.onPrimary, light: colors.onLight, ghost: colors.text, outline: colors.text, danger: colors.danger }[variant];
-  const border = variant === 'outline' || variant === 'danger' ? colors.borderStrong : 'transparent';
+  const border = !plain && (variant === 'outline' || variant === 'danger') ? colors.borderStrong : 'transparent';
   return (
     <Press box={{ ...(flex ? { flex: 1 } : null), ...style }}
-      accessibilityRole="button" aria-disabled={disabled} disabled={disabled || loading} onPress={() => {
+      testID={testID} accessibilityRole="button" aria-disabled={disabled} disabled={disabled || loading} onPress={() => {
         tap();
         onPress?.();
       }}

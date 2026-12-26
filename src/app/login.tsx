@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { apiConfigured, auth } from '@/integration/api';
 import { syncNow } from '@/integration/sync';
 import { useStore } from '@/state/store';
+import { Ask } from '@/ui/Caneta';
 import { Button, Field, Gap, Icon, Muted, Screen, TopBar, Txt } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
@@ -78,22 +79,24 @@ export default function Login() {
     } finally { setBusy(false); }
   };
 
-  const title = mode === 'esqueci' ? 'Redefinir senha'
-    : mode === 'criar' ? (profile ? `${profile.name.split(' ')[0]}, crie sua conta` : 'Criar conta')
-    : 'Entrar';
-  const sub = mode === 'esqueci' ? 'Enviamos um link para criar uma senha nova.'
-    : mode === 'criar' ? 'Com a conta, sua rotina fica salva e aparece em qualquer aparelho.'
+  const title = mode === 'esqueci' ? 'Esqueceu a *senha?*'
+    : mode === 'criar' ? 'Guarda a sua *ficha*'
+    : 'Que bom te ver *de novo*';
+  const sub = mode === 'esqueci' ? 'A gente manda um link para criar outra.'
+    : mode === 'criar' ? 'Com uma conta, ela aparece em qualquer aparelho.'
     : 'Use o e-mail e a senha da sua conta.';
 
   return (
     <Screen>
-      <TopBar title={title} onBack={() => {
+      <TopBar onBack={() => {
         if (busy) return;
         if (mode === 'esqueci') return go('entrar');
         if (router.canGoBack()) router.back(); else router.replace('/welcome');
       }} />
-      <Muted>{sub}</Muted>
-      <Gap h={22} />
+      <Gap h={16} />
+      <Ask>{title}</Ask>
+      <Muted center style={{ marginTop: 16 }}>{sub}</Muted>
+      <Gap h={26} />
       {!apiConfigured() ? (
         <Muted>Este aparelho está sem servidor configurado. Você pode usar o PYRE sem conta.</Muted>
       ) : sent ? (<>
@@ -116,17 +119,17 @@ export default function Login() {
         </>)}
         {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
         <Gap h={16} />
-        <Button title={mode === 'entrar' ? 'Entrar' : mode === 'criar' ? 'Criar conta' : 'Enviar link'} onPress={submit} loading={busy}
+        <Button title={mode === 'entrar' ? 'Entrar' : mode === 'criar' ? 'Criar conta' : 'Enviar link'} variant="light" onPress={submit} loading={busy}
           disabled={!email.trim() || (mode !== 'esqueci' && !pass)} />
         <Gap h={14} />
-        {mode === 'entrar' && <Button title="Esqueci a senha" variant="outline" small onPress={() => go('esqueci')} style={{ borderColor: 'transparent' }} />}
-        {mode === 'entrar' && profile && <Button title="Criar conta nova" variant="outline" small onPress={() => go('criar')} style={{ borderColor: 'transparent' }} />}
+        {mode === 'entrar' && <Button title="Esqueci a senha" variant="outline" small onPress={() => go('esqueci')} plain />}
+        {mode === 'entrar' && profile && <Button title="Criar conta nova" variant="outline" small onPress={() => go('criar')} plain />}
         {mode === 'entrar' && !profile && <Muted size={13} center>Ainda não tem conta? Toque em Voltar e depois em Começar.</Muted>}
-        {mode === 'criar' && <Button title="Já tenho conta" variant="outline" small onPress={() => go('entrar')} style={{ borderColor: 'transparent' }} />}
+        {mode === 'criar' && <Button title="Já tenho conta" variant="outline" small onPress={() => go('entrar')} plain />}
       </>)}
       {profile && mode !== 'esqueci' ? (<>
         <Gap h={8} />
-        <Button title="Usar sem conta por enquanto" variant="outline" small disabled={busy} onPress={() => { setOnboarded(true); router.replace('/hoje'); }} style={{ borderColor: 'transparent' }} />
+        <Button title="Usar sem conta por enquanto" variant="outline" small disabled={busy} onPress={() => { setOnboarded(true); router.replace('/hoje'); }} plain />
         <Muted size={12} center style={{ marginTop: 6 }}>Sem conta, os dados ficam só neste aparelho. Você cria a conta depois pelo Perfil e nada se perde.</Muted>
       </>) : null}
     </Screen>

@@ -26,7 +26,7 @@ export function PyreSays({ children, note, mood = 'feliz', onPress, style }: { c
 /** Tela ou lista vazia. */
 export function PyreEmpty({ children, mood, action, onAction }: { children: React.ReactNode; mood?: Mood; action?: string; onAction?: () => void }) {
   return <View style={{ alignItems: 'center', gap: 12, paddingVertical: 18 }}>
-    <PyreFace mood={mood} size={104} /><Muted center style={{ maxWidth: 280 }}>{children}</Muted>
+    <PyreFace mood={mood} size={104} /><Txt size={23} weight="hand" center style={{ maxWidth: 290 }}>{children}</Txt>
     {action ? <Button title={action} small onPress={onAction} style={{ marginTop: 4 }} /> : null}
   </View>;
 }

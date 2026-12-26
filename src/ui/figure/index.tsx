@@ -42,11 +42,12 @@ export function MoveThumb({ move, size = 62, style }: { move?: MoveKey; size?: n
 export const ExerciseThumb = ({ name, ...p }: { name: string; size?: number; style?: ViewStyle }) => <MoveThumb move={exerciseByName(name)?.key} {...p} />;
 
 /** Miniaturas empilhadas, com o que sobra em número. */
-export function ThumbStack({ names, size = 40, max = 3 }: { names: string[]; size?: number; max?: number }) {
-  const ring: ViewStyle = { borderWidth: 2, borderColor: colors.surface };
+export function ThumbStack({ names, size = 40, max = 3, paper }: { names: string[]; size?: number; max?: number; paper?: boolean }) {
+  // No papel o desenho vai direto na folha, sem moldura.
+  const ring: ViewStyle = paper ? {} : { borderWidth: 2, borderColor: colors.surface };
   return <Row>
-    {names.slice(0, max).map((n, i) => <ExerciseThumb key={n + i} name={n} size={size} style={{ ...ring, marginLeft: i ? -size * 0.3 : 0 }} />)}
-    {names.length > max ? <View style={{ ...ring, width: size, height: size, borderRadius: size / 2, marginLeft: -size * 0.3, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Txt size={12} weight="semibold" num>+{names.length - max}</Txt></View> : null}
+    {names.slice(0, max).map((n, i) => <ExerciseThumb key={n + i} name={n} size={size} style={{ ...ring, marginLeft: i ? -size * (paper ? 0.12 : 0.3) : 0 }} />)}
+    {names.length > max ? <View style={{ ...ring, width: paper ? undefined : size, height: size, borderRadius: size / 2, marginLeft: paper ? 0 : -size * 0.3, backgroundColor: paper ? 'transparent' : colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Txt size={paper ? 20 : 12} weight={paper ? 'hand' : 'semibold'} color={paper ? colors.onLight : colors.text}>+{names.length - max}</Txt></View> : null}
   </Row>;
 }
 

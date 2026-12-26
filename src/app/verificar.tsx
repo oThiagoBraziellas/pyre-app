@@ -12,6 +12,7 @@ export default function Verificar() {
   const setAuth = useStore((s) => s.setAuth);
   const setOnboarded = useStore((s) => s.setOnboarded);
   const toast = useStore((s) => s.showToast);
+  const hasProfile = useStore((s) => !!s.data.profile.me);
   const [state, setState] = useState<'idle' | 'checking' | 'ok' | 'error'>(token ? 'checking' : 'idle');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -85,6 +86,8 @@ export default function Verificar() {
         <Gap h={10} />
         <Button title="Enviar outro link" variant="outline" disabled={busy || !session} onPress={resend} />
         <Gap h={10} />
+        {hasProfile ? <><Button title="Entrar e confirmar depois" variant="ghost" onPress={() => { setOnboarded(true); router.replace('/hoje'); }} />
+          <Muted size={13} center style={{ marginTop: 8 }}>Até confirmar, os dados ficam só neste aparelho.</Muted><Gap h={10} /></> : null}
         <Button title="Usar outra conta" variant="ghost" small onPress={leave} style={{ borderColor: 'transparent' }} />
       </>)}
     </Screen>

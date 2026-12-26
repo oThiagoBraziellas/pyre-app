@@ -1,13 +1,15 @@
 import React, { useId } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 import { useClock } from '../clock';
 import { colors } from '../theme';
 
 export type Mood = 'normal' | 'forca' | 'feliz' | 'sono' | 'curioso' | 'pensando' | 'surpreso' | 'escuta';
 
-// O Pyre é só a cabeça, sem corpo (decisão do Thiago, 26/12/2026). Desenho original: silhueta grafite, três listras azuis, olhos claros verticais.
+// O Pyre é só a cabeça, sem corpo (decisão do Thiago, 26/12/2026). Traço de caneta: contorno branco passado duas vezes, três listras azuis, olhos claros verticais.
 const HEAD = 'M0 -43 C15 -43 16 -38 32 -42 C43 -45 40 -30 43 -20 C53 13 47 44 0 44 C-47 44 -53 13 -43 -20 C-40 -30 -43 -45 -32 -42 C-16 -38 -15 -43 0 -43Z';
+// A segunda passada da caneta, que não fecha em cima da primeira.
+const AGAIN = 'M-31 -43.5 C-42 -46 -41 -31 -44.5 -20 C-54 10 -49 43 -4 45.5 M6 45 C44 45 54.5 15 44 -18 C41 -29 43 -44 34 -43';
 const STRIPES = 'M-7 -45 Q-2 -34 0 -15 Q2 -34 7 -45Z M-25 -41 Q-11 -34 -6 -22 Q-9 -38 -16 -43Z M25 -41 Q11 -34 6 -22 Q9 -38 16 -43Z';
 const STRIPE = colors.accent;
 
@@ -37,24 +39,19 @@ function Eye({ x, y, len, angle, blink, happy }: { x: number; y: number; len: nu
 function Head({ id, mood, t }: { id: string; mood: Mood; t: number }) {
   const f = face(mood, t);
   return <G transform={`translate(0 ${f.d}) rotate(${f.r * 57.3})`}>
-    <Path d={HEAD} fill={`url(#${id}h)`} />
+    <Path d={HEAD} fill={colors.surface2} />
     <G clipPath={`url(#${id}c)`}><Path d={STRIPES} fill={STRIPE} /></G>
-    <Path d={HEAD} fill="none" stroke={`url(#${id}r)`} strokeWidth={1.6} />
+    <Path d={HEAD} fill="none" stroke={colors.text} strokeWidth={2.6} strokeLinejoin="round" />
+    <Path d={AGAIN} fill="none" stroke={colors.text} strokeWidth={1.3} strokeLinecap="round" />
     <Eye x={-16 + f.x} y={f.y - 1} len={f.l} angle={f.a} blink={f.blink} happy={f.happy} />
     <Eye x={16 + f.x} y={f.y - 1} len={f.h} angle={f.b} blink={f.blink} happy={f.happy} />
   </G>;
 }
 
-const HeadDefs = ({ id }: { id: string }) => <>
-  <RadialGradient id={`${id}h`} cx="0.32" cy="0.3" r="0.8"><Stop offset="0" stopColor="#6A6C76" /><Stop offset="0.55" stopColor="#303137" /><Stop offset="1" stopColor="#0E0E11" /></RadialGradient>
-  <LinearGradient id={`${id}r`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#D5D8E2" /><Stop offset="0.5" stopColor="#5E5F68" /><Stop offset="1" stopColor="#2A2A2E" /></LinearGradient>
-  <ClipPath id={`${id}c`}><Path d={HEAD} /></ClipPath>
-</>;
-
 /** Só a cabeça: conversa, topo das telas e avisos. */
 export function PyreFace({ size = 64, mood = 'normal', live = true, label, style }: { size?: number; mood?: Mood; live?: boolean; label?: string; style?: ViewStyle }) {
   const id = useId().replace(/\W/g, ''); const t = useClock(live);
   return <View style={style} accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} aria-hidden={label ? undefined : true}>
-    <Svg width={size} height={size} viewBox="-54 -54 108 108"><Defs><HeadDefs id={id} /></Defs><Head id={id} mood={mood} t={live ? t : 0.9} /></Svg>
+    <Svg width={size} height={size} viewBox="-54 -54 108 108"><Defs><ClipPath id={`${id}c`}><Path d={HEAD} /></ClipPath></Defs><Head id={id} mood={mood} t={live ? t : 0.9} /></Svg>
   </View>;
 }

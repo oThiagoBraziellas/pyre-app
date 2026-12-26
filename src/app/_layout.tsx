@@ -19,7 +19,7 @@ export default function RootLayout() {
 
 function AppRoot() {
   const reduced = React.useContext(Reduced);
-  const [fontsLoaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_800ExtraBold, Oxanium_600SemiBold });
+  const [fontsLoaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_800ExtraBold, Oxanium_600SemiBold, CoveredByYourGrace: require('../../assets/fontes/CoveredByYourGrace.ttf') });
   const ready = useStore((s) => s.ready);
   const init = useStore((s) => s.init);
   useEffect(() => { void init().then(async () => { await recoverRun().catch(() => {}); await refreshSession(); startSyncLoop(); }); }, [init]);

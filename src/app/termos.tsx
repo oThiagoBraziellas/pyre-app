@@ -21,6 +21,7 @@ const S: Section[] = [
     'O PYRE funciona sem internet e sincroniza quando a conexão volta. O serviço online pode ficar fora do ar em manutenções ou falhas; mantemos backups diários, mas exporte seus dados se eles forem importantes para você.',
     'O app é oferecido como está, sem garantia de resultado de saúde ou desempenho.',
   ]],
+  ['Letra à mão', ['A fonte Covered By Your Grace é de Kimberly Geswein, sob a licença SIL Open Font License 1.1.']],
   ['Desenhos dos exercícios', [
     'Os desenhos vêm do Everkinetic e do Workout Guide, de Bryl Lim, sob a licença Creative Commons BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). O PYRE igualou a espessura do traço, recortou e redimensionou as imagens, que continuam sob a mesma licença.',
   ]],

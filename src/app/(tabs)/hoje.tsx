@@ -17,6 +17,7 @@ import { RingRow, type RingItem } from '@/ui/Ring';
 import { WeekStrip } from '@/ui/WeekStrip';
 import { fitTitle, Bar, Button, Card, Gap, ListItem, Muted, Row, Screen, Section, Txt } from '@/ui/components';
 import { openBlock, setBlockStatus, useDayPlan, useNow, useSleepState } from '@/ui/hooks';
+import { Mark } from '@/ui/Caneta';
 import { useTraining } from '@/ui/training';
 import { colors, radius } from '@/ui/theme';
 
@@ -99,8 +100,8 @@ export default function Hoje() {
               </Row>
               <Row style={{ minHeight: 170, gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                  <Txt size={fitTitle(curTitle, 28)} weight="semibold">{curTitle}</Txt>
-                  <Muted num style={{ marginTop: 6 }}>{[cur.subtitle === `${cur.durationMin} min` ? null : cur.subtitle, `${cur.durationMin} min`, cur.fixed && 'horário fixo'].filter(Boolean).join(' · ')}</Muted>
+                  <Mark style={{ alignSelf: 'flex-start' }}><Txt size={fitTitle(curTitle, 30)} weight="bold">{curTitle}</Txt></Mark>
+                  <Muted num style={{ marginTop: 16 }}>{[cur.subtitle === `${cur.durationMin} min` ? null : cur.subtitle, `${cur.durationMin} min`, cur.fixed && 'horário fixo'].filter(Boolean).join(' · ')}</Muted>
                 </View>
                 {first ? <Figure move={first.key} size={170} /> : <PyreHero mood={MOOD[cur.kind]} size={130} />}
               </Row>
@@ -110,7 +111,7 @@ export default function Hoje() {
                 <Button title="Já fiz" variant="light" onPress={() => setBlockStatus(now.date, cur.id, 'feito', `${cur.title} concluído.`)} />
               </Row>
             </> : <Row style={{ gap: 8 }}>
-              <View style={{ flex: 1 }}><Txt size={22} weight="semibold">Nada mais por hoje</Txt>
+              <View style={{ flex: 1 }}><Txt size={30} weight="hand">Nada mais por hoje</Txt>
                 <Muted style={{ marginTop: 6 }}>{late ? 'Alguns blocos passaram do horário. Dá para remarcar abaixo.' : 'O resto do dia está livre.'}</Muted></View>
               <PyreHero mood="sono" size={110} />
             </Row>}

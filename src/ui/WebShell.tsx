@@ -18,7 +18,8 @@ input,textarea{caret-color:${colors.accent}}
 .maplibregl-ctrl-attrib a{color:${colors.textMuted}!important}
 .maplibregl-ctrl-attrib-button{filter:invert(1)}
 :focus-visible{outline:2px solid ${colors.textMuted}!important;outline-offset:2px}
-[data-testid=composer]:focus-visible{outline:none!important}
+[data-testid=composer]:focus-visible,[data-testid=linha]:focus-visible{outline:none!important}
+:has(>[data-testid=linha]:focus-visible){border-bottom-color:${colors.accent}!important}
 :has(>[data-testid=composer]:focus-visible){outline:2px solid ${colors.textMuted}}`;
 
 const extra: readonly { key: string; title: string; icon: IconName }[] = [

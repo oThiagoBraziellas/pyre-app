@@ -16,6 +16,8 @@ export const colors = {
   textDim: '#85858E',
   onPrimary: '#FFFFFF', // sobre o azul
   onLight: '#000000', // sobre o branco
+  paperLine: '#C9CBD3', // pauta da ficha de papel
+  paperText: '#5A5C66', // texto impresso na ficha
 } as const;
 
 export const radius = { sm: 10, md: 14, lg: 18, sheet: 24, pill: 999 } as const;
@@ -25,6 +27,7 @@ export const font = {
   medium: 'Figtree_500Medium',
   semibold: 'Figtree_600SemiBold',
   bold: 'Figtree_800ExtraBold',
+  hand: 'CoveredByYourGrace', // a caneta: só anotação curta, nunca texto de leitura
 } as const;
 /** Números grandes: cronômetro, carga, distância, kcal. */
 export const digits = 'Oxanium_600SemiBold';
