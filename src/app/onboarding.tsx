@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { bmi, macroTargets, projectWeight } from '@/engines';
 import type { ActivityLevel, Goal, Weekday } from '@/engines/types';
 import { getMeta, setMeta } from '@/state/db';
 import type { Profile, TrainingType } from '@/state/models';
 import { seedFromOnboarding } from '@/state/plan';
-import { DRAFT_KEY, initialSetup, MODULES, routine, validTime, type Setup } from '@/state/setup';
+import { DRAFT_KEY, initialSetup, MODULES, restoreSetup, routine, validTime, type Setup } from '@/state/setup';
 import { getState } from '@/state/store';
 import { AVOID } from '@/state/taco';
 import { fmt1, fmtInt, parseHM } from '@/state/time';
@@ -33,6 +33,7 @@ const labelOf = <T extends string>(items: [T, string][], v: T) => items.find(([k
 
 export default function Onboarding() {
   const [initial, setInitial] = useState<Setup>();
+  const { module } = useLocalSearchParams<{ module?: string }>();
   const [failed, setFailed] = useState(false);
   const load = async () => {
     setFailed(false);
@@ -40,7 +41,10 @@ export default function Onboarding() {
       const saved = await getMeta(DRAFT_KEY);
       const data = getState().data;
       const fresh = initialSetup(data.profile.me, data.settings.main);
-      setInitial(saved ? { ...fresh, ...JSON.parse(saved) } : fresh);
+      const draft = saved ? restoreSetup(fresh, JSON.parse(saved)) : fresh;
+      // Ligar treino ou alimentação no perfil abre só o que falta responder.
+      if (!saved && (module === 'treino' || module === 'dieta')) { draft.modules = { ...draft.modules, [module]: true }; draft.step = 1; }
+      setInitial(draft);
     } catch { setFailed(true); }
   };
   useEffect(() => { void load(); }, []);
@@ -60,6 +64,7 @@ function Chat({ initial }: { initial: Setup }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [happy, setHappy] = useState(false);
+  const physical = draft.modules.treino || draft.modules.dieta;
   const { modules, name, sex, goal, type, muscles, days, avoid, restr } = draft;
   const set = (patch: Partial<Setup>) => { setError(''); setDraft((prev) => ({ ...prev, ...patch })); };
   useEffect(() => { void setMeta(DRAFT_KEY, JSON.stringify(draft)).catch(() => setError('Falha ao salvar o rascunho neste aparelho.')); }, [draft]);
@@ -90,7 +95,7 @@ function Chat({ initial }: { initial: Setup }) {
       body: <Field label="Seu nome" value={name} onChangeText={(v) => set({ name: v })} placeholder="Seu nome" /> },
     { key: 'areas', ask: `Prazer, ${name.trim().split(' ')[0]}! O que você quer organizar comigo?`, mood: 'curioso', answer: MODULES.filter(([k]) => modules[k]).map(([, l]) => l).join(', '), error: MODULES.some(([k]) => modules[k]) ? '' : 'Escolha pelo menos uma área.',
       body: many(MODULES.map(([k]) => k), MODULES.filter(([k]) => modules[k]).map(([k]) => k), (v) => set({ modules: Object.fromEntries(MODULES.map(([k]) => [k, v.includes(k)])) as Setup['modules'] }), (k) => MODULES.find(([m]) => m === k)![1]) },
-    { key: 'objetivo', ask: 'Qual é o seu objetivo agora?', mood: 'forca', pick: true, answer: labelOf(GOALS, goal), body: choice(GOALS, goal, (v) => ({ goal: v, target: '' })) },
+    { key: 'objetivo', on: physical, ask: 'Qual é o seu objetivo agora?', mood: 'forca', pick: true, answer: labelOf(GOALS, goal), body: choice(GOALS, goal, (v) => ({ goal: v, target: '' })) },
     { key: 'treino', on: modules.treino, ask: 'Que treino combina com você?', mood: 'curioso', pick: true, answer: labelOf(TYPES, type), body: choice(TYPES, type, (v) => ({ type: v })) },
     { key: 'experiencia', on: modules.treino, ask: 'Há quanto tempo você treina?', mood: 'escuta', pick: true, answer: labelOf(EXPERIENCE, draft.experience), body: choice(EXPERIENCE, draft.experience, (v) => ({ experience: v })) },
     { key: 'lugar', on: modules.treino && type === 'musculacao', ask: 'Onde vai ser?', mood: 'curioso', pick: true, answer: labelOf(PLACES, draft.place), body: choice(PLACES, draft.place, (v) => ({ place: v })) },
@@ -101,14 +106,14 @@ function Chat({ initial }: { initial: Setup }) {
       body: <><Row style={{ justifyContent: 'space-between', marginBottom: 18 }}>{DAYS.map(([d, label, letter]) => { const on = days.includes(d); return (
         <Pressable key={d} accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={on} onPress={() => set({ days: on ? days.filter((x) => x !== d) : [...days, d] })}
           style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.accent : colors.surface3 }}><Txt weight="bold" color={on ? colors.onPrimary : colors.text}>{letter}</Txt></Pressable>); })}</Row>{time('trainAt', 'Hora do treino')}</> },
-    { key: 'sexo', ask: 'Para calcular seu gasto de energia, qual sexo eu uso na fórmula?', mood: 'pensando', pick: true, answer: labelOf(SEX, sex), body: choice(SEX, sex, (v) => ({ sex: v })) },
+    { key: 'sexo', on: physical, ask: 'Para calcular seu gasto de energia, qual sexo eu uso na fórmula?', mood: 'pensando', pick: true, answer: labelOf(SEX, sex), body: choice(SEX, sex, (v) => ({ sex: v })) },
     { key: 'idade', ask: 'Quantos anos você tem?', mood: 'curioso', answer: `${age} anos`, error: inRange(age, 18, 100) && Number.isInteger(num(age)) ? '' : 'O PYRE é para maiores de 18 anos. Informe a idade em anos completos.',
       body: <Ruler key="idade" label="Idade" unit="anos" value={age} min={18} max={100} onChange={(v) => set({ age: v })} /> },
-    { key: 'altura', ask: 'E a sua altura?', mood: 'surpreso', answer: draft.height ? `${draft.height} cm` : 'Prefiro não dizer', skip: () => ({ height: '' }), error: inRange(height, 120, 230) ? '' : 'Informe a altura em centímetros, de 120 a 230.',
+    { key: 'altura', on: physical, ask: 'E a sua altura?', mood: 'surpreso', answer: draft.height ? `${draft.height} cm` : 'Prefiro não dizer', skip: () => ({ height: '' }), error: inRange(height, 120, 230) ? '' : 'Informe a altura em centímetros, de 120 a 230.',
       body: <Ruler key="altura" label="Altura" unit="cm" value={height} min={120} max={230} onChange={(v) => set({ height: v })} /> },
-    { key: 'peso', ask: 'Quanto você pesa hoje?', mood: 'escuta', answer: draft.weight ? `${draft.weight.replace('.', ',')} kg` : 'Prefiro não dizer', skip: () => ({ weight: '', target: '' }), error: inRange(weight, 35, 250) ? '' : 'Informe um peso de 35 a 250 kg.',
+    { key: 'peso', on: physical, ask: 'Quanto você pesa hoje?', mood: 'escuta', answer: draft.weight ? `${draft.weight.replace('.', ',')} kg` : 'Prefiro não dizer', skip: () => ({ weight: '', target: '' }), error: inRange(weight, 35, 250) ? '' : 'Informe um peso de 35 a 250 kg.',
       body: <Ruler key="peso" label="Peso" unit="kg" value={weight} min={35} max={250} onChange={(v) => set({ weight: v })} /> },
-    { key: 'meta', on: known && goal !== 'manutencao', ask: 'Onde você quer chegar?', mood: 'forca', answer: `${target.replace('.', ',')} kg`, error: inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg.',
+    { key: 'meta', on: physical && known && goal !== 'manutencao', ask: 'Onde você quer chegar?', mood: 'forca', answer: `${target.replace('.', ',')} kg`, error: inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg.',
       extra: body ? <View style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: 16 }}>
         <Row style={{ gap: 10 }}><Txt size={34} weight="bold" num>{fmt1(body.value)}</Txt><View style={{ flex: 1 }}><Txt weight="semibold">Índice de massa corporal</Txt><Muted size={13}>{body.range}. Não separa músculo de gordura.</Muted></View></Row>
         <View style={{ height: 12, borderRadius: 6, marginTop: 14, flexDirection: 'row', overflow: 'hidden' }}>{([[3.5, '#4AA8FF'], [6.5, '#4CD48A'], [5, colors.ember], [5, colors.accent]] as const).map(([w, c]) => <View key={c} style={{ flex: w, backgroundColor: c }} />)}</View>
@@ -116,7 +121,7 @@ function Chat({ initial }: { initial: Setup }) {
       </View> : null,
       body: <><Ruler key="meta" label="Meta de peso" unit="kg" value={target} min={35} max={250} onChange={(v) => set({ target: v })} />
         {path.length > 1 ? <><LineChart values={path} height={110} startLabel={fmt1(path[0])} endLabel={`${fmt1(path[path.length - 1])} kg`} /><Muted size={13} center num>Cerca de {path.length - 1} semanas em um ritmo saudável. É uma simulação.</Muted></> : null}</> },
-    { key: 'movimento', ask: 'Fora do treino, como é o seu dia?', mood: 'curioso', pick: true, answer: labelOf(LEVELS, draft.level), body: choice(LEVELS, draft.level, (v) => ({ level: v })) },
+    { key: 'movimento', on: physical, ask: 'Fora do treino, como é o seu dia?', mood: 'curioso', pick: true, answer: labelOf(LEVELS, draft.level), body: choice(LEVELS, draft.level, (v) => ({ level: v })) },
     { key: 'comida', on: modules.dieta, ask: 'Tem algo que você não come? Eu tiro do cardápio.', mood: 'pensando', answer: [...avoid, restr.trim()].filter(Boolean).join(', ') || 'Como de tudo',
       body: <>{many(AVOID.map(([k]) => k), avoid, (v) => set({ avoid: v }))}<Gap /><Field label="Outra restrição" value={restr} onChangeText={(v) => set({ restr: v })} placeholder="Outra restrição ou alergia" />{restr.trim() ? <Muted size={13} style={{ marginTop: 8 }}>O que você escreve fica anotado, mas não filtra o cardápio. Confira os ingredientes.</Muted> : null}</> },
     { key: 'sono', on: modules.sono, ask: 'A que horas você dorme e acorda?', mood: 'sono', answer: `${draft.bed} às ${draft.wake}`, error: !validTime(draft.bed) || !validTime(draft.wake) ? 'Use o formato 23:00.' : draft.bed === draft.wake ? 'Escolha horários diferentes.' : '',
@@ -145,11 +150,11 @@ function Chat({ initial }: { initial: Setup }) {
     const previous = getState().data.profile.me;
     const kg = num(weight);
     const profile: Profile = {
-      id: 'me', name: name.trim(), sex, ageYears: num(age), heightCm: num(height), weightKg: kg,
-      targetWeightKg: known && goal !== 'manutencao' ? num(target) : kg,
+      bodyKnown: false, ...previous, id: 'me', name: name.trim(), ageYears: num(age),
+      // Sem treino e sem dieta nada físico é perguntado nem inventado.
       // Sem peso ou altura, as metas usam valores de referência e ficam marcadas como aproximadas.
-      bodyKnown: known,
-      goal, level: draft.level, trainingType: type, place: draft.place, experience: draft.experience,
+      ...(physical ? { sex, goal, level: draft.level, heightCm: num(height), weightKg: kg, targetWeightKg: known && goal !== 'manutencao' ? num(target) : kg, bodyKnown: known } : {}),
+      trainingType: type, place: draft.place, experience: draft.experience,
       priorityMuscles: type === 'musculacao' ? muscles : [], trainingDays: days.length ? days : initial.days,
       avoid, otherRestriction: restr.trim(), restrictions: [...avoid.map((a) => `sem ${a.toLowerCase()}`), restr.trim()].filter(Boolean).join(', ') || 'Sem restrições',
       trainingTimeMin: validTime(draft.trainAt) ? parseHM(draft.trainAt)! : previous?.trainingTimeMin ?? 1140,
@@ -187,7 +192,7 @@ function Chat({ initial }: { initial: Setup }) {
             <Txt size={27} weight="bold" accessibilityRole="header">{cur ? cur.ask : `Tudo certo, ${name.trim().split(' ')[0]}!`}</Txt>
             {!cur ? <View style={{ gap: 8 }}>
               <Txt size={16}>{[modules.treino && `${days.length} ${days.length === 1 ? 'treino' : 'treinos'} por semana`, modules.dieta && `~${fmtInt(goals.kcal)} kcal e ${goals.proteinG} g de proteína por dia`, modules.sono && `sono das ${draft.bed} às ${draft.wake}`].filter(Boolean).join('  ·  ')}</Txt>
-              <Muted size={14}>{known ? '' : 'Sem peso e altura, uso valores de referência. '}Tudo pode mudar depois no perfil. São estimativas e não substituem um profissional.</Muted></View> : null}
+              <Muted size={14}>{known || !physical ? '' : 'Sem peso e altura, uso valores de referência. '}Tudo pode mudar depois no perfil. São estimativas e não substituem um profissional.</Muted></View> : null}
           </View></Reveal>
         </ScrollView>
         <View style={{ padding: 20, paddingTop: 14, gap: 12, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: colors.surface }}>

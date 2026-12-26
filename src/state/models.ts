@@ -11,16 +11,18 @@ export type TrainingType = 'musculacao' | 'corrida' | 'esportes';
 export type ModuleKey = 'treino' | 'dieta' | 'estudos' | 'sono' | 'agenda';
 
 export interface Profile {
-  id: 'me'; name: string; sex: Sex; weightKg: number; heightCm: number; ageYears: number;
+  id: 'me'; name: string; sex?: Sex; weightKg?: number; heightCm?: number; ageYears: number;
   place?: 'academia' | 'casa'; experience?: 'iniciante' | 'intermediario' | 'avancado'; /** alimentos que não entram no cardápio */ avoid?: string[]; otherRestriction?: string;
   /** false quando o usuário não informou peso ou altura (metas aproximadas). */
   bodyKnown?: boolean;
-  targetWeightKg: number; goal: Goal; level: ActivityLevel; trainingType: TrainingType;
+  targetWeightKg?: number; goal?: Goal; level?: ActivityLevel; trainingType: TrainingType;
   priorityMuscles: string[]; trainingDays: Weekday[]; restrictions: string; trainingTimeMin: number; studyTimeMin: number;
 }
 
 export interface Settings {
   id: 'main';
+  reduceMotion?: boolean; haptics?: boolean; highContrast?: boolean;
+  constancia?: { enabled: boolean; pauses?: { from: string; until?: string }[] };
   modules: Record<ModuleKey, boolean>;
   work: { start: number; end: number } | null;
   training: { start: number; end: number };

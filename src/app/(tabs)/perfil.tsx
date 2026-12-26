@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
 import { router } from 'expo-router';
 import { apiConfigured, fn } from '@/integration/api';
-import { refreshPending, syncNow } from '@/integration/sync';
+import { prepareLogout, refreshPending, syncNow } from '@/integration/sync';
 import { exportAll, wipe } from '@/state/db';
 import type { ModuleKey, Settings } from '@/state/models';
 import { buildMealPlan } from '@/state/plan';
@@ -23,9 +23,6 @@ const Line = ({ icon, label, value, onPress, sub }: { icon: IconName; label: str
   </Pressable>
 );
 
-const confirmLoss = () =>
-  Platform.OS !== 'web' || window.confirm('Alguns registros ainda não foram enviados e serão perdidos. Sair mesmo assim?');
-
 type Editing = null | 'work' | 'training' | 'bed' | 'goals';
 
 export default function Perfil() {
@@ -40,10 +37,23 @@ export default function Perfil() {
   const plans = useList('mealplan');
   const [editing, setEditing] = useState<Editing>(null);
   const [a, setA] = useState(''); const [b, setB] = useState(''); const [c, setC] = useState('');
+  const [eraseSession, setEraseSession] = useState<typeof auth | undefined>(undefined);
+  const [saving, setSaving] = useState('');
+  const latest = React.useRef(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => { void refreshPending(); }, []);
   if (!settings || !profile) return null;
 
+  const display = async (patch: Partial<Settings>) => {
+    const revision = ++latest.current;
+    setSaving('Salvando…');
+    try {
+      await put('settings', { ...useStore.getState().data.settings.main, ...patch });
+      if (revision === latest.current) setSaving('Preferências salvas neste aparelho.');
+    } catch {
+      if (revision === latest.current) setSaving('Falha ao salvar. Tente novamente.');
+    }
+  };
   const save = (s: Settings) => { put('settings', s); useStore.getState().remove('blocks', todayISO()); };
   const open = (e: Editing) => {
     setEditing(e);
@@ -83,14 +93,32 @@ export default function Perfil() {
     try { const r = await fn.tokenIssue('widget-now'); toast(`URL do widget: ${r.url}`); }
     catch (e) { toast(e instanceof Error ? e.message : 'Falha ao gerar token.'); }
   };
-  const logout = async () => {
-    if (auth && sync.pending) {
-      const r = await syncNow();
-      if (!r.ok && !confirmLoss()) return;
+  const logout = async (confirmed = false) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (confirmed) {
+        if (eraseSession !== useStore.getState().auth) return;
+      } else {
+        const action = await prepareLogout(auth);
+        const current = useStore.getState().auth;
+        if (action === 'cancel' || (current && current !== auth)) return;
+        if (action === 'confirm') {
+          setEraseSession(current);
+          return;
+        }
+      }
+      setEraseSession(undefined);
+      setAuth(null);
+      setOnboarded(false);
+      await wipe();
+      useStore.setState((s) => ({ data: Object.fromEntries(Object.keys(s.data).map((k) => [k, {}])) as typeof s.data }));
+      router.replace('/welcome');
+    } catch {
+      toast('Não foi possível concluir a limpeza do aparelho.');
+    } finally {
+      setBusy(false);
     }
-    setAuth(null); setOnboarded(false); await wipe();
-    useStore.setState((s) => ({ data: Object.fromEntries(Object.keys(s.data).map((k) => [k, {}])) as typeof s.data }));
-    router.replace('/welcome');
   };
   const pending = sync.pending;
 
@@ -115,19 +143,42 @@ export default function Perfil() {
         {MODULES.map(([k, l]) => (
           <Row key={k} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
             <Txt style={{ flex: 1 }}>{l}</Txt>
-            <Toggle label={l} value={settings.modules[k]} onChange={(v) => save({ ...settings, modules: { ...settings.modules, [k]: v } })} />
+            <Toggle label={l} value={settings.modules[k]} onChange={(v) => {
+              if (v && (k === 'treino' || k === 'dieta') && !profile.goal) return router.push({ pathname: '/onboarding', params: { module: k } });
+              save({ ...settings, modules: { ...settings.modules, [k]: v } });
+            }} />
           </Row>
         ))}
+      </View>
+      <Section title="Exibição e acessibilidade" />
+      <View>
+        <Row style={{ gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
+          <View style={{ flex: 1 }}><Txt>Alto contraste</Txt><Muted size={12}>Textos secundários em branco</Muted></View>
+          <Toggle label="Alto contraste" value={!!settings.highContrast} onChange={highContrast => display({ highContrast })} />
+        </Row>
+        <Row style={{ gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
+          <View style={{ flex: 1 }}><Txt>Reduzir movimento</Txt><Muted size={12}>A preferência do aparelho também vale.</Muted></View>
+          <Toggle label="Reduzir movimento" value={!!settings.reduceMotion} onChange={reduceMotion => display({ reduceMotion })} />
+        </Row>
+        <Row style={{ gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
+          <View style={{ flex: 1 }}><Txt>Sequências e pontos</Txt><Muted size={12}>Aparecem em Evolução</Muted></View>
+          <Toggle label="Sequências e pontos" value={!!settings.constancia?.enabled} onChange={enabled => display({ constancia: { ...settings.constancia, enabled } })} />
+        </Row>
+        <Row style={{ gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
+          <View style={{ flex: 1 }}><Txt>Vibração ao tocar</Txt><Muted size={12}>Em aparelhos compatíveis</Muted></View>
+          <Toggle label="Vibração ao tocar" value={settings.haptics !== false} onChange={haptics => display({ haptics })} />
+        </Row>
+        {saving ? <View accessibilityLiveRegion="polite"><Muted size={13} style={{ marginTop: 8 }}>{saving}</Muted></View> : null}
       </View>
       <Section title="Horários" />
         <View>
           <Line icon="briefcase-outline" label="Trabalho / Aula" value={settings.work ? `${hm(settings.work.start)} – ${hm(settings.work.end)}` : 'Nenhuma'} onPress={() => open('work')} />
-          <Line icon="barbell-outline" label="Treino" value={`${hm(settings.training.start)} – ${hm(settings.training.end)}`} onPress={() => open('training')} />
+          {settings.modules.treino && <Line icon="barbell-outline" label="Treino" value={`${hm(settings.training.start)} – ${hm(settings.training.end)}`} onPress={() => open('training')} />}
           <Line icon="moon-outline" label="Dormir" value={hm(settings.bedtimeMin)} onPress={() => open('bed')} />
         </View>
       <Section title="Metas e integrações" />
         <View>
-          <Line icon="locate-outline" label="Metas diárias" sub={profile.bodyKnown === false ? 'Aproximadas. Informe peso e altura para ajustar.' : undefined} value={`${fmtInt(settings.goals.kcal)} kcal · ${settings.goals.proteinG}g P · ${(settings.goals.waterMl / 1000).toFixed(1).replace('.', ',')}L`} onPress={() => open('goals')} />
+          {settings.modules.dieta && <Line icon="locate-outline" label="Metas diárias" sub={profile.bodyKnown === false ? 'Aproximadas. Informe peso e altura para ajustar.' : undefined} value={`${fmtInt(settings.goals.kcal)} kcal · ${settings.goals.proteinG}g P · ${(settings.goals.waterMl / 1000).toFixed(1).replace('.', ',')}L`} onPress={() => open('goals')} />}
           <Line icon="link-outline" label="Link do widget" sub="Mostra o próximo bloco do dia fora do app" value="Gerar" onPress={auth ? tokens : () => toast('Entre na conta para gerar o link.')} />
           <Line icon="notifications-outline" label="Notificações" value={`Até ${settings.pushCap} por dia`} onPress={() => save({ ...settings, pushCap: settings.pushCap >= 6 ? 1 : settings.pushCap + 1 })} />
           <Line icon="phone-portrait-outline" label="Prévia do widget" onPress={() => router.push('/widget')} />
@@ -135,9 +186,17 @@ export default function Perfil() {
       <Gap h={24} />
       <Button title="Refazer a configuração inicial" variant="outline" small onPress={() => router.push('/onboarding')} />
       <Gap h={10} />
-      <Button title={auth ? 'Sair da conta' : 'Apagar dados do aparelho'} variant="danger" onPress={logout} />
+      <Button title={auth ? 'Sair da conta' : 'Apagar dados do aparelho'} variant="danger" disabled={busy} onPress={() => logout()} />
       <Muted size={12} center style={{ marginTop: 8 }}>{auth ? 'Sair limpa este aparelho. Seus dados continuam na conta.' : 'Sem conta, apagar remove tudo para sempre.'} {pending && auth ? `${pending} registros ainda não enviados serão perdidos.` : ''}</Muted>
 
+      <Sheet visible={eraseSession === auth} onClose={() => setEraseSession(undefined)}>
+        <Txt size={20} weight="semibold">Apagar dados deste aparelho?</Txt>
+        <Muted>{auth ? 'Os registros ainda não enviados serão perdidos.' : 'Sem conta, todos os registros serão perdidos. Essa ação é permanente.'}</Muted>
+        <Gap />
+        <Button title="Cancelar" variant="light" disabled={busy} onPress={() => setEraseSession(undefined)} />
+        <Gap h={10} />
+        <Button title="Apagar definitivamente" variant="danger" disabled={busy} onPress={() => logout(true)} />
+      </Sheet>
       <Sheet visible={editing !== null} onClose={() => setEditing(null)}>
         <Txt size={20} weight="semibold">{{ work: 'Trabalho / Aula', training: 'Janela de Treino', bed: 'Sono', goals: 'Metas diárias' }[editing ?? 'work']}</Txt>
         <Gap />

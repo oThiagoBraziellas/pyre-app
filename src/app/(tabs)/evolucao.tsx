@@ -11,6 +11,7 @@ import { Card, Chip, Gap, Muted, Row, Section, Tile, Txt } from '@/ui/components
 import { ExerciseThumb } from '@/ui/figure';
 import { PyreHero } from '@/ui/mascot';
 import { Flames } from '@/ui/Fire';
+import { Constancia } from '@/ui/Constancia';
 import { useCount } from '@/ui/motion';
 import { colors, radius } from '@/ui/theme';
 
@@ -26,6 +27,8 @@ export default function Evolucao() {
   const studies = useList('study_sessions');
   const nights = useList('sleep').filter((s) => s.minutes > 0);
   const meals = useList('meals');
+  const tracking = useStore((s) => s.data.settings.main?.constancia?.enabled);
+  const habits = useList('routines').filter((r) => r.kind === 'habit').flatMap((r) => r.done);
   const weights = useList('weight').sort((a, b) => a.date.localeCompare(b.date));
 
   const totals = (end: string) => {
@@ -79,6 +82,7 @@ export default function Evolucao() {
     {on?.treino && records.length ? <><Section title="Recordes" />
       {records.map(([name, b]) => <Row key={name} style={{ gap: 12, minHeight: 70, borderBottomWidth: 1, borderColor: colors.border }}><ExerciseThumb name={name} size={56} />
         <Txt weight="semibold" style={{ flex: 1 }}>{name}</Txt><Txt size={18} weight="bold" num>{fmt1(b.weightKg)} kg<Muted size={13}> × {b.reps}</Muted></Txt></Row>)}</> : null}
+    {tracking ? <><Gap h={24} /><Constancia date={date} entries={[done.map((s) => s.date), studies.map((s) => s.date), habits]} /></> : null}
     <Section title="Detalhes" />
     <LinkRow title="Peso" note={weight ? `${fmt1(weight.kg)} kg no último registro` : 'Registrar o primeiro peso'} icon="trending-up-outline" to="/progresso" />
     <LinkRow title="Medidas" note="Cintura, braço, coxa e outras" icon="body-outline" to="/medidas" />

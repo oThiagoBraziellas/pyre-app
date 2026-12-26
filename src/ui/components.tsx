@@ -1,7 +1,8 @@
+import { useStore } from '@/state/store';
 import { Reduced, useTween } from './motion';
 import { sizes, opacity } from './tokens';
 import * as Haptics from 'expo-haptics';
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import {
   ActivityIndicator, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextProps,
   TextStyle, View, ViewProps, ViewStyle,
@@ -21,10 +22,11 @@ type TxtProps = TextProps & {
   size?: number; weight?: keyof typeof font; color?: string; num?: boolean; center?: boolean; style?: TextStyle | TextStyle[];
 };
 export function Txt({ size = 15, weight = 'regular', color = colors.text, num, center, style, ...rest }: TxtProps) {
+  const contrast = useStore((s) => s.data.settings.main?.highContrast) && (color === colors.textMuted || color === colors.textDim);
   return (
     <Text
       {...rest}
-      style={[{ fontSize: size, fontFamily: font[weight], color, lineHeight: Math.round(size * (size >= 24 ? 1.2 : 1.4)),
+      style={[{ fontSize: size, fontFamily: font[weight], color: contrast ? colors.text : color, lineHeight: Math.round(size * (size >= 24 ? 1.2 : 1.4)),
         letterSpacing: size >= 20 ? size * -0.022 : 0 },
         num ? tabular : null, center ? { textAlign: 'center' } : null, style as TextStyle]}
     />
@@ -128,19 +130,23 @@ export function Press({ children, style, box, ...rest }: Omit<React.ComponentPro
 }
 
 // ——— Botões ———
+export function useTapFeedback() {
+  const reduced = React.useContext(Reduced);
+  return () => { if (!reduced && useStore.getState().data.settings.main?.haptics !== false) void Haptics.selectionAsync().catch(() => {}); };
+}
 type BtnVariant = 'primary' | 'run' | 'light' | 'ghost' | 'outline' | 'danger';
 export function Button({ title, onPress, variant = 'primary', icon, iconRight, small, disabled, loading, style, flex }: {
   title: string; onPress?: () => void; variant?: BtnVariant; icon?: IconName; iconRight?: IconName; small?: boolean;
   disabled?: boolean; loading?: boolean; style?: ViewStyle; flex?: boolean;
 }) {
-  const reduced = React.useContext(Reduced);
+  const tap = useTapFeedback();
   const bg = { primary: colors.accent, run: colors.run, light: colors.text, ghost: colors.surface3, outline: 'transparent', danger: 'transparent' }[variant];
   const fg = { primary: colors.onPrimary, run: colors.onPrimary, light: colors.onPrimary, ghost: colors.text, outline: colors.text, danger: colors.danger }[variant];
   const border = variant === 'outline' || variant === 'danger' ? colors.borderStrong : 'transparent';
   return (
     <Press box={{ ...(flex ? { flex: 1 } : null), ...style }}
       accessibilityRole="button" aria-disabled={disabled} disabled={disabled || loading} onPress={() => {
-        if (!reduced && Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
+        tap();
         onPress?.();
       }}
       style={{
@@ -178,10 +184,10 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
 }
 
 export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
-  const x = useRef(new Animated.Value(value ? 1 : 0)).current;
-  useEffect(() => { Animated.timing(x, { toValue: value ? 1 : 0, duration: 150, useNativeDriver: false }).start(); }, [value, x]);
+  const tap = useTapFeedback();
+  const x = useTween(value ? 1 : 0, 150);
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={value} onPress={() => onChange(!value)}
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={value} onPress={() => { onChange(!value); tap(); }}
       hitSlop={8}
       style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: value ? colors.accent : colors.borderStrong, padding: 3 }}>
       <Animated.View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: value ? colors.bg : colors.text, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 18] }) }] }} />

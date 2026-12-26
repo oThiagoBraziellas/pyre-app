@@ -20,9 +20,10 @@ export default function Progresso() {
   const [kg, setKg] = useState('');
   useStore((s) => s.data.meals);
   if (!profile) return null;
-  const current = weights[weights.length - 1]?.kg ?? profile.weightKg;
-  const rate = profile.targetWeightKg < current ? 0.5 : 0.25;
-  const proj = projectWeight(current, profile.targetWeightKg, rate).map((p) => p.weightKg);
+  const current = weights[weights.length - 1]?.kg ?? profile.weightKg ?? 0;
+  const target = profile.targetWeightKg ?? current;
+  const rate = target < current ? 0.5 : 0.25;
+  const proj = profile.bodyKnown === false || !current ? [] : projectWeight(current, target, rate).map((p) => p.weightKg);
   const hi = Math.max(...proj); const lo = Math.min(...proj);
   const eaten = consumedOn(todayISO()).kcal;
   const burned = sessions.reduce((a, s) => a + (s.metrics?.kcalEst ?? 0), 0);
@@ -31,12 +32,12 @@ export default function Progresso() {
   return (
     <Screen>
       <TopBar title="Peso" onBack={() => goBack('/evolucao')} right={<Button title="Registrar" icon="add" variant="outline" small onPress={() => setOpen(true)} />} />
-      <Txt size={56} weight="bold" num>{fmt1(current)}<Muted size={18}> kg</Muted></Txt>
+      {current ? <Txt size={56} weight="bold" num>{fmt1(current)}<Muted size={18}> kg</Muted></Txt> : null}
       <Muted num>{weights.length > 1 ? `${fmt1(Math.abs(current - weights[0].kg))} kg ${current < weights[0].kg ? 'a menos' : 'a mais'} desde ${weights[0].date.split('-').reverse().join('/')}` : 'Uma pesagem por semana, no mesmo horário, já basta.'}</Muted>
       {weights.length > 1 ? <LineChart values={weights.slice(-30).map((w) => w.kg)} height={170} startLabel={fmt1(weights.slice(-30)[0].kg)} endLabel={fmt1(current)} /> : null}
       {proj.length > 1 ? <>
         <Section title="Até a meta" />
-        <LineChart values={proj} height={170} yLabels={[fmt1(hi), fmt1((hi + lo) / 2), fmt1(lo)]} endLabel={`${fmt1(profile.targetWeightKg)} kg`} />
+        <LineChart values={proj} height={170} yLabels={[fmt1(hi), fmt1((hi + lo) / 2), fmt1(lo)]} endLabel={`${fmt1(target)} kg`} />
         <Muted size={13} style={{ marginTop: 8 }} num>Cerca de {proj.length - 1} semanas a {fmt1(rate)} kg por semana. É uma simulação, não uma previsão clínica.</Muted>
       </> : null}
       <Section title="Hoje" />

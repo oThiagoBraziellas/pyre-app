@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useRef } from 'react';
 import { Animated, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, Txt } from '@/ui/components';
+import { Icon, Txt, useTapFeedback } from '@/ui/components';
 import { Reduced } from '@/ui/motion';
 import { colors } from '@/ui/theme';
 import { destinations, section, visible } from '@/ui/navigation/destinations';
@@ -24,6 +24,7 @@ function TabIcon({ active, children }: { active: boolean; children: React.ReactN
 }
 
 function TabBar({ state, navigateToTab }: BottomTabBarProps) {
+  const tap = useTapFeedback();
   const { bottom } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const modules = useStore((s) => s.data.settings.main?.modules);
@@ -38,7 +39,7 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         const active = current === key;
         return (
           <Pressable key={key} accessibilityRole="tab" aria-selected={active} accessibilityLabel={title}
-            onPress={() => { const route = state.routes.find(r => r.name === key); if (route) navigateToTab(route.key); }} style={{ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+            onPress={() => { const route = state.routes.find(r => r.name === key); if (route) { tap(); navigateToTab(route.key); } }} style={{ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
             <TabIcon active={active}><Icon name={active ? icon.replace('-outline', '') as typeof icon : icon} size={22} color={active ? colors.onPrimary : colors.textMuted} /></TabIcon>
             <Txt size={11} weight="medium" color={active ? colors.text : colors.textMuted}>
               {title}

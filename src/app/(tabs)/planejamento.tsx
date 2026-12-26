@@ -4,6 +4,7 @@ import { newId } from '@/state/db';
 import { useList, useStore, putWithUndo } from '@/state/store';
 import { addDays } from '@/state/time';
 import { isDue } from '@/engines';
+import { constancia } from '@/engines/constancia';
 import { Hub, LinkRow } from '@/ui/layout/Hub';
 import { Button, Chip, Field, Gap, Icon, IconButton, Muted, Row, Section, Txt } from '@/ui/components';
 import { useNow } from '@/ui/hooks';
@@ -12,12 +13,14 @@ import { colors } from '@/ui/theme';
 export default function Planejamento() {
   const { date } = useNow();
   const modules = useStore(s => s.data.settings.main?.modules);
+  const tracking = useStore(s => s.data.settings.main?.constancia);
   const routines = useList('routines');
   const due = useList('cards').filter(c => isDue(c, Date.now())).length;
   const [habit, setHabit] = useState(false);
   const [title, setTitle] = useState('');
   // Dias nos últimos 7 em vez de sequência: um dia perdido não apaga o resto.
   const habitNote = (done: string[]) => {
+    if (tracking?.enabled) { const d = constancia(done, date, tracking.pauses).days; return `${d} ${d === 1 ? 'dia' : 'dias'} em sequência`; }
     const n = done.filter(d => d <= date && d > addDays(date, -7)).length;
     return `${n} de 7 dias`;
   };

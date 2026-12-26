@@ -1,12 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { useStore } from '@/state/store';
 import { motion } from '../tokens';
 
 const native = Platform.OS !== 'web';
 const initial = () => !native && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export const Reduced = createContext(false);
 export function MotionProvider({ children }: { children: React.ReactNode }) {
+  const preference = useStore((s) => s.data.settings.main?.reduceMotion);
   const [reduced, setReduced] = useState(initial);
   useEffect(() => {
     let live = true;
@@ -14,7 +16,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
     return () => { live = false; sub.remove(); };
   }, []);
-  return <Reduced.Provider value={reduced}>{children}</Reduced.Provider>;
+  return <Reduced.Provider value={reduced || !!preference}>{children}</Reduced.Provider>;
 }
 
 export function useTween(target: number, duration: number = motion.reveal, driver = false) {

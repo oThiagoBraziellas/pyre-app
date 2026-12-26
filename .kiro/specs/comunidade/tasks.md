@@ -1,0 +1,22 @@
+# Comunidade — Tarefas
+
+## Convenções de execução
+
+Nenhuma tarefa foi executada no REQ-01. Todas começam em **BACKLOG** para a Fase 12, sem resultado/evidência. Codex confirma propriedade/integração e readiness; executor futuro por autorização dele. Kiro faz QA; Gemini revisa UI quando disponível. Sem subagentes, modelos adicionais, custos, deploy ou backend social nesta rodada.
+
+**Prioridade:** P0 = autorização/moderação/privacidade; P1 = núcleo social; P2 = grupos/recursos complementares. **Bloqueio:** dependências, threat model, moderação, custos e readiness de produção pendentes. **Próxima ação:** indicada por tarefa; DoD do brief §28 e evidências reais são obrigatórios.
+
+| ID | Objetivo e resultado esperado | Pri. | Dependências | Escopo de arquivos proposto | Aceite e testes | Estado / próxima ação |
+|---|---|---|---|---|---|---|
+| COM-T01 | Fechar threat model, contratos, matriz de visibilidade/bloqueio e política de moderação/retenção. Resultado: decisões e casos de abuso antes de API/UI. | P0 | CTA-T01; ADM-T01; revisão de segurança | `docs/security/community*` e paths autorizados, `src/validation/social/**`, testes de contrato | COM-RN-01…08; COM-UT-01…06 | BACKLOG · não implementar antes de autorização/moderação desenhadas |
+| COM-T02 | Implementar membership opt-in, autorização server-side e identidade social pseudônima. Resultado: não participante sem exposição e acesso negado por padrão. | P0 | COM-T01; backend social autorizado | API social `membership/authz`, migrations, cliente de membership, testes | COM-010/140/180; COM-AC-01/03; COM-IT-01 | BACKLOG · arquitetura/custo do backend precisam de aprovação |
+| COM-T03 | Implementar feed cronológico paginado e posts/composer com visibilidade/prévia/snapshot. Resultado: somente campos escolhidos e estados de moderação. | P1 | COM-T02 | API `feed/posts`, `src/state/community-cache/**`, `src/ui/community/feed/composer/**`, testes | COM-020…070/180; COM-AC-02/04; COM-IT-02; COM-E2E-01/02 | BACKLOG · seeds sempre identificados e isolados |
+| COM-T04 | Implementar upload/validação de mídia e derivados sem metadados. Resultado: origem privada, tipo/tamanho validados e falha sem publicação. | P0 | COM-T02/T03; storage autorizado | serviço de mídia, `src/integration/social-media/**`, testes de segurança | COM-050/060; COM-AC-02; COM-IT-06; COM-E-07 | BACKLOG · verificar storage, antivírus/validação e retenção |
+| COM-T05 | Implementar comentários, reações e contadores idempotentes/reconciliáveis. Resultado: retries sem duplicidade e estados de falha recuperáveis. | P1 | COM-T03 | API `comments/reactions`, UI de detalhe, testes | COM-080/170; COM-AC-07; COM-UT-04; COM-E2E-03 | BACKLOG · testar concorrência e replay |
+| COM-T06 | Implementar amizades, convites, grupos e bloqueio autoritativo. Resultado: bloqueio prevalece em todas as superfícies e convites não enumeram contas. | P1 | COM-T02/T03 | API `friends/groups/blocks`, UI de rede, testes | COM-090/100/110/140; COM-AC-05; COM-IT-01/03; COM-E2E-04/05 | BACKLOG · aplicar mesma política em mídia/deep links |
+| COM-T07 | Implementar denúncias, triagem, fila de moderação, ações e auditoria integrada ao ADM. Resultado: snapshot mínimo, motivo e ação auditada. | P0 | COM-T01/T03/T06; ADM-T06 | API `reports/moderation`, console de moderação autorizado, UI de denúncia, testes | COM-120/130/170; COM-AC-06; COM-IT-04; COM-E2E-05 | BACKLOG · sem ativação pública antes de operação de moderação |
+| COM-T08 | Implementar saída/exclusão social, cache offline/revalidação, acessibilidade, abuso e evidências E2E/segurança. Resultado: escopo de exclusão claro e readiness verificável. | P0 para segurança/privacidade | COM-T03…T07; CTA-T07 | `src/state/community-cache/**`, rotas de configurações/saída, testes de componente/E2E/segurança, evidências autorizadas | COM-150/160; COM-NFR-01…06; COM-AC-08…12; COM-NFT-01…04 | BACKLOG · anexar testes e limitações; não ativar sem readiness |
+
+## Evidência de conclusão esperada
+
+Threat model, matriz de autorização com dois ou mais usuários, testes de abuso/upload/IDOR/replay, moderação/auditoria, exclusão social versus registros pessoais, offline/revalidação, acessibilidade e revisão visual de P87–P90. Nada está `DONE`, `VERIFIED` ou autorizado para produção nesta rodada.

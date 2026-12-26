@@ -50,7 +50,7 @@ export default function Dieta() {
 
   const perDay = new Map<string, number>();
   for (const m of allMeals) if (m.date > addDays(now.date, -28) && m.date < now.date) perDay.set(m.date, (perDay.get(m.date) ?? 0) + nutrientsOf(m.items).kcal);
-  const check = profile ? weeklyGoal(weights, [...perDay].map(([date, kcal]) => ({ date, kcal })), g.kcal, profile.goal, bmr(profile)) : null;
+  const check = profile?.goal && profile.sex && profile.weightKg && profile.heightCm ? weeklyGoal(weights, [...perDay].map(([date, kcal]) => ({ date, kcal })), g.kcal, profile.goal, bmr({ sex: profile.sex, weightKg: profile.weightKg, heightCm: profile.heightCm, ageYears: profile.ageYears })) : null;
   const yesterday = allMeals.filter((m) => m.date === addDays(now.date, -1));
   const copyYesterday = () => {
     const s = useStore.getState();
