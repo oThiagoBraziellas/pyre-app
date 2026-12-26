@@ -24,10 +24,9 @@ export function RouteMap({ points, follow, padding = { top: 40, bottom: 40 } }: 
           // Créditos começam recolhidos no botão "i".
           m.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
           m.addSource('rota', { type: 'geojson', data: lines([]) });
-          m.addLayer({ id: 'rota-brilho', type: 'line', source: 'rota', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.run, 'line-width': 18, 'line-blur': 14, 'line-opacity': 0.45 } });
-          m.addLayer({ id: 'rota', type: 'line', source: 'rota', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.run, 'line-width': 5 } });
+          m.addLayer({ id: 'rota', type: 'line', source: 'rota', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.accent, 'line-width': 5 } });
           m.addSource('agora', { type: 'geojson', data: lines([]) });
-          m.addLayer({ id: 'agora', type: 'circle', source: 'agora', paint: { 'circle-radius': 8, 'circle-color': colors.run, 'circle-stroke-color': colors.bg, 'circle-stroke-width': 3 } });
+          m.addLayer({ id: 'agora', type: 'circle', source: 'agora', paint: { 'circle-radius': 8, 'circle-color': colors.accent, 'circle-stroke-color': colors.bg, 'circle-stroke-width': 3 } });
           if (!gone) setState('pronto');
         });
       } catch { if (!gone) setState('falhou'); }

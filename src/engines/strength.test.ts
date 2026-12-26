@@ -1,6 +1,6 @@
 import { bests, intervalAt, fastState, newRecords, oneRepMax, platesPerSide, recovery, warmup, weeklyGoal, bmi } from './index';
 import { defaultTemplates, EXERCISES, PROGRAMS, programTemplates, exerciseByKey } from '../state/catalog';
-import { MOVES } from '../ui/figure/moves';
+import { FRAMES, THUMBS } from '../ui/figure/frames';
 
 const set = (name: string, weightKg: number, reps: number, done = true) => ({ exerciseId: name, name, weightKg, reps, done });
 
@@ -9,7 +9,8 @@ it('todo exercício tem demonstração, instruções e nome único', () => {
   expect(new Set(EXERCISES.map((e) => e.name)).size).toBe(EXERCISES.length);
   expect(new Set(EXERCISES.map((e) => e.key)).size).toBe(EXERCISES.length);
   for (const e of EXERCISES) {
-    expect(MOVES[e.key]).toBeDefined();
+    expect(FRAMES[e.key].length).toBeGreaterThan(0);
+    expect(THUMBS[e.key]).toBeDefined();
     expect(e.steps.length).toBeGreaterThanOrEqual(3);
     expect(e.mistake).toBeTruthy();
   }

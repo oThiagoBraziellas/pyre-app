@@ -24,7 +24,7 @@ export async function startSource(_on: (p: Raw[]) => void, fail: (m: string) => 
     await Location.startLocationUpdatesAsync(TASK, {
       accuracy: Location.Accuracy.BestForNavigation, timeInterval: 2000, distanceInterval: 5,
       activityType: Location.ActivityType.Fitness, pausesUpdatesAutomatically: false, showsBackgroundLocationIndicator: true,
-      foregroundService: { notificationTitle: 'Corrida em andamento', notificationBody: 'O PYRE está gravando seu trajeto.', notificationColor: '#FF4A2B' },
+      foregroundService: { notificationTitle: 'Corrida em andamento', notificationBody: 'O PYRE está gravando seu trajeto.', notificationColor: '#206CFF' },
     });
     return true;
   } catch {

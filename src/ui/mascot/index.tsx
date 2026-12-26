@@ -1,18 +1,16 @@
 import React from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { Button, Card, Icon, Muted, Row, Txt } from '../components';
-import { Glow } from '../Glow';
 import { Reveal } from '../motion';
 import { colors } from '../theme';
 import { PyreFace, type Mood } from './Pyre';
 
 export { PyreFace, type Mood } from './Pyre';
 
-/** O Pyre em destaque: a cabeça, com brasa atrás. */
-export function PyreHero({ size = 200, color = colors.accent, mood, label, style }: { size?: number; color?: string; mood?: Mood; label?: string; style?: ViewStyle }) {
+/** O Pyre em destaque: só a cabeça. */
+export function PyreHero({ size = 200, mood, label, style }: { size?: number; mood?: Mood; label?: string; style?: ViewStyle }) {
   return <View pointerEvents="none" style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}>
-    <Glow color={color} style={{ left: -size * 0.12, right: -size * 0.12, top: -size * 0.12, bottom: -size * 0.12 }} />
-    <Reveal from="escala"><PyreFace mood={mood} label={label} size={size * 0.74} /></Reveal>
+    <Reveal from="escala"><PyreFace mood={mood} label={label} size={size * 0.8} /></Reveal>
   </View>;
 }
 

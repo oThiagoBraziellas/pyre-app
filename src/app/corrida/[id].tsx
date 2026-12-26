@@ -9,7 +9,6 @@ import { goBack } from '@/ui/nav';
 import { RouteMap } from '@/ui/map/RouteMap';
 import { SplitBars } from '@/ui/SplitBars';
 import { PyreHero } from '@/ui/mascot';
-import { Embers } from '@/ui/Fire';
 import { Reveal, useCount } from '@/ui/motion';
 import { colors, radius } from '@/ui/theme';
 import { km, Metric } from './index';
@@ -28,10 +27,9 @@ export default function CorridaResumo() {
       <TopBar title="Corrida" note={longDate(run.date)} onBack={() => goBack('/treino')} right={
         <IconButton name="trash-outline" label="Excluir corrida" onPress={() => { remove('runs', id); toast('Corrida excluída.', () => put('runs', run)); goBack('/treino'); }} />} />
       {run.points.length > 1 ? <Reveal><View style={{ height: 330, borderRadius: radius.sheet, overflow: 'hidden' }}><RouteMap points={run.points} /></View></Reveal> : null}
-      <Row style={{ minHeight: 190, gap: 8, marginTop: 8 }}>
-        <View style={{ flex: 1 }}><Txt size={72} weight="bold" num color={colors.run}>{km(shown)}</Txt><Muted size={18} num>{run.goalKm ? `de ${run.goalKm} km` : 'km'}</Muted></View>
-        <PyreHero mood="feliz" size={180} color={colors.run} />
-        <Embers height={200} />
+      <Row style={{ minHeight: 150, gap: 8, marginTop: 8 }}>
+        <View style={{ flex: 1 }}><Txt size={72} num>{km(shown)}</Txt><Muted size={18} num>{run.goalKm ? `de ${run.goalKm} km` : 'km'}</Muted></View>
+        <PyreHero mood="feliz" size={140} />
       </Row>
       <Metric label="Tempo em movimento" value={mmss(m.activeSec)} />
       <Metric label="Ritmo médio" value={paceLabel(m.paceSec)} unit="/km" />

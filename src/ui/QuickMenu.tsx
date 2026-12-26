@@ -5,10 +5,10 @@ import { putWithUndo, useStore } from '@/state/store';
 import { todayISO } from '@/state/time';
 import { Card, Gap, Icon, Press, Row, Sheet, Txt, type IconName } from './components';
 import { PyreFace } from './mascot';
-import { colors, glow } from './theme';
+import { colors } from './theme';
 
-/** Botão do Pyre: o que se registra várias vezes ao dia, a dois toques de qualquer aba. */
-export function QuickMenu({ bottom }: { bottom: number }) {
+/** Botão de mais: o que se registra várias vezes ao dia, a dois toques de qualquer aba. */
+export function QuickMenu() {
   const [open, setOpen] = useState(false);
   const profile = useStore((s) => s.data.profile.me);
   const on = useStore((s) => s.data.settings.main?.modules);
@@ -25,12 +25,12 @@ export function QuickMenu({ bottom }: { bottom: number }) {
     ['scale', 'Registrar peso', () => router.push('/progresso'), true], ['moon', 'Anotar sono', () => router.push('/sono'), on.sono],
   ];
   return <>
-    <Press accessibilityRole="button" accessibilityLabel="Menu rápido" onPress={() => setOpen(true)} box={{ position: 'absolute', right: 16, bottom }}
-      style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, boxShadow: glow.button }}><PyreFace size={54} live={false} /></Press>
+    <Press accessibilityRole="button" accessibilityLabel="Menu rápido" onPress={() => setOpen(true)}
+      style={{ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent }}><Icon name="add" size={30} color={colors.onPrimary} /></Press>
     <Sheet visible={open} onClose={() => setOpen(false)}>
-      <Row style={{ gap: 12 }}><PyreFace size={56} mood="escuta" /><Txt size={24} weight="bold">O que vamos anotar?</Txt></Row><Gap h={16} />
+      <Row style={{ gap: 12 }}><PyreFace size={56} mood="escuta" /><Txt size={19} weight="semibold">O que vamos anotar?</Txt></Row><Gap h={16} />
       <Row style={{ flexWrap: 'wrap', gap: 10 }}>{items.filter((i) => i[3]).map(([icon, title, run]) => (
-        <Press key={title} accessibilityRole="button" onPress={() => { setOpen(false); run(); }} box={{ flexGrow: 1, flexBasis: '45%' }}><Card style={{ backgroundColor: colors.surface3, paddingVertical: 14 }}><Row style={{ gap: 10 }}><Icon name={icon} size={22} color={colors.accent} /><Txt weight="semibold" style={{ flex: 1 }}>{title}</Txt></Row></Card></Press>
+        <Press key={title} accessibilityRole="button" onPress={() => { setOpen(false); run(); }} box={{ flexGrow: 1, flexBasis: '45%' }}><Card style={{ backgroundColor: colors.surface3, paddingVertical: 14 }}><Row style={{ gap: 10 }}><Icon name={icon} size={20} /><Txt weight="semibold" style={{ flex: 1 }}>{title}</Txt></Row></Card></Press>
       ))}</Row>
     </Sheet>
   </>;

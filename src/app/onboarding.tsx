@@ -116,7 +116,7 @@ function Chat({ initial }: { initial: Setup }) {
     { key: 'meta', on: physical && known && goal !== 'manutencao', ask: 'Onde você quer chegar?', mood: 'forca', answer: `${target.replace('.', ',')} kg`, error: inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg.',
       extra: body ? <View style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: 16 }}>
         <Row style={{ gap: 10 }}><Txt size={34} weight="bold" num>{fmt1(body.value)}</Txt><View style={{ flex: 1 }}><Txt weight="semibold">Índice de massa corporal</Txt><Muted size={13}>{body.range}. Não separa músculo de gordura.</Muted></View></Row>
-        <View style={{ height: 12, borderRadius: 6, marginTop: 14, flexDirection: 'row', overflow: 'hidden' }}>{([[3.5, '#4AA8FF'], [6.5, '#4CD48A'], [5, colors.ember], [5, colors.accent]] as const).map(([w, c]) => <View key={c} style={{ flex: w, backgroundColor: c }} />)}</View>
+        <View style={{ height: 12, borderRadius: 6, marginTop: 14, flexDirection: 'row', overflow: 'hidden' }}>{([[3.5, '#4AA8FF'], [6.5, '#4CD48A'], [5, colors.accentSoft], [5, colors.accent]] as const).map(([w, c]) => <View key={c} style={{ flex: w, backgroundColor: c }} />)}</View>
         <View style={{ marginLeft: `${Math.min(98, Math.max(0, ((body.value - 15) / 20) * 100))}%`, width: 4, height: 20, marginTop: -16, borderRadius: 2, backgroundColor: colors.text }} />
       </View> : null,
       body: <><Ruler key="meta" label="Meta de peso" unit="kg" value={target} min={35} max={250} onChange={(v) => set({ target: v })} />
@@ -185,7 +185,7 @@ function Chat({ initial }: { initial: Setup }) {
         <ScrollView ref={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: at > 0 })} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', padding: 20, gap: 12 }}>
           {steps.slice(0, at).map((s, i) => <View key={s.key} style={{ gap: 8 }}>
             <Muted size={15} style={{ maxWidth: '84%' }}>{s.ask}</Muted>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Mudar resposta: ${s.answer}`} onPress={() => set({ step: i })} style={{ alignSelf: 'flex-end', maxWidth: '84%', backgroundColor: colors.text, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 11 }}><Txt weight="semibold" color={colors.onPrimary}>{s.answer}</Txt></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Mudar resposta: ${s.answer}`} onPress={() => set({ step: i })} style={{ alignSelf: 'flex-end', maxWidth: '84%', backgroundColor: colors.text, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 11 }}><Txt weight="semibold" color={colors.onLight}>{s.answer}</Txt></Pressable>
           </View>)}
           <Reveal key={cur?.key ?? 'fim'}><View style={{ gap: 14 }}>
             {cur?.extra}

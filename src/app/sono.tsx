@@ -51,12 +51,12 @@ export default function Sono() {
     <Screen>
       <TopBar title="Sono" onBack={() => goBack('/evolucao')} />
       <Reveal><Card style={{ overflow: 'hidden', padding: 22 }}>
-      <PyreHero mood="sono" size={210} color={colors.power} style={{ alignSelf: 'center', marginTop: -50, marginBottom: 4 }} />
+      <PyreHero mood="sono" size={130} style={{ alignSelf: 'center', marginBottom: 8 }} />
       {st.night ? <>
-        <Txt size={56} weight="bold" num>{dur(st.night.minutes)}</Txt>
+        <Txt size={48} num>{dur(st.night.minutes)}</Txt>
         <Muted num>na última noite{checkins[today] ? ` · acordou ${ENERGY.find(([v]) => v === checkins[today].energy)![1].toLowerCase()}` : ''}</Muted>
       </> : <>
-        <Txt size={34} weight="bold">Como foi a noite?</Txt>
+        <Txt size={22} weight="semibold">Como foi a noite?</Txt>
         <Muted>Leva cinco segundos: a hora em que deitou e a hora em que acordou.</Muted>
       </>}
       <Gap h={18} />

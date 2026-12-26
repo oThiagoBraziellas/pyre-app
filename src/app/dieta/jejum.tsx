@@ -29,8 +29,8 @@ export default function Jejum() {
       : <Button title={`Começar ${goalH} horas agora`} icon="play" onPress={() => { const startedAt = Date.now(); putWithUndo('fasts', { id: newId(), startedAt, endedAt: null, goalH }, 'Jejum começou.'); void alertAt('jejum', startedAt + goalH * 3600000, 'Janela aberta', `Você completou ${goalH} horas de jejum.`); }} />}>
       <TopBar title="Jejum" onBack={() => goBack('/dieta')} />
       <View style={{ alignItems: 'center', paddingVertical: 18 }}>
-        <Ring live={!!open} size={size} stroke={16} value={st?.value ?? 0} to={colors.ember}>
-          <PyreHero mood={st?.done ? 'feliz' : open ? 'sono' : 'normal'} size={size * 0.5} />
+        <Ring size={size} stroke={16} value={st?.value ?? 0}>
+          <PyreHero mood={st?.done ? 'feliz' : open ? 'sono' : 'normal'} size={size * 0.4} />
           <Txt size={40} weight="bold" num>{st ? span(st.hours) : `${goalH} h`}</Txt>
           <Muted num>{st ? st.done ? 'Meta cumprida' : `até ${hm(minOfDay(st.endsAt))}` : 'sua meta'}</Muted>
         </Ring>
