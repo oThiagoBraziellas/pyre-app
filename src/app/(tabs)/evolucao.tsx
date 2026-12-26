@@ -9,10 +9,10 @@ import { useNow } from '@/ui/hooks';
 import { useTraining } from '@/ui/training';
 import { Card, Chip, Gap, Muted, Row, Section, Tile, Txt } from '@/ui/components';
 import { ExerciseThumb } from '@/ui/figure';
-import { PyreHero } from '@/ui/mascot';
+import { PyreFace } from '@/ui/mascot';
 import { Constancia } from '@/ui/Constancia';
-import { useCount } from '@/ui/motion';
-import { colors, radius } from '@/ui/theme';
+import { Paper, Tally } from '@/ui/Caneta';
+import { colors } from '@/ui/theme';
 
 const PERIODS = [[7, '7 dias'], [30, '30 dias'], [90, '3 meses'], [365, '1 ano']] as const;
 
@@ -44,7 +44,8 @@ export default function Evolucao() {
     };
   };
   const now = totals(date), before = totals(addDays(date, -days));
-  const weeks = useCount(streak.weeks);
+  // Um risco por dia de treino no ano.
+  const year = [...active].filter((d) => d.slice(0, 4) === date.slice(0, 4)).length;
   type Key = keyof ReturnType<typeof totals>;
   const rows = ([
     ['active', 'Dias de treino', fmtInt, on?.treino], ['volume', 'Carga total', (v) => `${fmtInt(v)} kg`, on?.treino], ['km', 'Corrida', (v) => `${fmt1(v)} km`, on?.treino],
@@ -59,12 +60,16 @@ export default function Evolucao() {
 
   return <Hub title="Evolução" main={<>
     {on?.treino ? <>
-      <View style={{ borderRadius: radius.sheet, padding: 22, backgroundColor: colors.accent }}>
-        <Row style={{ gap: 8, flex: 1 }}>
-          <View style={{ flex: 1 }}>{streak.weeks ? <><Txt size={84} num>{Math.round(weeks)}</Txt><Txt size={18} weight="semibold">{streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}</Txt></> : <Txt size={24} weight="semibold">Comece a sequência</Txt>}</View>
-          <PyreHero mood={streak.weeks ? 'forca' : 'normal'} size={150} />
+      <Paper holes tilt={-0.8} style={{ marginTop: 8, marginBottom: 10 }}>
+        <Row style={{ gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Txt size={13} weight="semibold" color={colors.paperText}>Treinos em {date.slice(0, 4)}</Txt>
+            <Txt size={32} weight="hand" color={colors.accent}>{!year ? 'O primeiro risco é o mais difícil' : `${year} ${year === 1 ? 'treino' : 'treinos'}${streak.weeks ? `, ${streak.weeks} ${streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : ''}`}</Txt>
+          </View>
+          <PyreFace mood={year ? 'forca' : 'curioso'} size={92} />
         </Row>
-      </View>
+        {year ? <View style={{ marginTop: 12 }}><Tally n={year} width={290} size={22} color={colors.accent} /></View> : null}
+      </Paper>
       <Muted size={14} style={{ marginVertical: 12 }}>{streak.forgiven ? 'Uma semana parada foi perdoada e a sequência continua.' : `Meta: ${goal} dias por semana. Uma falha a cada quatro semanas não quebra a sequência.`}</Muted>
       <Card><BarChart bars={bars} goal={goal} height={210} /></Card>
     </> : null}

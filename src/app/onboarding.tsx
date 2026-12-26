@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { bmi, macroTargets, projectWeight } from '@/engines';
@@ -10,21 +10,25 @@ import { seedFromOnboarding } from '@/state/plan';
 import { DRAFT_KEY, initialSetup, MODULES, restoreSetup, routine, validTime, type Setup } from '@/state/setup';
 import { getState } from '@/state/store';
 import { AVOID } from '@/state/taco';
-import { fmt1, fmtInt, parseHM } from '@/state/time';
+import { addDays, fmt1, fmtInt, fullDate, parseHM, todayISO } from '@/state/time';
+import { Ask, Mark, Note, Paper, PaperLine, Tally, Tick } from '@/ui/Caneta';
 import { LineChart } from '@/ui/charts';
-import { Button, Field, Gap, Icon, IconButton, Muted, ProgressTop, Row, Txt } from '@/ui/components';
-import { PyreFace, PyreHero, type Mood } from '@/ui/mascot';
+import { Button, Field, Gap, IconButton, Muted, Press, Row, Txt } from '@/ui/components';
+import { Figure } from '@/ui/figure';
+import type { MoveKey } from '@/ui/figure/frames';
+import { PyreFace } from '@/ui/mascot';
+import { BeamScale, DoorHeight } from '@/ui/Medir';
 import { MuscleMap } from '@/ui/MuscleMap';
 import { Reveal } from '@/ui/motion';
 import { Ruler } from '@/ui/Ruler';
-import { colors, radius } from '@/ui/theme';
+import { colors, font, radius } from '@/ui/theme';
 
-const GOALS: [Goal, string][] = [['hipertrofia', 'Ganhar músculo'], ['perda', 'Perder gordura'], ['manutencao', 'Manter o peso'], ['performance', 'Render mais']];
+const GOALS: [Goal, string][] = [['hipertrofia', 'Ganhar músculo'], ['perda', 'Perder gordura'], ['manutencao', 'Manter o peso'], ['performance', 'Melhorar o desempenho']];
 const TYPES: [TrainingType, string][] = [['musculacao', 'Musculação'], ['corrida', 'Corrida'], ['esportes', 'Preparo para esportes']];
 const PLACES: [Setup['place'], string][] = [['academia', 'Na academia'], ['casa', 'Em casa, sem aparelho']];
-const EXPERIENCE: [Setup['experience'], string][] = [['iniciante', 'Estou começando ou voltando'], ['intermediario', 'Treino há mais de seis meses'], ['avancado', 'Treino pesado há anos']];
+const EXPERIENCE: [Setup['experience'], string][] = [['iniciante', 'Tô começando, ou voltando'], ['intermediario', 'Já faz uns meses'], ['avancado', 'Treino pesado há anos']];
 const SEX: [Setup['sex'], string][] = [['M', 'Masculino'], ['F', 'Feminino']];
-const LEVELS: [ActivityLevel, string][] = [['sedentario', 'Quase parado'], ['leve', 'Ando um pouco'], ['moderado', 'Me movimento bastante'], ['alto', 'Trabalho em pé ou com esforço'], ['atleta', 'Rotina de atleta']];
+const LEVELS: [ActivityLevel, string][] = [['sedentario', 'Passo o dia sentado'], ['leve', 'Sento e ando um pouco'], ['moderado', 'Não paro quieto'], ['alto', 'Trabalho em pé, no esforço'], ['atleta', 'Vivo como atleta']];
 const DAYS: [Weekday, string, string][] = [[1, 'Seg', 'S'], [2, 'Ter', 'T'], [3, 'Qua', 'Q'], [4, 'Qui', 'Q'], [5, 'Sex', 'S'], [6, 'Sáb', 'S'], [0, 'Dom', 'D']];
 
 const num = (s: string) => Number(s.replace(',', '.'));
@@ -48,27 +52,45 @@ export default function Onboarding() {
     } catch { setFailed(true); }
   };
   useEffect(() => { void load(); }, []);
-  if (initial) return <Chat initial={initial} />;
+  if (initial) return <Ficha initial={initial} />;
   return <SafeAreaView style={{ flex: 1, padding: 24, justifyContent: 'center', gap: 16 }}>
     <Txt>{failed ? 'Não foi possível recuperar seu progresso.' : 'Abrindo…'}</Txt>
     {failed && <Button title="Tentar novamente" onPress={load} />}
   </SafeAreaView>;
 }
 
-/** Uma pergunta da conversa. `pick` avança sozinha; as outras usam o botão. */
-interface Step { key: string; ask: string; mood: Mood; on?: boolean; answer: string; body: React.ReactNode; error?: string; pick?: boolean; skip?: () => Partial<Setup>; extra?: React.ReactNode }
+const PARTS = ['Bora se conhecer', 'O treino', 'O corpo', 'O resto do dia'];
+const PART_LABEL = ['Primeira parte', 'Segunda parte', 'Terceira parte', 'Última parte'];
 
-function Chat({ initial }: { initial: Setup }) {
-  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+/** Uma pergunta da ficha. `pick` avança sozinha; as outras usam o botão. */
+interface Step { key: string; part: number; eyebrow: string; ask: string; circle?: boolean; go?: string; on?: boolean; body: React.ReactNode; art?: MoveKey; error?: string; pick?: boolean; skip?: () => Partial<Setup>; skipLabel?: string }
+
+/** Folha de rosto entre as partes. Sai sozinha ou com um toque. */
+function Part({ n, onDone }: { n: number; onDone: () => void }) {
+  const size = Math.min(48, useWindowDimensions().width / 7);
+  const done = useRef(onDone); done.current = onDone;
+  useEffect(() => { const t = setTimeout(() => done.current(), 1700); return () => clearTimeout(t); }, []);
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${PART_LABEL[n]}: ${PARTS[n]}. Continuar`} onPress={() => done.current()} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 }}>
+    <Reveal from="escala"><View style={{ alignItems: 'center', gap: 8 }}>
+      <Muted size={15}>{PART_LABEL[n]}</Muted>
+      <Mark kind={n % 2 ? 'circulo' : 'risco'} delay={300}><Txt size={size} weight="hand" center>{PARTS[n]}</Txt></Mark>
+    </View></Reveal>
+  </Pressable>;
+}
+
+function Ficha({ initial }: { initial: Setup }) {
+  const { width } = useWindowDimensions();
+  const wide = Math.min(width, 480) - 48;
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [happy, setHappy] = useState(false);
+  const [part, setPart] = useState<number | null>(initial.step || getState().data.profile.me ? null : 0);
+  // Só mostra como escolhido o que a pessoa já respondeu, não o valor padrão.
+  const [seen, setSeen] = useState(getState().data.profile.me ? 99 : initial.step);
   const physical = draft.modules.treino || draft.modules.dieta;
   const { modules, name, sex, goal, type, muscles, days, avoid, restr } = draft;
   const set = (patch: Partial<Setup>) => { setError(''); setDraft((prev) => ({ ...prev, ...patch })); };
   useEffect(() => { void setMeta(DRAFT_KEY, JSON.stringify(draft)).catch(() => setError('Falha ao salvar o rascunho neste aparelho.')); }, [draft]);
-  useEffect(() => { if (!happy) return; const t = setTimeout(() => setHappy(false), 1100); return () => clearTimeout(t); }, [happy]);
 
   // Números com valor sugerido na régua: o que está na tela é o que vale ao continuar.
   const age = draft.age || '25'; const height = draft.height || (sex === 'F' ? '162' : '175'); const weight = draft.weight || (sex === 'F' ? '62' : '75');
@@ -79,72 +101,95 @@ function Chat({ initial }: { initial: Setup }) {
   const path = known && inRange(target, 35, 250) ? projectWeight(num(weight), num(target), rate).map((p) => p.weightKg) : [];
   const preview = routine(draft, getState().data.settings.main);
 
-  const choice = <T extends string>(items: [T, string][], value: T, save: (v: T) => Partial<Setup>) => <View accessibilityRole="radiogroup" style={{ gap: 8 }}>{items.map(([id, label], i) => (
-    <Reveal key={id} i={i}><Pressable accessibilityRole="radio" aria-checked={id === value} onPress={() => advance(save(id))}
-      style={{ minHeight: 56, paddingHorizontal: 18, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface3, borderWidth: 1.5, borderColor: id === value ? colors.accent : colors.surface3 }}>
-      <Txt size={16} weight="semibold" style={{ flex: 1 }}>{label}</Txt><Icon name="arrow-forward" size={18} color={id === value ? colors.accent : colors.textDim} />
-    </Pressable></Reveal>))}</View>;
-  const many = (items: string[], value: string[], onChange: (v: string[]) => void, label = (s: string) => s) => <Row style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>{items.map((k) => { const on = value.includes(k); return (
+  const at = draft.step;
+  const first = name.trim().split(' ')[0];
+  const year = days.length * 52;
+  const gap = known ? Math.round((num(target) - num(weight)) * 10) / 10 : 0;
+  const lean = known && inRange(target, 35, 250) && bmi(num(target), num(draft.height)).value < 18.5;
+  const arrive = fullDate(addDays(todayISO(), (path.length - 1) * 7));
+
+  const choice = <T extends string>(items: [T, string][], value: T, save: (v: T) => Partial<Setup>) => <View accessibilityRole="radiogroup" style={{ gap: 9 }}>{items.map(([id, label], i) => { const on = id === value && at < seen; return (
+    <Reveal key={id} i={i}><Press accessibilityRole="radio" aria-checked={on} onPress={() => advance(save(id))}
+      style={{ minHeight: 60, paddingHorizontal: 20, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', backgroundColor: on ? colors.text : colors.surface2 }}>
+      <Txt size={17} weight="semibold" color={on ? colors.onLight : colors.text} style={{ flex: 1 }}>{label}</Txt>{on ? <Tick /> : null}
+    </Press></Reveal>); })}</View>;
+  const many = (items: string[], value: string[], onChange: (v: string[]) => void, label = (s: string) => s) => <Row style={{ gap: 9, flexWrap: 'wrap', justifyContent: 'center' }}>{items.map((k) => { const on = value.includes(k); return (
     <Pressable key={k} accessibilityRole="checkbox" accessibilityLabel={label(k)} aria-checked={on} onPress={() => onChange(on ? value.filter((x) => x !== k) : [...value, k])}
-      style={{ minHeight: 46, paddingHorizontal: 16, borderRadius: radius.pill, flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: on ? colors.accent : colors.surface3 }}>
-      {on ? <Icon name="checkmark" size={16} color={colors.onPrimary} /> : null}<Txt weight="semibold" color={on ? colors.onPrimary : colors.text}>{label(k)}</Txt></Pressable>); })}</Row>;
-  const time = (key: 'trainAt' | 'studyAt' | 'bed' | 'wake' | 'workStart' | 'workEnd', label: string, placeholder?: string) => <View style={{ flex: 1 }}><Muted size={14} style={{ marginBottom: 6 }}>{label}</Muted><Field label={label} value={draft[key]} onChangeText={(v) => set({ [key]: v })} placeholder={placeholder} /></View>;
+      style={{ minHeight: 48, paddingHorizontal: 18, borderRadius: radius.pill, flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: on ? colors.text : colors.surface2 }}>
+      <Txt size={16} weight="semibold" color={on ? colors.onLight : colors.text}>{label(k)}</Txt>{on ? <Tick size={18} /> : null}</Pressable>); })}</Row>;
+  const time = (key: 'trainAt' | 'studyAt' | 'bed' | 'wake' | 'workStart' | 'workEnd', label: string, placeholder?: string) => <View style={{ flex: 1 }}><Muted size={14} center style={{ marginBottom: 6 }}>{label}</Muted>
+    <TextInput accessibilityLabel={label} value={draft[key]} onChangeText={(v) => set({ [key]: v })} placeholder={placeholder} placeholderTextColor={colors.textDim} selectTextOnFocus
+      style={{ minHeight: 76, borderRadius: radius.md, backgroundColor: colors.surface2, color: colors.text, fontFamily: font.bold, fontSize: 34, textAlign: 'center', width: '100%' }} /></View>;
 
   const all: Step[] = [
-    { key: 'nome', ask: 'Oi, eu sou o Pyre. Vou treinar com você. Como posso te chamar?', mood: 'feliz', answer: name.trim(), error: name.trim() ? '' : 'Me diga um nome para eu usar.',
-      body: <Field label="Seu nome" value={name} onChangeText={(v) => set({ name: v })} placeholder="Seu nome" /> },
-    { key: 'areas', ask: `Prazer, ${name.trim().split(' ')[0]}! O que você quer organizar comigo?`, mood: 'curioso', answer: MODULES.filter(([k]) => modules[k]).map(([, l]) => l).join(', '), error: MODULES.some(([k]) => modules[k]) ? '' : 'Escolha pelo menos uma área.',
-      body: many(MODULES.map(([k]) => k), MODULES.filter(([k]) => modules[k]).map(([k]) => k), (v) => set({ modules: Object.fromEntries(MODULES.map(([k]) => [k, v.includes(k)])) as Setup['modules'] }), (k) => MODULES.find(([m]) => m === k)![1]) },
-    { key: 'objetivo', on: physical, ask: 'Qual é o seu objetivo agora?', mood: 'forca', pick: true, answer: labelOf(GOALS, goal), body: choice(GOALS, goal, (v) => ({ goal: v, target: '' })) },
-    { key: 'treino', on: modules.treino, ask: 'Que treino combina com você?', mood: 'curioso', pick: true, answer: labelOf(TYPES, type), body: choice(TYPES, type, (v) => ({ type: v })) },
-    { key: 'experiencia', on: modules.treino, ask: 'Há quanto tempo você treina?', mood: 'escuta', pick: true, answer: labelOf(EXPERIENCE, draft.experience), body: choice(EXPERIENCE, draft.experience, (v) => ({ experience: v })) },
-    { key: 'lugar', on: modules.treino && type === 'musculacao', ask: 'Onde vai ser?', mood: 'curioso', pick: true, answer: labelOf(PLACES, draft.place), body: choice(PLACES, draft.place, (v) => ({ place: v })) },
-    { key: 'musculos', on: modules.treino && type === 'musculacao', ask: 'Quer dar destaque a algum músculo? Escolha até três.', mood: 'forca', answer: muscles.join(', ') || 'Todos por igual',
+    { key: 'nome', part: 0, eyebrow: 'Toda academia começa por ela', ask: 'Abre a sua *ficha*', go: 'Esse é meu nome', error: name.trim() ? '' : 'Escreve um nome para eu usar.',
+      body: <><Paper holes style={{ paddingBottom: 30 }}>
+        <Txt size={13} weight="bold" color={colors.onLight} style={{ letterSpacing: 1 }}>FICHA DE TREINO</Txt><Gap h={18} />
+        <PaperLine label="Nome"><TextInput testID="linha" accessibilityLabel="Seu nome" value={name} onChangeText={(v) => set({ name: v })} placeholder="escreve aqui" placeholderTextColor={colors.paperLine} autoCapitalize="words" autoComplete="given-name" maxLength={60} onSubmitEditing={() => next()} returnKeyType="next"
+          style={{ flex: 1, minWidth: 0, minHeight: 50, padding: 0, fontFamily: font.hand, fontSize: 36, color: colors.accent, caretColor: colors.accent } as object} /></PaperLine>
+        <Gap h={10} /><PaperLine label="Objetivo">{' '}</PaperLine><Gap h={10} /><PaperLine label="Dias">{' '}</PaperLine>
+      </Paper><Note arrow="cima" style={{ marginTop: 14 }}>o resto a gente preenche junto</Note></> },
+    { key: 'areas', part: 0, eyebrow: `Prazer, ${first}`, ask: 'O que entra na sua *ficha?*', go: 'É isso', error: MODULES.some(([k]) => modules[k]) ? '' : 'Escolhe pelo menos uma área.',
+      body: <>{many(MODULES.map(([k]) => k), MODULES.filter(([k]) => modules[k]).map(([k]) => k), (v) => set({ modules: Object.fromEntries(MODULES.map(([k]) => [k, v.includes(k)])) as Setup['modules'] }), (k) => MODULES.find(([m]) => m === k)![1])}<Note style={{ marginTop: 24 }} color={colors.textMuted}>tira o que não for usar</Note></> },
+    { key: 'objetivo', part: 0, on: physical, eyebrow: 'Sem enrolar', ask: 'Qual é o seu *objetivo?*', pick: true, body: choice(GOALS, goal, (v) => ({ goal: v, target: '' })) },
+    { key: 'treino', part: 1, on: modules.treino, eyebrow: 'Pode ser sincero', ask: 'Que treino você *curte?*', art: 'corrida', pick: true, body: choice(TYPES, type, (v) => ({ type: v })) },
+    { key: 'experiencia', part: 1, on: modules.treino, eyebrow: 'Pra acertar a carga', ask: 'Há quanto tempo você *treina?*', art: 'supino', pick: true, body: choice(EXPERIENCE, draft.experience, (v) => ({ experience: v })) },
+    { key: 'lugar', part: 1, on: modules.treino && type === 'musculacao', eyebrow: 'E o lugar?', ask: 'Onde vai *ser?*', art: draft.place === 'casa' && at < seen ? 'flexao' : 'agachamento', pick: true, body: choice(PLACES, draft.place, (v) => ({ place: v })) },
+    { key: 'musculos', part: 1, on: modules.treino && type === 'musculacao', eyebrow: 'Escolhe até três', ask: 'Qual parte pede *reforço?*', go: muscles.length ? 'Fechou' : 'O corpo todo por igual',
       body: <MuscleMap selected={muscles} onToggle={(m) => set({ muscles: muscles.includes(m) ? muscles.filter((x) => x !== m) : muscles.length < 3 ? [...muscles, m] : muscles })} /> },
-    { key: 'dias', on: modules.treino, ask: 'Em quais dias a gente treina?', mood: 'feliz', answer: `${DAYS.filter(([d]) => days.includes(d)).map(([, l]) => l).join(', ')}, às ${draft.trainAt}`,
-      error: !days.length ? 'Escolha pelo menos um dia.' : !validTime(draft.trainAt) ? 'Confira o horário do treino. Use o formato 19:00.' : '',
-      body: <><Row style={{ justifyContent: 'space-between', marginBottom: 18 }}>{DAYS.map(([d, label, letter]) => { const on = days.includes(d); return (
-        <Pressable key={d} accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={on} onPress={() => set({ days: on ? days.filter((x) => x !== d) : [...days, d] })}
-          style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.accent : colors.surface3 }}><Txt weight="bold" color={on ? colors.onPrimary : colors.text}>{letter}</Txt></Pressable>); })}</Row>{time('trainAt', 'Hora do treino')}</> },
-    { key: 'sexo', on: physical, ask: 'Para calcular seu gasto de energia, qual sexo eu uso na fórmula?', mood: 'pensando', pick: true, answer: labelOf(SEX, sex), body: choice(SEX, sex, (v) => ({ sex: v })) },
-    { key: 'idade', ask: 'Quantos anos você tem?', mood: 'curioso', answer: `${age} anos`, error: inRange(age, 18, 100) && Number.isInteger(num(age)) ? '' : 'O PYRE é para maiores de 18 anos. Informe a idade em anos completos.',
+    { key: 'dias', part: 1, on: modules.treino, eyebrow: 'Marca com um X', ask: 'Quais dias você *treina?*', go: 'Combinado',
+      error: !days.length ? 'Escolhe pelo menos um dia.' : !validTime(draft.trainAt) ? 'Confere o horário do treino. O formato é 19:00.' : '',
+      body: <><Paper holes tilt={-1} style={{ paddingHorizontal: 10 }}>
+        <Txt size={26} weight="hand" color={colors.accent} style={{ paddingHorizontal: 6 }}>{first ? `Semana de ${first}` : 'Minha semana'}</Txt><Gap h={8} />
+        <Row style={{ borderWidth: 1.5, borderColor: colors.onLight }}>{DAYS.map(([d, label], i) => { const on = days.includes(d); return (
+          <Pressable key={d} accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={on} onPress={() => set({ days: on ? days.filter((x) => x !== d) : [...days, d] })}
+            style={{ flex: 1, height: 78, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderColor: colors.onLight }}>
+            <Txt size={12} weight="bold" color={colors.onLight} style={{ paddingVertical: 5 }}>{label}</Txt><View style={{ height: 40, justifyContent: 'center' }}>{on ? <Tick kind="x" size={34} /> : null}</View></Pressable>); })}</Row>
+      </Paper><Gap h={26} /><Row style={{ width: 170, alignSelf: 'center' }}>{time('trainAt', 'A que horas?')}</Row></> },
+    { key: 'ano', part: 1, on: modules.treino && days.length > 0, eyebrow: `Indo ${days.length === 1 ? 'uma vez' : `${days.length} vezes`} por semana`, ask: `Em um ano são *${year} treinos*`, circle: true, go: 'Bora riscar',
+      body: <><Tally n={year} first={days.length} width={wide} size={year > 260 ? 18 : 22} delay={500} /><Note arrow="cima" delay={2200} style={{ marginTop: 10 }}>cada risco é um treino. os azuis são desta primeira semana</Note></> },
+    { key: 'sexo', part: 2, on: physical, eyebrow: 'Só pra conta de energia', ask: 'Qual sexo entra na *fórmula?*', pick: true, body: choice(SEX, sex, (v) => ({ sex: v })) },
+    { key: 'idade', part: 2, eyebrow: 'Sem mentir', ask: 'Quantos anos você *tem?*', go: 'É isso mesmo', error: inRange(age, 18, 100) && Number.isInteger(num(age)) ? '' : 'O PYRE é para maiores de 18 anos. Informe a idade em anos completos.',
       body: <Ruler key="idade" label="Idade" unit="anos" value={age} min={18} max={100} onChange={(v) => set({ age: v })} /> },
-    { key: 'altura', on: physical, ask: 'E a sua altura?', mood: 'surpreso', answer: draft.height ? `${draft.height} cm` : 'Prefiro não dizer', skip: () => ({ height: '' }), error: inRange(height, 120, 230) ? '' : 'Informe a altura em centímetros, de 120 a 230.',
-      body: <Ruler key="altura" label="Altura" unit="cm" value={height} min={120} max={230} onChange={(v) => set({ height: v })} /> },
-    { key: 'peso', on: physical, ask: 'Quanto você pesa hoje?', mood: 'escuta', answer: draft.weight ? `${draft.weight.replace('.', ',')} kg` : 'Prefiro não dizer', skip: () => ({ weight: '', target: '' }), error: inRange(weight, 35, 250) ? '' : 'Informe um peso de 35 a 250 kg.',
-      body: <Ruler key="peso" label="Peso" unit="kg" value={weight} min={35} max={250} onChange={(v) => set({ weight: v })} /> },
-    { key: 'meta', on: physical && known && goal !== 'manutencao', ask: 'Onde você quer chegar?', mood: 'forca', answer: `${target.replace('.', ',')} kg`, error: inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg.',
-      extra: body ? <View style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: 16 }}>
-        <Row style={{ gap: 10 }}><Txt size={34} weight="bold" num>{fmt1(body.value)}</Txt><View style={{ flex: 1 }}><Txt weight="semibold">Índice de massa corporal</Txt><Muted size={13}>{body.range}. Não separa músculo de gordura.</Muted></View></Row>
-        <View style={{ height: 12, borderRadius: 6, marginTop: 14, flexDirection: 'row', overflow: 'hidden' }}>{([[3.5, '#4AA8FF'], [6.5, '#4CD48A'], [5, colors.accentSoft], [5, colors.accent]] as const).map(([w, c]) => <View key={c} style={{ flex: w, backgroundColor: c }} />)}</View>
-        <View style={{ marginLeft: `${Math.min(98, Math.max(0, ((body.value - 15) / 20) * 100))}%`, width: 4, height: 20, marginTop: -16, borderRadius: 2, backgroundColor: colors.text }} />
-      </View> : null,
-      body: <><Ruler key="meta" label="Meta de peso" unit="kg" value={target} min={35} max={250} onChange={(v) => set({ target: v })} />
-        {path.length > 1 ? <><LineChart values={path} height={110} startLabel={fmt1(path[0])} endLabel={`${fmt1(path[path.length - 1])} kg`} /><Muted size={13} center num>Cerca de {path.length - 1} semanas em um ritmo saudável. É uma simulação.</Muted></> : null}</> },
-    { key: 'movimento', on: physical, ask: 'Fora do treino, como é o seu dia?', mood: 'curioso', pick: true, answer: labelOf(LEVELS, draft.level), body: choice(LEVELS, draft.level, (v) => ({ level: v })) },
-    { key: 'comida', on: modules.dieta, ask: 'Tem algo que você não come? Eu tiro do cardápio.', mood: 'pensando', answer: [...avoid, restr.trim()].filter(Boolean).join(', ') || 'Como de tudo',
-      body: <>{many(AVOID.map(([k]) => k), avoid, (v) => set({ avoid: v }))}<Gap /><Field label="Outra restrição" value={restr} onChangeText={(v) => set({ restr: v })} placeholder="Outra restrição ou alergia" />{restr.trim() ? <Muted size={13} style={{ marginTop: 8 }}>O que você escreve fica anotado, mas não filtra o cardápio. Confira os ingredientes.</Muted> : null}</> },
-    { key: 'sono', on: modules.sono, ask: 'A que horas você dorme e acorda?', mood: 'sono', answer: `${draft.bed} às ${draft.wake}`, error: !validTime(draft.bed) || !validTime(draft.wake) ? 'Use o formato 23:00.' : draft.bed === draft.wake ? 'Escolha horários diferentes.' : '',
-      body: <Row style={{ gap: 12 }}>{time('bed', 'Dormir')}{time('wake', 'Acordar')}</Row> },
-    { key: 'estudo', on: modules.estudos, ask: 'Que horas é melhor para estudar?', mood: 'escuta', answer: draft.studyAt, error: validTime(draft.studyAt) ? '' : 'Use o formato 20:45.', body: <Row>{time('studyAt', 'Hora de estudar')}</Row> },
-    { key: 'trabalho', on: modules.agenda, ask: 'Tem trabalho ou aula em horário fixo? Eu não marco nada em cima.', mood: 'curioso', answer: draft.workStart && draft.workEnd ? `${draft.workStart} às ${draft.workEnd}` : 'Horário livre', skip: () => ({ workStart: '', workEnd: '' }), error: preview.error ?? '',
+    { key: 'altura', part: 2, on: physical, eyebrow: 'Encosta no batente', ask: 'Quanto você *mede?*', go: 'Pode marcar', skip: () => ({ height: '' }), error: inRange(height, 120, 230) ? '' : 'Informe a altura em centímetros, de 120 a 230.',
+      body: <DoorHeight value={height} min={120} max={230} onChange={(v) => set({ height: v })} /> },
+    { key: 'peso', part: 2, on: physical, eyebrow: 'É só um número', ask: 'Quanto você *pesa* hoje?', go: 'Esse é meu peso', skip: () => ({ weight: '', target: '' }), error: inRange(weight, 35, 250) ? '' : 'Informe um peso de 35 a 250 kg.',
+      body: <BeamScale key="peso" label="Peso" value={weight} min={35} max={250} onChange={(v) => set({ weight: v })} /> },
+    { key: 'meta', part: 2, on: physical && known && goal !== 'manutencao', eyebrow: body ? `Seu IMC hoje: ${fmt1(body.value)}. ${body.range}.` : '', ask: 'Onde você quer *chegar?*', go: 'Quero chegar lá', error: inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg.',
+      body: <><BeamScale key="meta" label="Meta de peso" value={target} min={35} max={250} onChange={(v) => set({ target: v })} note={lean ? undefined : !gap ? 'ficar onde está também vale' : `${fmt1(Math.abs(gap)).replace(',0', '')} kg a ${gap > 0 ? 'mais' : 'menos'}`} />
+        {lean ? <Muted size={14} center style={{ marginTop: 10 }}>Esse peso fica abaixo da faixa de referência para a sua altura. Converse com um médico ou nutricionista antes.</Muted> : null}</> },
+    { key: 'caminho', part: 2, on: physical && known && goal !== 'manutencao' && path.length > 1, eyebrow: 'Em um ritmo saudável', ask: `Você chega lá perto de *${arrive}*`, go: 'Quero esse caminho',
+      body: <><LineChart values={path} height={190} endLabel={`${fmt1(path[path.length - 1] ?? 0)} kg`} /><Row style={{ justifyContent: 'space-between', paddingRight: 14 }}><Muted size={13}>hoje, {fmt1(path[0] ?? 0)} kg</Muted><Muted size={13}>{arrive}</Muted></Row><Note style={{ marginTop: 6 }}>{`${fmt1(Math.abs(gap)).replace(',0', '')} kg em ${path.length - 1} ${path.length === 2 ? 'semana' : 'semanas'}`}</Note><Muted size={13} center style={{ marginTop: 14 }}>É uma simulação. O corpo de cada um responde de um jeito.</Muted></> },
+    { key: 'movimento', part: 2, on: physical, eyebrow: 'Fora do treino', ask: 'Como é o seu *dia?*', pick: true, body: choice(LEVELS, draft.level, (v) => ({ level: v })) },
+    { key: 'comida', part: 3, on: modules.dieta, eyebrow: 'Eu tiro do cardápio', ask: 'O que você *não come?*', go: avoid.length || restr.trim() ? 'Pode tirar' : 'Como de tudo',
+      body: <>{many(AVOID.map(([k]) => k), avoid, (v) => set({ avoid: v }))}<Gap h={18} /><Field label="Outra restrição" value={restr} onChangeText={(v) => set({ restr: v })} placeholder="Outra restrição ou alergia" />{restr.trim() ? <Muted size={13} center style={{ marginTop: 8 }}>O que você escreve fica anotado, mas não filtra o cardápio. Confira os ingredientes.</Muted> : null}</> },
+    { key: 'sono', part: 3, on: modules.sono, eyebrow: 'Músculo cresce dormindo', ask: 'Que horas você *dorme* e acorda?', go: 'É por aí', error: !validTime(draft.bed) || !validTime(draft.wake) ? 'Use o formato 23:00.' : draft.bed === draft.wake ? 'Escolhe horários diferentes.' : '',
+      body: <><Row style={{ gap: 12 }}>{time('bed', 'Dormir')}{time('wake', 'Acordar')}</Row>{preview.settings ? <Note delay={0} style={{ marginTop: 18 }}>{`${fmt1(preview.settings.sleepGoalMin / 60).replace(',0', '')} horas de sono`}</Note> : null}</> },
+    { key: 'estudo', part: 3, on: modules.estudos, eyebrow: 'Quando a cabeça rende', ask: 'Que horas você *estuda?*', go: 'Anota aí', error: validTime(draft.studyAt) ? '' : 'Use o formato 20:45.', body: <Row style={{ width: 170, alignSelf: 'center' }}>{time('studyAt', 'Começo')}</Row> },
+    { key: 'trabalho', part: 3, on: modules.agenda, eyebrow: 'Não marco nada em cima', ask: 'Tem trabalho ou aula em *horário fixo?*', go: 'Tenho, é esse', skip: () => ({ workStart: '', workEnd: '' }), skipLabel: 'Não tenho', error: preview.error ?? (draft.workStart ? '' : 'Preenche os dois horários ou toca em Não tenho.'),
       body: <Row style={{ gap: 12 }}>{time('workStart', 'Começa', '09:00')}{time('workEnd', 'Termina', '18:00')}</Row> },
   ];
   const steps = all.filter((s) => s.on !== false);
-  const at = Math.min(draft.step, steps.length);
-  const cur = steps[at] as Step | undefined;
+  const cur = steps[at] as Step | undefined; // passou da última: a ficha pronta
   const goals = macroTargets({ sex, ageYears: num(age), heightCm: num(height), weightKg: num(weight) }, draft.level, goal);
 
-  function advance(patch: Partial<Setup> = {}) { setHappy(true); set({ ...patch, step: at + 1 }); }
+  function advance(patch: Partial<Setup> = {}) {
+    const now = cur?.part ?? 0;
+    set({ ...patch, step: at + 1 });
+    setSeen((n) => Math.max(n, at + 1));
+    const to = steps[at + 1]?.part;
+    if (to !== undefined && to > now) setPart(to);
+  }
   const next = () => {
     if (!cur) return void finish();
     if (cur.error) return setError(cur.error);
     // A régua mostra uma sugestão: continuar aceita o que está na tela.
     advance(cur.key === 'idade' ? { age } : cur.key === 'altura' ? { height } : cur.key === 'peso' ? { weight } : cur.key === 'meta' ? { target } : {});
   };
-  const back = () => { if (saving) return; if (at) set({ step: at - 1 }); else if (router.canGoBack()) router.back(); else router.replace('/welcome'); };
+  const back = () => { if (saving) return; if (at) set({ step: Math.min(at, steps.length) - 1 }); else if (router.canGoBack()) router.back(); else router.replace('/welcome'); };
   const finish = async () => {
-    const missing = steps.findIndex((s) => s.error);
+    // Trabalho em branco é resposta válida: a pessoa tocou em Não tenho.
+    const missing = steps.findIndex((s) => s.key === 'trabalho' ? preview.error : s.error);
     if (missing >= 0) { set({ step: missing }); return setError(steps[missing].error!); }
     if (saving || !preview.settings) return;
     const previous = getState().data.profile.me;
@@ -172,34 +217,37 @@ function Chat({ initial }: { initial: Setup }) {
     } finally { setSaving(false); }
   };
 
+  const frame = { flex: 1, backgroundColor: colors.bg, width: '100%', maxWidth: 480, alignSelf: 'center' } as const;
+  if (part !== null) return <SafeAreaView style={frame}><Part key={part} n={part} onDone={() => setPart(null)} /></SafeAreaView>;
+  const lines = ([
+    ['Nome', name.trim()], physical && ['Objetivo', labelOf(GOALS, goal).toLowerCase()], modules.treino && ['Treino', labelOf(TYPES, type).toLowerCase()],
+    modules.treino && ['Dias', `${DAYS.filter(([d]) => days.includes(d)).map(([, l]) => l.toLowerCase()).join(', ')}, às ${draft.trainAt}`],
+    modules.dieta && ['Comida', `${fmtInt(goals.kcal)} kcal, ${goals.proteinG} g de proteína`], modules.sono && ['Sono', `das ${draft.bed} às ${draft.wake}`], modules.estudos && ['Estudo', `às ${draft.studyAt}`],
+  ] as (false | [string, string])[]).filter((x) => !!x);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+    <SafeAreaView style={frame}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Row style={{ paddingHorizontal: 10, paddingTop: 8, gap: 12 }}>
+        <Row style={{ paddingLeft: 10, paddingRight: 54, paddingTop: 8, gap: 8 }}>
           <IconButton label="Voltar" name="chevron-back" onPress={back} />
-          <View style={{ flex: 1 }}><ProgressTop value={at / steps.length} /></View>
-          <Muted size={14} num numberOfLines={1} style={{ width: 72, textAlign: 'right', paddingRight: 8 }}>{Math.min(at + 1, steps.length)} de {steps.length}</Muted>
+          <View accessible accessibilityRole="progressbar" accessibilityLabel={`Pergunta ${Math.min(at + 1, steps.length)} de ${steps.length}`} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: colors.surface3 }}><View style={{ height: 3, borderRadius: 2, width: `${Math.min(1, at / steps.length) * 100}%`, backgroundColor: colors.text }} /></View>
         </Row>
-        {at === 0 ? <PyreHero mood="feliz" size={230} style={{ alignSelf: 'center' }} /> : !cur ? <PyreHero mood="feliz" size={220} style={{ alignSelf: 'center' }} />
-          : <PyreFace size={92} mood={error ? 'surpreso' : happy ? 'feliz' : cur.mood} style={{ alignSelf: 'center', marginTop: 2 }} />}
-        <ScrollView ref={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: at > 0 })} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', padding: 20, gap: 12 }}>
-          {steps.slice(0, at).map((s, i) => <View key={s.key} style={{ gap: 8 }}>
-            <Muted size={15} style={{ maxWidth: '84%' }}>{s.ask}</Muted>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Mudar resposta: ${s.answer}`} onPress={() => set({ step: i })} style={{ alignSelf: 'flex-end', maxWidth: '84%', backgroundColor: colors.text, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 11 }}><Txt weight="semibold" color={colors.onLight}>{s.answer}</Txt></Pressable>
-          </View>)}
-          <Reveal key={cur?.key ?? 'fim'}><View style={{ gap: 14 }}>
-            {cur?.extra}
-            <Txt size={27} weight="bold" accessibilityRole="header">{cur ? cur.ask : `Tudo certo, ${name.trim().split(' ')[0]}!`}</Txt>
-            {!cur ? <View style={{ gap: 8 }}>
-              <Txt size={16}>{[modules.treino && `${days.length} ${days.length === 1 ? 'treino' : 'treinos'} por semana`, modules.dieta && `~${fmtInt(goals.kcal)} kcal e ${goals.proteinG} g de proteína por dia`, modules.sono && `sono das ${draft.bed} às ${draft.wake}`].filter(Boolean).join('  ·  ')}</Txt>
-              <Muted size={14}>{known || !physical ? '' : 'Sem peso e altura, uso valores de referência. '}Tudo pode mudar depois no perfil. São estimativas e não substituem um profissional.</Muted></View> : null}
+        <ScrollView key={cur?.key ?? 'fim'} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 18, gap: 28 }}>
+          <Reveal><View style={{ gap: 6 }}>
+            <Muted size={15} weight="semibold" center>{cur ? cur.eyebrow : 'Tudo anotado'}</Muted>
+            <Ask kind={cur?.circle ? 'circulo' : 'risco'}>{cur ? cur.ask : `Tá pronta, *${first}*`}</Ask>
           </View></Reveal>
+          {cur?.art ? <Figure move={cur.art} size={150} speed={0.7} style={{ alignSelf: 'center', marginVertical: -8 }} /> : null}
+          <View>{cur ? cur.body : <Reveal from="escala"><Paper holes tilt={-1.6} style={{ paddingBottom: 24 }}>
+            <Txt size={13} weight="bold" color={colors.onLight} style={{ letterSpacing: 1, marginBottom: 6 }}>FICHA DE TREINO</Txt>
+            {lines.map(([l, v]) => <PaperLine key={l} label={l}>{v}</PaperLine>)}
+            <View style={{ position: 'absolute', right: 10, top: -22, transform: [{ rotate: '9deg' }] }}><PyreFace mood="feliz" size={84} /></View>
+          </Paper></Reveal>}</View>
+          {!cur ? <Muted size={13} center>{known || !physical ? '' : 'Sem peso e altura, uso valores de referência. '}Dá pra mudar tudo depois no perfil. São estimativas e não substituem um profissional.</Muted> : null}
         </ScrollView>
-        <View style={{ padding: 20, paddingTop: 14, gap: 12, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: colors.surface }}>
-          {error ? <Txt accessibilityRole="alert" size={14} color={colors.danger}>{error}</Txt> : null}
-          <View key={cur?.key ?? 'fim'}>{cur?.body}</View>
-          {cur?.pick ? null : <Button title={cur ? 'Continuar' : 'Montar meu dia'} loading={saving} onPress={next} />}
-          {cur?.skip ? <Button title={cur.key === 'trabalho' ? 'Não tenho' : 'Prefiro não dizer'} variant="ghost" small onPress={() => advance(cur.skip!())} /> : null}
+        <View style={{ paddingHorizontal: 24, paddingTop: 10, paddingBottom: 16, gap: 4 }}>
+          {error ? <Txt accessibilityRole="alert" size={14} center color={colors.danger} style={{ marginBottom: 8 }}>{error}</Txt> : null}
+          {cur?.pick ? null : <Button testID="seguir" title={cur ? cur.go ?? 'Continuar' : 'Começar'} variant="light" loading={saving} onPress={next} />}
+          {cur?.skip ? <Button title={cur.skipLabel ?? 'Prefiro não dizer'} variant="outline" small style={{ alignSelf: 'center' }} plain onPress={() => advance(cur.skip!())} /> : null}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

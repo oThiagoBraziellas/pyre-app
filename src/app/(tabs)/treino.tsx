@@ -5,7 +5,8 @@ import { adjustLoad, paceLabel, WEEKLY_SETS } from '@/engines';
 import { templateForDay } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmt1, fmtInt, longDate, mmss, weekOf, weekdayOf } from '@/state/time';
-import { fitTitle, Bar, Button, Card, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
+import { fitTitle, Bar, Button, Card, Gap, Icon, ListItem, Muted, Press, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
+import { Mark, Note, Paper } from '@/ui/Caneta';
 import { useDayPlan, useNow, useSleepState } from '@/ui/hooks';
 import { Columns } from '@/ui/layout/Columns';
 import { HubBar } from '@/ui/layout/Hub';
@@ -70,6 +71,7 @@ export default function Treino() {
         { icon: 'barbell', label: 'Carga', value: `${fmtInt(volume)} kg`, note: target.kg ? `de ${fmtInt(target.kg)}` : undefined, part: volume / target.kg },
         { icon: 'time', label: 'Tempo', value: `${fmtInt(shownMin)} min`, note: target.min ? `de ${target.min}` : undefined, part: minutes / target.min },
       ]} />
+      {!done.length && !runs.length ? <Note arrow="cima" color={colors.textMuted} style={{ marginTop: 10 }}>termina o primeiro treino e isso aqui enche</Note> : null}
       <Gap h={20} />
       <Columns main={<>
         {open.map((s) => (
@@ -83,8 +85,8 @@ export default function Treino() {
             <Row style={{ gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Muted size={14}>{day === now.date ? 'Hoje' : longDate(day)}</Muted>
-                <Txt size={fitTitle(shown.title, 28)} weight="semibold" style={{ marginTop: 4 }}>{shown.title}</Txt>
-                <Muted num style={{ marginTop: 6 }}>{shown.exercises.reduce((n, e) => n + e.sets.length, 0)} séries · ~{shown.estMin} min</Muted>
+                <Mark style={{ alignSelf: 'flex-start', marginTop: 4 }}><Txt size={fitTitle(shown.title, 30)} weight="bold">{shown.title}</Txt></Mark>
+                <Muted num style={{ marginTop: 16 }}>{shown.exercises.reduce((n, e) => n + e.sets.length, 0)} séries · ~{shown.estMin} min</Muted>
               </View>
               <ExerciseFigure name={shown.exercises[0]?.name} size={170} />
             </Row>
@@ -116,11 +118,11 @@ export default function Treino() {
         ) : null}
         <Gap h={12} />
         <Section title="Minhas fichas" right={<Button title="Nova" icon="add" variant="ghost" small onPress={() => router.push('/treino/ficha/novo')} />} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{templates.map((t) => (
-          <View key={t.id} style={{ flexGrow: 1, flexBasis: '45%' }}><Card style={{ minHeight: 138, justifyContent: 'space-between' }} onPress={() => router.push(`/treino/ficha/${t.id}`)}>
-            <ThumbStack names={t.exercises.map((e) => e.name)} size={42} />
-            <View style={{ marginTop: 14 }}><Txt weight="semibold" numberOfLines={2}>{t.title}</Txt><Muted size={12} num>{t.exercises.length} exercícios · ~{t.estMin} min</Muted></View>
-          </Card></View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 }}>{templates.map((t, i) => (
+          <View key={t.id} style={{ flexGrow: 1, flexBasis: '45%' }}><Press accessibilityRole="button" accessibilityLabel={`Abrir ficha ${t.title}`} onPress={() => router.push(`/treino/ficha/${t.id}`)}><Paper tilt={i % 2 ? 0.9 : -0.9} style={{ minHeight: 150, padding: 14, justifyContent: 'space-between' }}>
+            <ThumbStack paper max={2} names={t.exercises.map((e) => e.name)} size={44} />
+            <View style={{ marginTop: 8 }}><Txt size={25} weight="hand" color={colors.accent} numberOfLines={2}>{t.title}</Txt><Txt size={12} weight="medium" color={colors.paperText} style={{ borderTopWidth: 1, borderColor: colors.paperLine, paddingTop: 5, marginTop: 3 }}>{t.exercises.length} exercícios, ~{t.estMin} min</Txt></View>
+          </Paper></Press></View>
         ))}</View>
         <Gap h={12} />
         <ListItem left={<Icon name="navigate" />} title={running ? 'Voltar para a corrida' : 'Correr'} subtitle="Distância, ritmo e trajeto por GPS" onPress={() => router.push('/corrida')} />
