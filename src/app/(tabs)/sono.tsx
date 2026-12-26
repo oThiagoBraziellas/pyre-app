@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { goBack } from '@/ui/nav';
 import { apiConfigured, fn } from '@/integration/api';
 import type { EnergyLevel } from '@/engines/types';
 import { earlierBed, sleepDebt } from '@/engines';
@@ -9,10 +8,12 @@ import { eventsForDay, minOfDay, nightsByDate } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { addDays, dur, hm, parseHM, todayISO, WEEK_SHORT, weekdayOf } from '@/state/time';
 import { BarChart } from '@/ui/charts';
-import { Button, Card, Chip, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
+import { Button, Card, Chip, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, Txt } from '@/ui/components';
 import { useSleepState } from '@/ui/hooks';
 import { Hora } from '@/ui/Hora';
+import { HubBar } from '@/ui/layout/Hub';
 import { Reveal } from '@/ui/motion';
+import { Palco } from '@/ui/Palco';
 import { colors } from '@/ui/theme';
 
 const isoOf = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -56,7 +57,9 @@ export default function Sono() {
 
   return (
     <Screen>
-      <TopBar scene="dormir" title="Sono" onBack={() => goBack('/evolucao')} />
+      <HubBar title="Sono" note={st.night ? `${dur(st.night.minutes)} na última noite` : undefined} />
+      <Palco move="dormir" title={early ? `Hoje, deite às ${hm(early.bed)}` : `Deitar às ${hm(settings.bedtimeMin)}`} note={`Acordar às ${hm(early?.wake ?? settings.wakeMin)}`} art={176} />
+      <Gap h={14} />
       <Reveal><Card style={{ overflow: 'hidden', padding: 22 }}>
       {st.night ? <>
         <Txt size={48} num>{dur(st.night.minutes)}</Txt>

@@ -65,14 +65,27 @@ def steam(a, x, y, i, h=52):
         s = 1 if (i + k) % 2 else -1; u = -6 * ((i + k) % 3)
         a.line(curve([(x + dx, y + u), (x + dx + 8 * s, y - h / 3 + u), (x + dx - 8 * s, y - 2 * h / 3 + u), (x + dx + 5 * s, y - h + u)]), w=4)
 def table(a, y, x0=20, x1=492): a.wipe(box(0, y, 512, 512)); a.solid(box(x0, y, x1, y + 20)); a.line([(x0 + 34, y + 20), (x0 + 34, 506)], [(x0 + 52, y + 20), (x0 + 52, 506)], [(x1 - 34, y + 20), (x1 - 34, 506)], [(x1 - 52, y + 20), (x1 - 52, 506)])
+def bust(cut=(), nod=0):
+    """Pessoa sentada de frente. A cabeça do original é comprida demais: sai e entra uma na proporção das outras cenas."""
+    a = Art().body('russo-2', 1.34, 14, -52, cut=[box(274, 225, 512, 512), box(140, 0, 215, 131), *cut])
+    a.solid(curve([(252, 30 + nod), (278, 38 + nod), (290, 66 + nod), (286, 100 + nod), (270, 128 + nod), (252, 135 + nod), (234, 128 + nod), (218, 100 + nod), (214, 66 + nod), (226, 38 + nod)], True)); return a
+def limb(a, p, q, r0, r1):
+    t = math.atan2(q[1] - p[1], q[0] - p[0]); n = (-math.sin(t), math.cos(t))
+    side = lambda c, r, k: (c[0] + k * r * n[0], c[1] + k * r * n[1])
+    mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); rm = max(r0, r1) * 1.1
+    a.wipe([side(p, r0, 1), side(mid, rm, 1), side(q, r1, 1), side(q, r1, -1), side(mid, rm, -1), side(p, r0, -1)])
+    a.line(curve([side(p, r0, 1), side(mid, rm, 1), side(q, r1, 1)]), curve([side(p, r0, -1), side(mid, rm, -1), side(q, r1, -1)]))
+def arm(a, shoulder, elbow, hand):
+    limb(a, shoulder, elbow, 25, 20); a.solid(ell(*elbow, 20, 20)); limb(a, elbow, hand, 20, 13); a.wipe(ell(*elbow, 17, 17)); a.solid(ell(*hand, 17, 15))
 def comer(i):
-    a = Art().body('russo-2', 1.34, 14, -52, cut=[box(274, 225, 512, 512)]); table(a, 384)
+    a = bust(cut=[box(230, 150, 300, 262), box(206, 262, 300, 330)], nod=[3, 0, -1][i])
+    table(a, 384)
     a.solid(curve([(166, 384), (176, 362), (252, 354), (328, 362), (338, 384)]) + [(166, 384)])  # prato fundo com comida
     a.solid(curve([(192, 360), (206, 332), (236, 338), (252, 322), (280, 336), (302, 334), (314, 360)])); a.line(curve([(222, 350), (236, 344), (248, 350)]), curve([(268, 352), (282, 344), (294, 350)]), w=3.6)
-    steam(a, 252, 312, i, 40)
-    up = [0, -10, -4][i]
-    a.line([(84, 384), (84, 300 + up)], [(72, 268 + up), (72, 286 + up), (84, 300 + up), (96, 286 + up), (96, 268 + up)], [(84, 268 + up), (84, 300 + up)])  # garfo
-    a.solid([(414, 384), (406, 312), (454, 312), (446, 384)]); a.line([(410, 336 - 2 * i), (450, 336 - 2 * i)])
+    elbow, (x, y), tip = [((382, 300), (326, 330), (286, 344)), ((394, 288), (338, 226), (300, 210)), ((396, 256), (312, 146), (270, 116))][i]  # prato, meio do caminho, boca
+    a.line(curve([(314, 177), (340, 174), (357, 190)])); arm(a, (338, 202), elbow, (x, y)); a.line([(x - 8, y), tip], w=6)
+    if i: a.solid(ell(tip[0], tip[1], 11, 9))
+    a.solid([(414, 384), (406, 312), (454, 312), (446, 384)]); a.line([(410, 338), (450, 338)])
     return a
 
 def cozinhar(i):
@@ -162,7 +175,7 @@ def vencer(i):
     return a
 
 def trabalhar(i):
-    a = Art().body('russo-2', 1.34, 14, -52, cut=[box(274, 225, 512, 512)]); table(a, 384)
+    a = bust(nod=[0, 5, 2][i]); table(a, 384)
     a.solid([(150, 384), (164, 268), (340, 268), (354, 384)]); a.solid(ell(252, 324, 11, 13))
     a.solid([(414, 384), (410, 334), (454, 334), (450, 384)]); a.line(ell(456, 356, 13, 12, -80, 80)); steam(a, 432, 322, i, 34)
     a.line([(40, 376), (98, 376)], [(46, 366), (92, 366)], [(40, 356), (98, 356)], [(40, 356), (40, 384)], [(98, 356), (98, 384)]); return a

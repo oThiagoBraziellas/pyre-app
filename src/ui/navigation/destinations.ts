@@ -1,20 +1,23 @@
 import type { ModuleKey } from '@/state/models';
 import type { IconName } from '../components';
 
-// Treino é o centro; os outros módulos são registros rápidos em volta dele.
+// A casinha é das pessoas; cada módulo tem a sua aba e o Perfil guarda o que é só meu.
 export const destinations = [
-  { key: 'hoje', title: 'Hoje', icon: 'today-outline' },
+  { key: 'inicio', title: 'Início', icon: 'home-outline' },
   { key: 'treino', title: 'Treino', icon: 'barbell-outline', module: 'treino' },
   { key: 'dieta', title: 'Comida', icon: 'restaurant-outline', module: 'dieta' },
+  { key: 'comunidade', title: 'Comunidade', icon: 'people-outline' },
+  { key: 'sono', title: 'Sono', icon: 'moon-outline', module: 'sono' },
   { key: 'estudos', title: 'Estudos', icon: 'book-outline', module: 'estudos' },
-  { key: 'evolucao', title: 'Evolução', icon: 'stats-chart-outline' },
+  { key: 'perfil', title: 'Perfil', icon: 'person-outline' },
 ] as const satisfies readonly { key: string; title: string; icon: IconName; module?: ModuleKey }[];
 
 export const visible = (modules?: Record<ModuleKey, boolean>) =>
   destinations.filter((d) => !('module' in d) || !modules || modules[d.module]);
 
-export function section(route: string) {
-  if (['agenda', 'planejamento'].includes(route)) return 'hoje';
-  if (route === 'corrida') return 'treino';
-  return ['progresso', 'sono'].includes(route) ? 'evolucao' : route;
-}
+const PARENT: Record<string, string> = {
+  hoje: 'inicio', agenda: 'inicio', planejamento: 'inicio', avisos: 'inicio', conversas: 'inicio', conversa: 'inicio', assistente: 'inicio',
+  publicar: 'comunidade', post: 'comunidade', pessoa: 'comunidade', clube: 'comunidade',
+  corrida: 'treino', evolucao: 'perfil', progresso: 'perfil', medidas: 'perfil', conta: 'perfil',
+};
+export const section = (route: string) => PARENT[route] ?? route;

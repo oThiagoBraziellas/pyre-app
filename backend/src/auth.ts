@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import type { Pool } from 'pg';
+import { leaveSocialInTransaction } from './social.ts';
 import { type MailSender, resetMail } from './email.ts';
 import { HttpError, bad, isObject } from './http.ts';
 
@@ -205,7 +206,16 @@ export async function deleteAccount(d: AuthDeps, userId: string, body: unknown) 
   const row = r.rows[0];
   if (!row) throw new HttpError(401, 'token_invalido', 'Conta não encontrada.');
   if (!(await bcrypt.compare(password, row.password_hash))) throw new HttpError(401, 'senha_incorreta', 'Senha incorreta.');
-  await d.pool.query('delete from users where id = $1', [userId]);
+  const client = await d.pool.connect();
+  try {
+    await client.query('begin');
+    await leaveSocialInTransaction(client, userId);
+    await client.query('delete from users where id=$1', [userId]);
+    await client.query('commit');
+  } catch (e) {
+    await client.query('rollback').catch(() => {});
+    throw e;
+  } finally { client.release(); }
   await d.pool.query('update audit_log set user_id = null, ip = null where user_id = $1', [userId]);
   await audit(d.pool, null, 'delete_account');
   return { deleted: true };

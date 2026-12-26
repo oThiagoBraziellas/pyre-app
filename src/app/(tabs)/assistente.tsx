@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { answer, permission, type Answer, type Access, type Proposal } from '@/engines/assistant';
@@ -13,6 +13,7 @@ import { Bar, Button, Card, Field, Icon, IconButton, Muted, Row, Screen, Sheet, 
 import { useDayPlan, useNow } from '@/ui/hooks';
 import { PyreFace, PyreHero } from '@/ui/mascot';
 import { Reveal } from '@/ui/motion';
+import { BarSpace } from '@/ui/layout/bar';
 import { colors, font, radius } from '@/ui/theme';
 
 const examples = [
@@ -38,6 +39,7 @@ export default function Assistant() {
 }
 
 function Conversation() {
+  const bar = useContext(BarSpace);
   const { date } = useNow();
   useDayPlan(date);
   const [access, setAccess] = useState<Access>('Analista');
@@ -156,7 +158,7 @@ function Conversation() {
           </Card>}
           {!!error && <Txt accessibilityRole="alert">{error}</Txt>}
         </ScrollView>
-        <Row style={{ gap: 8, marginHorizontal: 14, marginBottom: 16, padding: 6, paddingLeft: 16, backgroundColor: colors.surface3, borderRadius: radius.lg }}>
+        <Row style={{ gap: 8, marginHorizontal: 14, marginBottom: bar ? bar - 4 : 16, padding: 6, paddingLeft: 16, backgroundColor: colors.surface3, borderRadius: radius.lg }}>
           <TextInput testID="composer" accessibilityLabel="Mensagem para o assistente" value={input} onChangeText={setInput} maxLength={500}
             placeholder="Escreva seu pedido" placeholderTextColor={colors.textMuted} returnKeyType="send"
             onSubmitEditing={() => ask(input)} style={{ flex: 1, minWidth: 0, fontSize: 16, height: 44, color: colors.text, fontFamily: font.regular }} />

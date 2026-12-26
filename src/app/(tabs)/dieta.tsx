@@ -92,7 +92,7 @@ export default function Dieta() {
       <HubBar title="Comida" note={`${loggedDays} de 7 dias com registro`} />
       <Barra items={[
         { icon: 'flame', label: 'Calorias', value: fmtInt(kcalNow), note: `de ${fmtInt(g.kcal)}`, part: eaten.kcal / g.kcal },
-        macro('fish', 'Proteína', eaten.proteinG, g.proteinG), macro('leaf', 'Carboidrato', eaten.carbsG, g.carbsG), macro('nutrition', 'Gordura', eaten.fatG, g.fatG),
+        macro('fish', 'Proteína', eaten.proteinG, g.proteinG), macro('leaf', 'Carbo', eaten.carbsG, g.carbsG), macro('nutrition', 'Gordura', eaten.fatG, g.fatG),
       ]} />
       <Gap h={18} />
       <Palco move={meals.length ? 'comer' : 'cozinhar'} titleSize={30} title={eaten.kcal <= g.kcal ? `Ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}

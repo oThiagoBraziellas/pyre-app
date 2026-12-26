@@ -46,7 +46,7 @@ export function Ator({ move, size, speed = 0.8, color, label = 'Figura animada. 
 }
 
 /** O palco: painel azul com a figura em ação e o texto à esquerda. É a assinatura visual do app. */
-export function Palco({ move, title, note, art = 148, titleSize = 34, lift = 28, children, bottom, style }: { /** quanto a figura sobe ao lado do cabeçalho; 0 quando há botão à direita */ lift?: number; move: ArtKey; title?: string; note?: string; art?: number; titleSize?: number; children?: React.ReactNode; bottom?: React.ReactNode; style?: ViewStyle }) {
+export function Palco({ move, title, note, art = 148, titleSize = 34, lift = 28, children, bottom, style, still }: { /** dentro de um cartão que já é botão: a figura não recebe toque */ still?: boolean; /** quanto a figura sobe ao lado do cabeçalho; 0 quando há botão à direita */ lift?: number; move: ArtKey; title?: string; note?: string; art?: number; titleSize?: number; children?: React.ReactNode; bottom?: React.ReactNode; style?: ViewStyle }) {
   const { width } = useWindowDimensions();
   const actor = width < 360 ? Math.round(art * 0.78) : art;
   // Palavra nunca quebra no meio: a fonte condensada ocupa cerca de meio corpo por letra.
@@ -60,7 +60,7 @@ export function Palco({ move, title, note, art = 148, titleSize = 34, lift = 28,
         {title ? <Txt size={size} weight="display" color={colors.onPrimary} accessibilityRole="header">{title}</Txt> : null}
         {note ? <Txt size={14} weight="medium" color={colors.onPrimary} num>{note}</Txt> : null}
       </View>
-      <Ator move={move} size={actor} color={colors.onPrimary} />
+      {still ? <Figure move={move} size={actor} speed={0.8} color={colors.onPrimary} /> : <Ator move={move} size={actor} color={colors.onPrimary} />}
     </View>
     {bottom}
   </View>;

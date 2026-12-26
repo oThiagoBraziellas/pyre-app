@@ -7,6 +7,11 @@ Decisões do Thiago em 26/12/2026: identidade própria (nada de parecer cópia d
 - **Barra de anilhas** (`src/ui/Ring.tsx`): o progresso do dia carrega a barra. Substitui anéis no resumo.
 - Título nunca quebra no meio da palavra: o `Palco` calcula o corpo pela largura.
 
+## Navegação
+- Barra flutuante com sete abas, só ícones com nome acessível: Início, Treino, Comida, Comunidade, Sono, Estudos e Perfil. Módulo desligado some. O conteúdo reserva espaço por `BarSpace` (`src/ui/layout/bar.ts`).
+- Início abre em Explorar e Clubes, com busca, conversas e notificações no topo. "Seus cartões" é escolhido e ordenado pela pessoa (`settings.cards`).
+- Fotos de banco (`assets/fotos`, CC0) só em "Para se inspirar", com crédito. Nunca como se fossem usuários.
+
 ## Cor (`src/ui/theme.ts`)
 - Preto puro, branco e um azul só. Sem brilho, sem degradê, sem segunda cor de destaque.
 - `accent`: ação principal, agora e progresso. Texto em cima usa `onPrimary`.

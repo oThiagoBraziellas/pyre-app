@@ -69,7 +69,7 @@ export default function Evolucao() {
       <Palco move={year ? 'vencer' : 'terra'} title={year ? `${year} ${year === 1 ? 'treino' : 'treinos'} em ${date.slice(0, 4)}` : 'O primeiro é o mais difícil'} note={streak.weeks ? `${streak.weeks} ${streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : undefined}
         bottom={year ? <View style={{ marginTop: 14 }}><Tally n={year} width={290} size={22} color={colors.onPrimary} /></View> : null} />
       <Muted size={14} style={{ marginVertical: 12 }}>{streak.forgiven ? 'Uma semana parada foi perdoada e a sequência continua.' : `Meta: ${goal} dias por semana. Uma falha a cada quatro semanas não quebra a sequência.`}</Muted>
-      <Card><BarChart bars={bars} goal={goal} height={210} /></Card>
+      {bars.some((x) => x.value) ? <Card><BarChart bars={bars} goal={goal} height={210} /></Card> : null}
       {tons.some((x) => x.value) ? <><Section title="Carga por semana" right={<Muted size={13}>em toneladas</Muted>} /><Card><BarChart bars={tons} height={170} /></Card></> : null}
     </> : null}
     <Gap h={24} />
@@ -77,10 +77,11 @@ export default function Evolucao() {
     <Row style={{ flexWrap: 'wrap', gap: 6 }}>{PERIODS.map(([n, label]) => <Chip key={n} label={label} active={n === days} onPress={() => setDays(n)} />)}</Row>
     <Gap />
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-      {rows.map(([key, label, format]) => (
+      {rows.filter(([key]) => now[key] || before[key]).map(([key, label, format]) => (
         <View key={key} style={{ flexGrow: 1, flexBasis: '45%' }}><Tile icon={ICON[key]} title={label} value={now[key] ? format(now[key]) : '–'} note={before[key] ? `antes: ${format(before[key])}` : undefined} /></View>
       ))}
     </View>
+    {!rows.some(([key]) => now[key] || before[key]) ? <Muted>Nada anotado neste período. O que você registrar aparece aqui.</Muted> : null}
     {on?.treino && records.length ? <><Section title="Recordes" />
       {records.map(([name, b]) => <Row key={name} style={{ gap: 12, minHeight: 70, borderBottomWidth: 1, borderColor: colors.border }}><ExerciseThumb name={name} size={56} />
         <Txt weight="semibold" style={{ flex: 1 }}>{name}</Txt><Txt size={20} num>{fmt1(b.weightKg)} kg<Muted size={13}> × {b.reps}</Muted></Txt></Row>)}</> : null}

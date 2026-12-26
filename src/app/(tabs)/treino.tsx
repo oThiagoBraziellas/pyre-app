@@ -98,7 +98,7 @@ export default function Treino() {
                   <View style={{ flex: 1 }}><Txt size={16} weight="semibold" numberOfLines={1}>{e.name}</Txt><Muted size={14} num>{e.sets.length} × {amount(e.name, e.sets[0]?.reps ?? 0, true)}{e.sets[0]?.weightKg ? ` · ${fmt1(e.sets[0].weightKg)} kg` : ''}</Muted></View>
                 </Row></Reveal>
               ))}
-              {shown.exercises.length > 3 ? <Muted size={14} center>e mais {shown.exercises.length - 3}</Muted> : null}
+              {shown.exercises.length > 3 ? <Button title={`Ver os ${shown.exercises.length} exercícios`} variant="ghost" small onPress={() => router.push(`/treino/ficha/${shown.id}`)} /> : null}
             </View>
           </Reveal>
         ) : !isTrainingDay ? (

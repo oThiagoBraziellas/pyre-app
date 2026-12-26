@@ -210,7 +210,7 @@ function Perguntas({ initial }: { initial: Setup }) {
       seedFromOnboarding(profile, preview.settings);
       await setMeta(DRAFT_KEY, null);
       getState().setOnboarded(true);
-      router.replace('/hoje');
+      router.replace('/inicio');
     } catch {
       setError('Não foi possível concluir. Verifique o espaço livre e tente novamente.');
     } finally { setSaving(false); }

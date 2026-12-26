@@ -1,11 +1,12 @@
 """Prepara os desenhos dos exercícios: traço com a mesma espessura em todos os quadros.
 uso: exercise-art.py <workout-guide/packages/workout-guide/assets> <everkinetic/data> <mapa.json> <destino>
-Mapa: chave do app -> pasta do Workout Guide, "pasta#2" (um quadro só) ou "@nome" do Everkinetic. Licença CC BY-SA 4.0."""
+Mapa: chave do app -> pasta do Workout Guide, "pasta#1,2" (só estes quadros, quando outro muda de ângulo) ou "@nome" do Everkinetic. Licença CC BY-SA 4.0."""
 import json, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from scipy.ndimage import distance_transform_edt
 from skimage.morphology import closing, dilation, disk, remove_small_objects, skeletonize
 A, E, MAP, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
 SIDE, THUMB, WORK, PAD = 512, 192, 1152, 40
@@ -21,12 +22,25 @@ def save(line, side, out):
     s = Image.fromarray((line * 255).astype('uint8')).resize((side, side), Image.LANCZOS).point(lambda v: round(v / 17) * 17)
     Image.merge('RGBA', [Image.new('L', s.size, 255)] * 3 + [s]).save(out, lossless=True, method=6)
 
+def zoom(x, k=1 / 0.9):
+    h, w = x.shape; i = Image.fromarray(x).resize((round(w * k), round(h * k)), Image.LANCZOS)
+    x0, y0 = (i.width - w) // 2, (i.height - h) // 2
+    return np.asarray(i.crop((x0, y0, x0 + w, y0 + h)))
+
+def same_size(a):
+    """No original, o quadro 1 de muitos exercícios vem a 90% do tamanho: fica com o que melhor casa com o quadro seguinte."""
+    if len(a) < 2: return a
+    far = distance_transform_edt(a[1] <= 110)
+    off = lambda x: np.minimum(far[x > 110], 25).mean()
+    big = zoom(a[0]); return [big, *a[1:]] if off(big) < off(a[0]) * 0.9 else a
+
 def one(item):
     key, src = item
     if src[0] == '@': fs, ink = [E / f'src/images-web/{src[1:]}-{n}.png' for n in (1, 2)], True
     else:
-        name, _, only = src.partition('#'); fs, ink = [A / name / f'frame-{n}.png' for n in ([only] if only else (1, 2, 3))], False
+        name, _, only = src.partition('#'); fs, ink = [A / name / f'frame-{n}.png' for n in (only.split(',') if only else (1, 2, 3))], False
     a = [alpha(f, ink) for f in fs]
+    if not ink and fs[0].stem == 'frame-1': a = same_size(a)
     h, w = max(x.shape[0] for x in a), max(x.shape[1] for x in a)
     a = [np.pad(x, ((0, h - x.shape[0]), (0, w - x.shape[1]))) for x in a]
     ys, xs = np.where(np.max(a, 0) > 90)  # mesmo recorte nos quadros: o corpo não pula

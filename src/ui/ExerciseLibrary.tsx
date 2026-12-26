@@ -46,7 +46,7 @@ export function ExerciseLibrary({ onAdd, muscle = 'Todos' }: { onAdd?: (exercise
   );
   return (
     <View style={{ flexShrink: 1 }}>
-      <Field placeholder="Buscar exercício, músculo ou aparelho" value={query} onChangeText={setQuery} />
+      <Field label="Buscar exercício, músculo ou aparelho" placeholder="Exercício ou músculo" value={query} onChangeText={setQuery} />
       <Gap h={10} />
       {chips(groups, group, setGroup)}
       {chips(EQUIPS, equip, v => setEquip(v === equip ? '' : v))}

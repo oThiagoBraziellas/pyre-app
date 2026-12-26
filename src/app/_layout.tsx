@@ -15,6 +15,7 @@ import { startHealthSync } from '@/health';
 import { startWatch } from '@/watch';
 import { useReminders } from '@/state/reminders';
 import { recoverRun } from '@/run/tracker';
+import { useSocial } from '@/ui/social/state';
 import { colors } from '@/ui/theme';
 
 export default function RootLayout() {
@@ -41,6 +42,10 @@ function AppRoot() {
   useEffect(() => (ready ? startHealthSync() : undefined), [ready]);
   useEffect(() => (ready ? startWatch() : undefined), [ready]);
   useReminders();
+  // Conversa e notificação novas acendem o ponto em qualquer tela.
+  const user = useStore((s) => s.auth?.userId);
+  const loadSocial = useSocial((s) => s.load);
+  useEffect(() => { void loadSocial(); if (!user || !ready) return; const id = setInterval(() => void loadSocial(), 60000); return () => clearInterval(id); }, [loadSocial, user, ready]);
 
   return (
     <SafeAreaProvider>

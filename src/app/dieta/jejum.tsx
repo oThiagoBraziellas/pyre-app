@@ -35,7 +35,7 @@ export default function Jejum() {
           <Muted num>{st ? st.done ? 'Meta cumprida' : `até ${hm(minOfDay(st.endsAt))}` : 'sua meta'}</Muted>
         </Ring>
       </View>
-      {!open ? <Row style={{ gap: 8, justifyContent: 'center' }}>{GOALS.map((g) => <Chip key={g} label={`${g} horas`} active={g === goalH} onPress={() => setGoal(g)} />)}</Row> : null}
+      {!open ? <Row style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>{GOALS.map((g) => <Chip key={g} label={`${g} horas`} active={g === goalH} onPress={() => setGoal(g)} />)}</Row> : null}
       <Muted size={14} center style={{ marginTop: 18 }}>Jejum não emagrece mais do que comer a mesma quantidade no dia todo. Não faça se estiver grávida ou amamentando, se tiver diabetes ou histórico de transtorno alimentar, sem orientação.</Muted>
       <Gap />
       {fasts.some((f) => f.endedAt) ? <><Section title="Últimos" />{fasts.filter((f) => f.endedAt).slice(0, 7).map((f) => { const s = fastState(f, now.ms); return <ListItem key={f.id} title={span(s.hours)} subtitle={`${todayISO(new Date(f.startedAt)).split('-').reverse().join('/')} · meta de ${f.goalH} horas`} right={<Txt size={14} weight="semibold" color={s.done ? colors.accent : colors.textMuted}>{s.done ? 'Cumprida' : `${Math.round(s.value * 100)}%`}</Txt>} />; })}</> : null}

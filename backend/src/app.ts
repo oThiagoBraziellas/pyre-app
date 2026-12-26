@@ -10,6 +10,7 @@ import { HttpError, clientIp, isObject, readJson, send, sendError } from './http
 import { RateLimiter } from './ratelimit.ts';
 import { type Resolver, fetchIcs } from './ssrf.ts';
 import * as sync from './sync.ts';
+import { registerSocial } from './social.ts';
 
 export interface Deps {
   pool: Pool;
@@ -112,6 +113,8 @@ export function createApp(deps: Deps) {
   add('POST', '/fn/sleep-intake', async (c) =>
     ok(await fn.sleepIntake(pool, c.url.searchParams.get('t'), await c.body())),
   );
+
+  registerSocial(add, pool);
 
   return async function handle(req: IncomingMessage, res: ServerResponse) {
     const started = Date.now();
