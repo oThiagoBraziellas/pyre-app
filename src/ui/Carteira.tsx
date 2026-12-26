@@ -7,7 +7,7 @@ import { Reduced } from './motion';
 import { colors, radius } from './theme';
 
 const native = Platform.OS !== 'web';
-const BY_MUSCLE: Record<string, ArtKey> = { Ombro: 'desenvolvimento', Peito: 'supino', Bíceps: 'rosca-direta', Abdômen: 'canivete', Quadríceps: 'agachamento', Costas: 'barra-fixa', Tríceps: 'paralelas', Glúteos: 'elevacao-pelvica', Posterior: 'terra', Panturrilha: 'panturrilha' };
+const BY_MUSCLE: Record<string, ArtKey> = { Ombro: 'desenvolvimento', Peito: 'supino', Bíceps: 'rosca-direta', Abdômen: 'canivete', Quadríceps: 'agachamento', Costas: 'barra-fixa', Tríceps: 'paralelas', Glúteos: 'elevacao-pelvica', Posterior: 'terra', Panturrilha: 'panturrilha', Antebraço: 'rosca-punho' };
 /** A figura que representa a pessoa: o músculo que ela escolheu, o lugar e o tipo de treino. */
 export const figureFor = (p: Pick<Profile, 'trainingType' | 'place'> & { priorityMuscles?: string[] }): ArtKey =>
   p.trainingType === 'corrida' ? 'corrida' : p.trainingType === 'esportes' ? 'salto-caixa' : BY_MUSCLE[p.priorityMuscles?.[0] ?? ''] ?? (p.place === 'casa' ? 'flexao' : 'agachamento');

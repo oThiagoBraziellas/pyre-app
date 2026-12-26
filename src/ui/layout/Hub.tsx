@@ -1,6 +1,6 @@
 import React from 'react';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Icon, IconButton, ListItem, Muted, Row, Screen, Txt, type IconName } from '../components';
 import { colors } from '../theme';
 import { Reveal } from '../motion';
@@ -10,10 +10,13 @@ import { useStore } from '@/state/store';
 import { useNow } from '../hooks';
 import { useSocial } from '../social/state';
 import { streakLabel, useTraining } from '../training';
+import { QuickMenu } from '../QuickMenu';
+import { breakpoints } from '../tokens';
 
 /** Topo igual em todo módulo: sequência de um lado; busca, conversas e notificações do outro. O Pyre abre o assistente. */
 export function HubBar({ title, note }: { title: string; note?: string }) {
   const on = useStore((s) => s.data.settings.main?.modules.treino);
+  const wide = useWindowDimensions().width >= breakpoints.desktop;
   const { date, min } = useNow();
   const { weeks } = useTraining(date).streak;
   const unread = useSocial((s) => s.unread);
@@ -24,6 +27,7 @@ export function HubBar({ title, note }: { title: string; note?: string }) {
         <Icon name={weeks ? 'flame' : 'flame-outline'} size={21} color={weeks ? colors.accent : colors.textMuted} /><Txt size={15} weight="semibold" num>{weeks}</Txt>
       </Pressable> : null}</View>
       <Row style={{ marginRight: -12 }}>
+        {wide ? null : <QuickMenu plain />}
         <IconButton name="search-outline" label="Buscar" size={22} onPress={() => router.push('/busca')} />
         <IconButton name="chatbubble-outline" label="Conversas" size={22} dot={unread.messages > 0} onPress={() => router.push('/conversas' as never)} />
         <IconButton name="notifications-outline" label="Notificações" size={23} dot={unread.notices > 0} onPress={() => router.push('/avisos')} />

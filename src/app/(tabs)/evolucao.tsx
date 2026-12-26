@@ -88,6 +88,7 @@ export default function Evolucao() {
     {tracking ? <><Gap h={24} /><Constancia date={date} entries={[done.map((s) => s.date), studies.map((s) => s.date), habits]} /></> : null}
     <Section title="Detalhes" />
     <LinkRow title="Peso" note={weight ? `${fmt1(weight.kg)} kg no último registro` : 'Registrar o primeiro peso'} icon="trending-up-outline" to="/progresso" />
+    <LinkRow title="Desafios" note="Metas com prazo, contadas sozinhas" icon="flag-outline" to="/desafios" />
     <LinkRow title="Medidas" note="Cintura, braço, coxa e outras" icon="body-outline" to="/medidas" />
     {on?.sono ? <LinkRow title="Sono" note="Horas e regularidade" icon="moon-outline" to="/sono" /> : null}
   </>} />;

@@ -8,19 +8,19 @@ import { useStore } from '@/state/store';
 export const uuid = () => globalThis.crypto?.randomUUID?.() ?? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.floor(Math.random() * 16); return (c === 'x' ? r : (r & 3) | 8).toString(16); });
 export const why = (e: unknown) => e instanceof ApiError && e.code === 'rede' ? 'Sem conexão. Esta parte precisa de internet.' : e instanceof Error ? e.message : 'Algo deu errado. Tente de novo.';
 
-interface Social { userId: string | null; status: 'carregando' | 'fora' | 'dentro' | 'erro'; error: string; me: SocialProfile | null; unread: { messages: number; notices: number }; /** muda quando algo é publicado ou apagado */ version: number; load: () => Promise<void>; setMe: (me: SocialProfile | null) => void; bump: () => void }
+interface Social { userId: string | null; status: 'carregando' | 'fora' | 'dentro' | 'erro'; error: string; me: SocialProfile | null; moderator: boolean; suspendedUntil: number | null; unread: { messages: number; notices: number; reports?: number }; /** muda quando algo é publicado ou apagado */ version: number; load: () => Promise<void>; setMe: (me: SocialProfile | null) => void; bump: () => void }
 const none = { messages: 0, notices: 0 };
 let changes = 0; // criar ou apagar o perfil invalida consultas que já estavam a caminho
 export const useSocial = create<Social>((set, get) => ({
-  userId: null, status: 'carregando', error: '', me: null, unread: none, version: 0,
+  userId: null, status: 'carregando', error: '', me: null, moderator: false, suspendedUntil: null, unread: none, version: 0,
   load: async () => {
     const userId = useStore.getState().auth?.userId ?? null;
-    if (userId !== get().userId) set({ userId, status: 'carregando', me: null, unread: none });
+    if (userId !== get().userId) set({ userId, status: 'carregando', me: null, moderator: false, suspendedUntil: null, unread: none });
     if (!userId) return;
     const turn = changes;
     try {
       const r = await social.me();
-      if (useStore.getState().auth?.userId === userId && turn === changes) set({ me: r.profile, unread: r.unread, status: r.profile ? 'dentro' : 'fora' });
+      if (useStore.getState().auth?.userId === userId && turn === changes) set({ me: r.profile, moderator: !!r.moderator, suspendedUntil: r.suspendedUntil ?? null, unread: r.unread, status: r.profile ? 'dentro' : 'fora' });
     } catch (e) {
       // Uma falha de rede no meio do uso não tira a pessoa da tela.
       if (useStore.getState().auth?.userId === userId && get().status !== 'dentro') set({ status: 'erro', error: why(e) });

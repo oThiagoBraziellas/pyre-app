@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { bests, oneRepMax } from '@/engines';
-import { amount, EXERCISES, exerciseByKey, estimateMinutes, toPlanExercise } from '@/state/catalog';
-import { putWithUndo, useList } from '@/state/store';
+import { bests, oneRepMax, trocas } from '@/engines';
+import { amount, exerciseByKey, estimateMinutes, MOVES, toMove, toPlanExercise } from '@/state/catalog';
+import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmt1 } from '@/state/time';
 import { LineChart } from '@/ui/charts';
 import { Button, Card, Chip, Gap, ListItem, Muted, Row, Screen, Section, Sheet, Tile, TopBar, Txt } from '@/ui/components';
@@ -17,10 +17,10 @@ export default function Exercicio() {
   const e = exerciseByKey(key);
   const sessions = useList('sessions');
   const templates = useList('templates').sort((a, b) => a.letter.localeCompare(b.letter));
+  const body = useStore((s) => s.data.profile.me?.weightKg);
   const [adding, setAdding] = useState(false);
   if (!e) return <Screen><TopBar title="Exercício" onBack={() => goBack('/treino/biblioteca')} /><PyreEmpty move="procurar">Este exercício não existe mais no catálogo.</PyreEmpty></Screen>;
-  const swaps = EXERCISES.filter((x) => x.muscle === e.muscle && x.key !== e.key && x.compound === e.compound && x.equip !== e.equip)
-    .filter((x, i, l) => l.findIndex((y) => y.equip === x.equip) === i).slice(0, 3);
+  const swaps = trocas(toMove(e), MOVES).map((k) => exerciseByKey(k)!);
   const history = sessions.filter((s) => s.endedAt).map((s) => ({ s, sets: s.sets.filter((x) => x.done && x.name === e.name) })).filter((h) => h.sets.length).sort((a, b) => a.s.startedAt - b.s.startedAt);
   const best = bests(history.flatMap((h) => h.sets))[e.name];
   const force = history.map((h) => Math.max(...h.sets.map((x) => oneRepMax(x.weightKg, x.reps) ?? 0))).filter(Boolean).slice(-12);
@@ -41,7 +41,7 @@ export default function Exercicio() {
       {!best ? <Muted>As séries que você concluir aparecem aqui.</Muted> : <>
         <Row style={{ gap: 12, alignItems: 'stretch' }}>
           <Tile icon="trophy" title="Melhor série" value={line(best)} />
-          {best.rm ? <Tile icon="flash" title="Força máxima" value={`${fmt1(best.rm)} kg`} note="estimada, 1 repetição" /> : null}
+          {best.rm ? <Tile icon="flash" title="Força máxima" value={`${fmt1(best.rm)} kg`} note={body ? `${(best.rm / body).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} vezes o seu peso, estimada` : 'estimada, 1 repetição'} /> : null}
         </Row>
         {force.length > 1 ? <Card style={{ marginTop: 12 }}><Txt weight="semibold">Força estimada por treino</Txt><LineChart values={force} startLabel={fmt1(force[0])} endLabel={`${fmt1(force[force.length - 1])} kg`} /></Card> : null}
         <Gap />

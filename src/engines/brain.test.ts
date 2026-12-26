@@ -155,3 +155,12 @@ test('toda proposta explica de onde veio, o ganho e tem saída sem mudar nada', 
     expect(JSON.stringify(p)).not.toMatch(/HRV|sono profundo|testosterona|cortisol|glicog/i);
   }
 });
+
+test('seis semanas cheias pedem alívio; semana leve no meio ou escolha recente calam', () => {
+  const full = Array.from({ length: 42 }, (_, n) => n + 1).filter((n) => n % 7 < 3).map((n) => ({ date: addDaysIso(base().date, -n), sets: 16 }));
+  const keys = (o: Partial<BrainInput>) => proposals(base(o)).map((p) => p.key);
+  expect(keys({ history: full })).toContain('semanas');
+  expect(keys({ history: full.map((h, n) => (n < 3 ? { ...h, sets: 5 } : h)) })).not.toContain('semanas');
+  expect(keys({ history: full.slice(0, 12) })).not.toContain('semanas');
+  expect(keys({ history: full, decisions: [{ id: 'x', date: addDaysIso(base().date, -10), at: 1, key: 'semanas', choice: 'manter' }] })).not.toContain('semanas');
+});

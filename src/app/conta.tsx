@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Platform, Share } from 'react-native';
 import { router } from 'expo-router';
 import { auth } from '@/integration/api';
+import { disablePush } from '@/integration/push';
 import { syncNow } from '@/integration/sync';
 import { useStore } from '@/state/store';
 import { todayISO } from '@/state/time';
@@ -65,6 +66,7 @@ export default function Conta() {
     setBusy(true); setErr('');
     try {
       await auth.deleteAccount(confirm);
+      await disablePush();
       await reset();
       close();
       router.replace('/welcome');

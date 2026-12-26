@@ -38,7 +38,6 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const dot = Math.min(46, cell - 2);
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: edge(bottom), paddingHorizontal: 12, alignItems: 'center' }}>
-      {quick ? <View style={{ position: 'absolute', right: 16, bottom: BAR + 12 }}><QuickMenu /></View> : null}
       <View accessibilityRole="tablist" onLayout={(e) => setBar(e.nativeEvent.layout.width - 12)}
         style={{ flexDirection: 'row', width: '100%', maxWidth: 460, height: BAR, paddingHorizontal: 5, alignItems: 'center', borderRadius: radius.pill, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.borderStrong }}>
         {bar > 0 && at >= 0 ? <Animated.View aria-hidden style={{ position: 'absolute', left: 5 + (cell - dot) / 2, top: (BAR - 2 - dot) / 2, width: dot, height: dot, borderRadius: dot / 2, backgroundColor: colors.accent, transform: [{ translateX: x }] }} /> : null}

@@ -20,7 +20,7 @@ export function Figure({ move, size = 200, speed = 1, color = colors.text, label
   const frames = ART[move]; const order = ORDER[frames.length];
   useEffect(() => {
     if (reduced || !speed) return;
-    const t = setInterval(() => setStep((n) => n + 1), 300 / speed);
+    const t = setInterval(() => setStep((n) => n + 1), 340 / speed);
     return () => clearInterval(t);
   }, [reduced, speed]);
   const now = order[step % order.length];

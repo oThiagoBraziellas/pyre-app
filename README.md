@@ -40,7 +40,7 @@ npx eas-cli@latest build --profile development --platform android   # ou ios
 
 ## Testes e checagens
 ```bash
-npm test                     # motores (124 testes)
+npm test                     # motores
 npx tsc --noEmit             # tipos do app
 cd backend && npm test       # integração da API (precisa de Docker para o Postgres local)
 curl https://56-126-66-85.sslip.io/health

@@ -28,3 +28,6 @@ Coleções usadas pelo app: `profile, settings, templates, sessions, meals, wate
 
 ## Comunidade
 Rotas `/social/*` e `/media/:id`: contrato em `docs/specs/social/design.md`.
+
+## Avisos e moderação
+Rotas `/push/*`: `docs/specs/push/design.md`. Denúncias, fila, suspensão e contestação: `docs/specs/moderacao/design.md`.

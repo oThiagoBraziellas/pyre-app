@@ -21,7 +21,7 @@ export async function exportData(pool: Pool, userId: string) {
   const rows = docs.rows.map((d) => ({ collection: d.collection, id: d.id, updatedAt: new Date(Number(d.updated_at)).toISOString(), data: d.data }));
   const csv = ['colecao,id,atualizado_em,dados', ...rows.map((r) => [r.collection, r.id, r.updatedAt, r.data].map(csvCell).join(','))].join('\n');
   const acc = u.rows[0];
-  const social = await asUser(pool, userId, async (c) => {
+  const exported = await asUser(pool, userId, async (c) => {
     const tables = ['social_profiles','social_follows','social_blocks','social_clubs','social_club_members',
       'social_posts','social_likes','social_comments','social_messages','social_notices','social_reports','social_media'];
     const out: Record<string, unknown[]> = {};
@@ -35,7 +35,20 @@ export async function exportData(pool: Pool, userId: string) {
       const result = await c.query(`select * from ${table} where ${where}`, [userId]);
       out[table] = table === 'social_media' ? result.rows.map((r) => ({ id: r.id, ratio: r.ratio, base64: r.bytes.toString('base64') })) : result.rows;
     }
-    return out;
+    const push: Record<string, unknown[]> = {};
+    for (const table of ['push_prefs','push_reminders','push_test_usage','push_like_hours'])
+      push[table] = (await c.query(`select * from ${table} where user_id=$1`,[userId])).rows;
+    push.push_subscriptions = (await c.query(`select id,tz,created_at,seen_at from push_subscriptions where user_id=$1`,[userId])).rows;
+
+    out.social_appeals = (await c.query('select id,text,status,note,created_at,decided_at,suspended_until from social_appeals where user_id=$1',[userId])).rows;
+    out.social_moderation_log = (await c.query(`select id,target,target_id,action,note,created_at from social_moderation_log
+      where (target='pessoa' and target_id=$1)
+      or (target='post' and target_id in (select id from social_posts where author_id=$1))
+      or (target='comentario' and target_id in (select id from social_comments where author_id=$1))
+      or (target='clube' and target_id in (select id from social_clubs where owner_id=$1))
+      or (target='mensagem' and target_id in (select id from social_messages where sender_id=$1))
+      or (target='contestacao' and target_id in (select id from social_appeals where user_id=$1))`,[userId])).rows;
+    return { social: out, push };
   });
   return {
     exportedAt: new Date().toISOString(),
@@ -43,7 +56,8 @@ export async function exportData(pool: Pool, userId: string) {
       ? { email: acc.email, name: acc.name, createdAt: acc.created_at.toISOString(), consentAt: acc.consent_at?.toISOString() ?? null, consentVersion: acc.consent_version }
       : null,
     records: rows,
-    social,
+    social: exported.social,
+    push: exported.push,
     csv,
   };
 }

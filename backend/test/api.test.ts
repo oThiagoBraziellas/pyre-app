@@ -16,6 +16,7 @@ describe('saúde e CORS', () => {
   });
   it('preflight OPTIONS libera Authorization', async () => {
     const res = await fetch(api.base + '/sync/push', { method: 'OPTIONS', headers: { Origin: 'http://localhost:8081' } });
+    expect(res.headers.get('access-control-allow-methods')).toContain('PUT');
     expect(res.status).toBe(204);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
     expect(res.headers.get('access-control-allow-headers')).toContain('Authorization');

@@ -5,7 +5,7 @@
   "framework": null,
   "rewrites": [
     {
-      "source": "/((?!_expo/|assets/|favicon|manifest.webmanifest|pyre.png).*)",
+      "source": "/((?!_expo/|assets/|favicon|manifest.webmanifest|pyre.png|sw.js).*)",
       "destination": "/index.html"
     }
   ],

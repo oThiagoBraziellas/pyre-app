@@ -20,7 +20,16 @@ const S: Section[] = [
     'Quem participa vê seu nome, @, foto, texto de apresentação, clubes, seguidores e o que você publicar para todos. O que você publica para seguidores ou para um clube aparece só para eles. Treino, comida, peso e sono nunca são publicados sozinhos: os números só vão junto se você ligar a opção na publicação.',
     'As fotos são gravadas de novo antes do envio, sem local nem dados da câmera. Quem tiver o endereço exato de uma foto publicada consegue abri-la até você apagar.',
     'Conversas ficam guardadas no servidor e só são mostradas às duas pessoas. Não têm criptografia de ponta a ponta. Mensagens, publicações e pessoas denunciadas podem ser analisadas por quem mantém o PYRE.',
-    'Ao apagar o perfil social, somem suas publicações, fotos, comentários, curtidas e conversas. Clubes que você criou passam para outro participante, ou são apagados se não houver ninguém.',
+    'Ao apagar o perfil social, somem suas publicações, fotos, comentários, curtidas e conversas. Se houver uma suspensão em curso, guardamos só a data em que ela termina. Clubes que você criou passam para outro participante, ou são apagados se não houver ninguém.',
+  ]],
+  ['Denúncias', [
+    'Quando alguém denuncia, guardamos uma cópia do que foi denunciado, para a análise valer mesmo se o original for apagado. Só quem modera vê essa cópia e quem denunciou. A pessoa denunciada nunca fica sabendo quem foi.',
+    'Você acompanha suas denúncias em Perfil, Minhas denúncias. Se a sua conta for suspensa, mostramos o motivo e você pode contestar uma vez.',
+  ]],
+  ['Notificações', [
+    'Só chegam se você ligar. Guardamos o endereço de entrega que o seu navegador cria, o fuso horário, os avisos que você desligou e os horários dos lembretes.',
+    'O aviso passa pelo serviço do seu navegador (Google, Apple, Mozilla ou Microsoft), com o conteúdo cifrado. O texto de uma mensagem ou de um comentário nunca vai no aviso, só o nome de quem mandou.',
+    'Você desliga quando quiser em Perfil, Notificações. Sair da conta também desliga neste aparelho.',
   ]],
   ['Apple Saúde e Health Connect', [
     'Só se você conectar, o PYRE lê sono, peso, passos e batimento em repouso do Apple Saúde (iPhone) ou do Health Connect (Android). Usamos esses dados para mostrar sua evolução e ajustar o treino do dia.',

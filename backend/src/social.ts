@@ -1,12 +1,15 @@
 import type { Pool, PoolClient } from 'pg';
 import { asUser } from './db.ts';
 import { bad, HttpError, isObject, MediaResponse } from './http.ts';
+import { soon } from './push.ts';
 
 type C = Pick<PoolClient, 'query'>;
-type Context = { url: URL; params: Record<string, string>; user: () => Promise<string>; body: (limit?: number) => Promise<unknown> };
+type Context = { req?: { method?: string }; url: URL; params: Record<string, string>; user: () => Promise<string>; body: (limit?: number) => Promise<unknown> };
 type Handler = (c: Context) => Promise<[number, unknown]>;
 type Add = (method: string, path: string, handler: Handler) => void;
 type Row = Record<string, any>;
+type Queue = (recipient: string, actor: string, kind: string, postId?: string | null, clubId?: string | null) => void;
+type Push = (recipient: string, actor: string, kind: 'mensagem'|'comentario'|'curtida'|'seguidor'|'clube'|'moderacao', payload: { title: string; body: string; url: string; tag: string }, postId?: string) => Promise<void>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const missing = () => new HttpError(404, 'nao_encontrado', 'Não encontrado.');
 const denied = () => new HttpError(403, 'sem_permissao', 'Sem permissão.');
@@ -91,12 +94,13 @@ async function quota(c: C, me: string, kind: string, max: number) {
     where social_usage.count < $3 returning count`, [me, kind, max]);
   if (!r.rowCount) throw new HttpError(429, 'limite_diario', 'Limite diário atingido.');
 }
-async function notice(c: C, recipient: string, actor: string, kind: string, postId: string | null = null, clubId: string | null = null) {
+async function notice(c: C, recipient: string, actor: string, kind: string, postId: string | null = null, clubId: string | null = null, queue?: Queue) {
   if (recipient === actor) return;
   // Curtir e descurtir (ou seguir, ou entrar no clube) de novo não repete a notificação.
   if (kind !== 'comentario') await c.query(`delete from social_notices where user_id=$1 and actor_id=$2 and kind=$3
     and post_id is not distinct from $4 and club_id is not distinct from $5`, [recipient, actor, kind, postId, clubId]);
   await c.query('insert into social_notices(user_id,actor_id,kind,post_id,club_id) values($1,$2,$3,$4,$5)', [recipient, actor, kind, postId, clubId]);
+  queue?.(recipient, actor, kind, postId, clubId);
 }
 async function getPost(c: C, me: string, uid: string) {
   const r = await c.query(`${postSelect} where p.id=$2 and p.hidden_at is null and (sc.id is null or sc.hidden_at is null) and ${visible}`, [me, uid]);
@@ -121,10 +125,23 @@ export async function leaveSocialInTransaction(c: C, me: string) {
     if (next.rowCount) await c.query('update social_clubs set owner_id=$2 where id=$1', [cl.id, next.rows[0]!.user_id]);
     else await c.query('delete from social_clubs where id=$1', [cl.id]);
   }
-  await c.query(`delete from social_reports where (target='pessoa' and target_id=$1)
+  await c.query(`delete from social_moderation_log l where (l.target='pessoa' and l.target_id=$1)
+    or exists(select 1 from social_reports r where r.target=l.target and r.target_id=l.target_id and r.snapshot->>'author'=$2)
+    or (l.target='post' and l.target_id in (select id from social_posts where author_id=$1))
+    or (l.target='comentario' and l.target_id in (select id from social_comments where author_id=$1))
+    or (l.target='clube' and l.target_id in (select id from social_clubs where owner_id=$1))
+    or (l.target='mensagem' and l.target_id in (select id from social_messages where sender_id=$1))
+    or (l.target='contestacao' and l.target_id in (select id from social_appeals where user_id=$1))`,[me,me]);
+  await c.query(`delete from social_reports where snapshot->>'author'=$2
+    or (target='pessoa' and target_id=$1)
     or (target='post' and target_id in (select id from social_posts where author_id=$1))
     or (target='comentario' and target_id in (select id from social_comments where author_id=$1))
-    or (target='mensagem' and target_id in (select id from social_messages where sender_id=$1))`, [me]);
+    or (target='mensagem' and target_id in (select id from social_messages where sender_id=$1))
+    or (target='clube' and target_id in (select id from social_clubs where owner_id=$1))
+    or (target='contestacao' and target_id in (select id from social_appeals where user_id=$1))`, [me,me]);
+  await c.query('delete from social_appeals where user_id=$1', [me]);
+  // Sair e voltar não apaga a suspensão: o prazo fica na conta.
+  await c.query('update users set suspended_until=(select suspended_until from social_profiles where user_id=$1 and suspended_until>now()) where id=$1', [me]);
   await c.query('delete from social_profiles where user_id=$1', [me]);
   for (const table of ['social_follows', 'social_blocks'])
     await c.query(`delete from ${table} where ${table === 'social_follows' ? 'follower=$1 or followed=$1' : 'blocker=$1 or blocked=$1'}`, [me]);
@@ -201,18 +218,42 @@ function listParams(url: URL) {
   return [cur?.[0] ?? null, cur?.[1] ?? null];
 }
 
-export function registerSocial(add: Add, pool: Pool) {
-  const run = (fn: (c: C, me: string, ctx: Context) => Promise<[number, unknown]>, needsProfile = true): Handler =>
+export function registerSocial(add: Add, pool: Pool, push?: Push) {
+  const dispatch = async (recipient: string, actor: string, kind: string, postId?: string | null, clubId?: string | null) => {
+    if (!push) return;
+    const r = await pool.query('select handle,name from social_profiles where user_id=$1',[actor]);
+    const who = r.rows[0];
+    if (!who && kind !== 'moderacao') return;
+    const payload = kind === 'mensagem' ? {title:who.name,body:'Mandou uma mensagem',url:`/conversa/${who.handle}`,tag:`mensagem:${who.handle}`}
+      : kind === 'comentario' || kind === 'curtida' ? {title:who.name,body:kind === 'comentario' ? 'Comentou sua publicação' : 'Curtiu sua publicação',url:`/post/${postId}`,tag:`post:${postId}`}
+      : kind === 'seguidor' ? {title:who.name,body:'Começou a seguir você',url:`/pessoa/${who.handle}`,tag:'seguidor'}
+      : kind === 'clube' ? {title:who.name,body:'Entrou no seu clube',url:`/clube/${clubId}`,tag:`clube:${clubId}`}
+      : {title:'PYRE',body:'Nova denúncia',url:'/moderacao',tag:'moderacao'};
+    await push(recipient,actor,kind as Parameters<Push>[2],payload,postId ?? undefined);
+  };
+  const run = (fn: (c: C, me: string, ctx: Context, queue: Queue) => Promise<[number, unknown]>, needsProfile = true): Handler =>
     async (ctx) => {
       const me = await ctx.user();
       let body: Promise<unknown> | undefined;
       const once: Context = { ...ctx, body: (limit) => (body ??= ctx.body(limit)) };
+      let events: (() => Promise<void>)[] = [];
+      const queue: Queue = (recipient, actor, kind, postId, clubId) => {
+        events.push(() => dispatch(recipient, actor, kind, postId, clubId));
+      };
       const work = () => asUser(pool, me, async (c) => {
         if (needsProfile) await requireProfile(c, me);
-        return fn(c, me, once);
+        const path = ctx.url.pathname.replace(/^\/v1(?=\/)/,'');
+        if (ctx.req?.method === 'POST' && /^\/social\/(posts$|posts\/[^/]+\/comments$|chats\/[^/]+$|clubs$|people\/[^/]+\/follow$)/.test(path)) {
+          const s = await c.query('select suspended_until from social_profiles where user_id=$1',[me]);
+          const until = s.rows[0]?.suspended_until;
+          if (until && +new Date(until)>Date.now()) throw new HttpError(403,'suspenso',`Conta suspensa até ${new Date(until).toLocaleDateString('pt-BR',{day:'numeric',month:'long',timeZone:'America/Sao_Paulo'})}.`);
+        }
+        return fn(c, me, once, queue);
       });
       // Dois envios juntos com o mesmo id: o segundo refaz a consulta e devolve o que o primeiro gravou.
-      return work().catch((e) => { if ((e as { code?: string }).code !== '23505') throw e; return work(); });
+      const result = await work().catch((e) => { if ((e as { code?: string }).code !== '23505') throw e; events=[]; return work(); });
+      await soon(events.map((send) => send()));
+      return result;
     };
   const ok = (v: unknown): [number, unknown] => [200, v];
 
@@ -224,10 +265,14 @@ export function registerSocial(add: Add, pool: Pool) {
   add('GET', '/social/me', run(async (c, me) => {
     const p = await profile(c, me, me, false);
     const r = await c.query(`select
-      (select count(*)::int from social_messages m where m.recipient_id=$1 and m.read_at is null and not exists(select 1 from social_blocks b
+      (select count(*)::int from social_messages m where m.recipient_id=$1 and m.read_at is null and m.hidden_at is null and not exists(select 1 from social_blocks b
         where (b.blocker=$1 and b.blocked=m.sender_id) or (b.blocker=m.sender_id and b.blocked=$1))) messages,
-      (select count(*)::int from social_notices where user_id=$1 and read_at is null) notices`, [me]);
-    return ok({ profile: p ? profileJson(p, me) : null, unread: r.rows[0] });
+      (select count(*)::int from social_notices where user_id=$1 and read_at is null) notices,
+      (select count(*)::int from (select target,target_id from social_reports where status='aberta' group by target,target_id) x) reports,
+      (select moderator from users where id=$1) moderator`, [me]);
+    const { moderator, reports, ...unread } = r.rows[0];
+    if (moderator) unread.reports=reports;
+    return ok({ profile: p ? profileJson(p, me) : null, unread, moderator, suspendedUntil: p?.suspended_until ? +new Date(p.suspended_until) : null });
   }, false));
   add('POST', '/social/me', run(async (c, me, ctx) => {
     const b = obj(await ctx.body(3_000_000));
@@ -239,7 +284,7 @@ export function registerSocial(add: Add, pool: Pool) {
     if (!exists.rowCount && b.accept !== true) throw bad('aceite_obrigatorio', 'Aceite participar da comunidade.');
     const avatar = b.avatar === undefined ? undefined : b.avatar === null ? null : await photo(c, me, b.avatar);
     try {
-      await c.query(`insert into social_profiles(user_id,handle,name,bio,avatar_id) values($1,$2,$3,$4,$5)
+      await c.query(`insert into social_profiles(user_id,handle,name,bio,avatar_id,suspended_until) values($1,$2,$3,$4,$5,(select suspended_until from users where id=$1))
         on conflict(user_id) do update set handle=$2,name=$3,bio=$4,avatar_id=coalesce($5,social_profiles.avatar_id)`,
         [me, handle, name, bio, avatar ?? null]);
       if (b.avatar === null) await c.query('update social_profiles set avatar_id=null where user_id=$1', [me]);
@@ -290,14 +335,14 @@ export function registerSocial(add: Add, pool: Pool) {
     const list = page(r.rows, (x) => post(x, me));
     return ok({ profile: profileJson(p, me), posts: list.items, next: list.next });
   }));
-  add('POST', '/social/people/:handle/follow', run(async (c, me, ctx) => {
+  add('POST', '/social/people/:handle/follow', run(async (c, me, ctx, queue) => {
     const b = obj(await ctx.body()), target = await profile(c, me, ctx.params.handle ?? '');
     if (target.user_id === me) throw denied();
     if (on(b.on)) {
       const added = await c.query('insert into social_follows(follower,followed) values($1,$2) on conflict do nothing', [me, target.user_id]);
       if (added.rowCount) {
         await quota(c, me, 'follows', 200);
-        await notice(c, target.user_id, me, 'seguidor');
+        await notice(c, target.user_id, me, 'seguidor', null, null, queue);
       }
     } else await c.query('delete from social_follows where follower=$1 and followed=$2', [me, target.user_id]);
     return ok({ profile: profileJson(await profile(c, me, ctx.params.handle ?? ''), me) });
@@ -352,11 +397,11 @@ export function registerSocial(add: Add, pool: Pool) {
     await c.query('delete from social_posts where id=$1', [p.id]);
     return ok({ deleted: true });
   }));
-  add('POST', '/social/posts/:id/like', run(async (c, me, ctx) => {
+  add('POST', '/social/posts/:id/like', run(async (c, me, ctx, queue) => {
     const p = await getPost(c, me, id(ctx.params.id)), b = obj(await ctx.body());
     if (on(b.on)) {
       const r = await c.query('insert into social_likes(post_id,user_id) values($1,$2) on conflict do nothing returning post_id', [p.id, me]);
-      if (r.rowCount) await notice(c, p.author_id, me, 'curtida', p.id);
+      if (r.rowCount) await notice(c, p.author_id, me, 'curtida', p.id, null, queue);
     } else await c.query('delete from social_likes where post_id=$1 and user_id=$2', [p.id, me]);
     const n = await c.query(`select count(*)::int likes, bool_or(l.user_id=$2) i_like from social_likes l where l.post_id=$1
       and not exists(select 1 from social_blocks b where (b.blocker=$2 and b.blocked=l.user_id) or (b.blocker=l.user_id and b.blocked=$2))`, [p.id, me]);
@@ -371,7 +416,7 @@ export function registerSocial(add: Add, pool: Pool) {
       order by cm.created_at desc,cm.id desc limit 21`, [me, p.id, date, uid]);
     const list = page(r.rows, (x) => comment(x, me)); return ok({ comments: list.items, next: list.next });
   }));
-  add('POST', '/social/posts/:id/comments', run(async (c, me, ctx) => {
+  add('POST', '/social/posts/:id/comments', run(async (c, me, ctx, queue) => {
     const p = await getPost(c, me, id(ctx.params.id)), b = obj(await ctx.body());
     const uid = id(b.id);
     const prior = await c.query('select author_id,post_id from social_comments where id=$1', [uid]);
@@ -380,7 +425,7 @@ export function registerSocial(add: Add, pool: Pool) {
       const text = field(b.text, 500, 1);
       await quota(c, me, 'comments', 200);
       await c.query('insert into social_comments(id,post_id,author_id,text) values($1,$2,$3,$4)', [uid, p.id, me, text]);
-      await notice(c, p.author_id, me, 'comentario', p.id);
+      await notice(c, p.author_id, me, 'comentario', p.id, null, queue);
     }
     const r = await c.query('select cm.*,sp.handle,sp.name,sp.avatar_id from social_comments cm join social_profiles sp on sp.user_id=cm.author_id where cm.id=$1', [uid]);
     return [prior.rowCount ? 200 : 201, { comment: comment(r.rows[0]!, me) }];
@@ -391,7 +436,7 @@ export function registerSocial(add: Add, pool: Pool) {
     await c.query('delete from social_comments where id=$1', [ctx.params.id]);
     return ok({ deleted: true });
   }));
-  add('POST', '/social/report', run(async (c, me, ctx) => {
+  add('POST', '/social/report', run(async (c, me, ctx, queue) => {
     const b = obj(await ctx.body()), target = b.target;
     if (!['post','comentario','pessoa','clube','mensagem'].includes(target as string)) throw bad('dados_invalidos', 'Denúncia inválida.');
     const uid = target === 'pessoa' ? field(b.id, 24, 3) : id(b.id), reason = field(b.reason, 500, 1);
@@ -412,10 +457,27 @@ export function registerSocial(add: Add, pool: Pool) {
     }
     if (!exists) throw missing();
     const targetId = reportedPerson?.user_id ?? uid;
+    const snapshotQuery = target === 'post' ? 'select author_id author,text,photo_id photo from social_posts where id=$1'
+      : target === 'comentario' ? 'select author_id author,text,null::uuid photo from social_comments where id=$1'
+      : target === 'pessoa' ? 'select user_id author,bio text,avatar_id photo from social_profiles where user_id=$1'
+      : target === 'clube' ? 'select owner_id author,about text,photo_id photo,name club_name from social_clubs where id=$1'
+      : 'select sender_id author,text,null::uuid photo from social_messages where id=$1';
+    const source = (await c.query(snapshotQuery,[targetId])).rows[0];
+    if (!source) throw missing();
+    const snapshot = {author:source.author,text:source.text,photo:source.photo,clubName:source.club_name ?? null};
     await c.query('select pg_advisory_xact_lock(hashtext($1),hashtext($2))', [target, targetId]);
-    const inserted = await c.query('insert into social_reports(reporter_id,target,target_id,reason) values($1,$2,$3,$4) on conflict do nothing returning target_id', [me, target, targetId, reason]);
+    const inserted = await c.query(`insert into social_reports(reporter_id,target,target_id,reason,snapshot) values($1,$2,$3,$4,$5)
+      on conflict(reporter_id,target,target_id) do update set reason=$4,snapshot=$5,status='aberta',decided_at=null,decided_by=null,note=null
+      where social_reports.status<>'aberta' returning target_id`, [me, target, targetId, reason, snapshot]);
+    if (inserted.rowCount) {
+      const mods=await c.query('select id from users where moderator and id<>$1',[me]);
+      for (const mod of mods.rows) {
+        await c.query("insert into social_notices(user_id,actor_id,kind,text) values($1,null,'moderacao','Nova denúncia')",[mod.id]);
+        queue(mod.id,me,'moderacao');
+      }
+    }
     if (inserted.rowCount && ['post','comentario','clube'].includes(target as string)) {
-      const count = await c.query('select count(*)::int n from social_reports where target=$1 and target_id=$2', [target, targetId]);
+      const count = await c.query("select count(*)::int n from social_reports where target=$1 and target_id=$2 and status='aberta'", [target, targetId]);
       if (count.rows[0]!.n >= 3) {
         const table = target === 'post' ? 'social_posts' : target === 'comentario' ? 'social_comments' : 'social_clubs';
         await c.query(`update ${table} set hidden_at=coalesce(hidden_at,now()) where id=$1`, [targetId]);
@@ -464,12 +526,12 @@ export function registerSocial(add: Add, pool: Pool) {
       group by p.user_id order by days desc,p.handle`, [me, cl.id]);
     return ok({ club: clubJson(cl, me), ranking: ranking.rows.map((x) => ({ person: person(x), days: x.days })), members: members.rows.map(person) });
   }));
-  add('POST', '/social/clubs/:id/join', run(async (c, me, ctx) => {
+  add('POST', '/social/clubs/:id/join', run(async (c, me, ctx, queue) => {
     const cl = await club(c, me, id(ctx.params.id)), b = obj(await ctx.body());
     if ((await c.query('select 1 from social_blocks where (blocker=$1 and blocked=$2) or (blocker=$2 and blocked=$1)', [me, cl.owner_id])).rowCount) throw missing();
     if (on(b.on)) {
       const r = await c.query('insert into social_club_members(club_id,user_id) values($1,$2) on conflict do nothing returning club_id', [cl.id, me]);
-      if (r.rowCount) await notice(c, cl.owner_id, me, 'clube', null, cl.id);
+      if (r.rowCount) await notice(c, cl.owner_id, me, 'clube', null, cl.id, queue);
     } else {
       if (cl.owner_id === me) throw denied();
       await c.query('delete from social_club_members where club_id=$1 and user_id=$2', [cl.id, me]);
@@ -484,9 +546,9 @@ export function registerSocial(add: Add, pool: Pool) {
   }));
   add('GET', '/social/chats', run(async (c, me) => {
     const r = await c.query(`select distinct on (other.user_id) m.*,other.handle,other.name,other.avatar_id,other.user_id other_id,
-      (select count(*)::int from social_messages u where u.sender_id=other.user_id and u.recipient_id=$1 and u.read_at is null) unread
+      (select count(*)::int from social_messages u where u.sender_id=other.user_id and u.recipient_id=$1 and u.read_at is null and u.hidden_at is null) unread
       from social_messages m join social_profiles other on other.user_id=case when m.sender_id=$1 then m.recipient_id else m.sender_id end
-      where (m.sender_id=$1 or m.recipient_id=$1) and not exists(select 1 from social_blocks b
+      where m.hidden_at is null and (m.sender_id=$1 or m.recipient_id=$1) and not exists(select 1 from social_blocks b
         where (b.blocker=$1 and b.blocked=other.user_id) or (b.blocker=other.user_id and b.blocked=$1))
       order by other.user_id,m.created_at desc,m.id desc`, [me]);
     return ok({ chats: r.rows.sort((a,b) => +new Date(b.created_at)- +new Date(a.created_at)).map((x) =>
@@ -495,13 +557,13 @@ export function registerSocial(add: Add, pool: Pool) {
   add('GET', '/social/chats/:handle', run(async (c, me, ctx) => {
     const p = await profile(c, me, ctx.params.handle ?? ''), [date, uid] = listParams(ctx.url);
     await c.query('update social_messages set read_at=now() where sender_id=$1 and recipient_id=$2 and read_at is null', [p.user_id, me]);
-    const r = await c.query(`select * from social_messages where ((sender_id=$1 and recipient_id=$2) or (sender_id=$2 and recipient_id=$1))
+    const r = await c.query(`select * from social_messages where hidden_at is null and ((sender_id=$1 and recipient_id=$2) or (sender_id=$2 and recipient_id=$1))
       and ($3::timestamptz is null or (created_at,id)<($3::timestamptz,$4::uuid))
       order by created_at desc,id desc limit 21`, [me, p.user_id, date, uid]);
     const list = page(r.rows, (x) => message(x, me));
     return ok({ person: person(p), canMessage: p.can_message, messages: list.items, next: list.next });
   }));
-  add('POST', '/social/chats/:handle', run(async (c, me, ctx) => {
+  add('POST', '/social/chats/:handle', run(async (c, me, ctx, queue) => {
     const p = await profile(c, me, ctx.params.handle ?? ''), b = obj(await ctx.body());
     const uid = id(b.id);
     if (p.user_id === me) throw denied();
@@ -515,15 +577,16 @@ export function registerSocial(add: Add, pool: Pool) {
     const text = field(b.text, 1000, 1);
     await quota(c, me, 'messages', 300);
     const r = await c.query('insert into social_messages(id,sender_id,recipient_id,text) values($1,$2,$3,$4) returning *', [uid, me, p.user_id, text]);
+    queue(p.user_id,me,'mensagem');
     return [201, { message: message(r.rows[0]!, me) }];
   }));
   add('GET', '/social/notices', run(async (c, me, ctx) => {
     const [date, uid] = listParams(ctx.url);
     const r = await c.query(`select n.*,p.handle,p.name,p.avatar_id from social_notices n
-      join social_profiles p on p.user_id=n.actor_id where n.user_id=$1 and not exists ${blocked}
+      left join social_profiles p on p.user_id=n.actor_id where n.user_id=$1 and (n.actor_id is null or not exists ${blocked})
       and ($2::timestamptz is null or (n.created_at,n.id)<($2::timestamptz,$3::uuid))
       order by n.created_at desc,n.id desc limit 21`, [me, date, uid]);
-    const list = page(r.rows, (x) => ({ id: x.id, kind: x.kind, actor: person(x), postId: x.post_id,
+    const list = page(r.rows, (x) => ({ id: x.id, kind: x.kind, actor: x.actor_id ? person(x) : null, text: x.text ?? null, postId: x.post_id,
       clubId: x.club_id, at: +new Date(x.created_at), read: x.read_at !== null }));
     return ok({ notices: list.items, next: list.next });
   }));

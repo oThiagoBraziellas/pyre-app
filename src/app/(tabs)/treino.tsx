@@ -83,7 +83,7 @@ export default function Treino() {
         {open.map((s) => (
           <Card key={s.id} style={{ marginBottom: 12 }} onPress={() => router.push(`/treino/sessao/${s.templateId}`)}>
             <Muted num>{s.sets.filter((x) => x.done).length} de {s.sets.length} séries feitas</Muted>
-            <Txt size={22} weight="semibold">Retomar {templates.find((t) => t.id === s.templateId)?.title ?? 'treino'}</Txt>
+            <Txt size={22} weight="semibold">Retomar {templates.find((t) => t.id === s.templateId)?.title ?? s.title ?? 'treino'}</Txt>
           </Card>
         ))}
         {shown && isTrainingDay && !open.some((s) => s.templateId === shown.id) ? (
@@ -115,8 +115,11 @@ export default function Treino() {
           </Card></Press></View>
         ))}</View>
         <Gap h={12} />
+        <ListItem left={<Icon name="flash" />} title="Treino de agora" subtitle="Em casa ou na academia, no tempo que você tem" onPress={() => router.push('/treino/montar')} />
         <ListItem left={<Icon name="navigate" />} title={running ? 'Voltar para a corrida' : 'Correr'} subtitle="Distância, ritmo e trajeto por GPS" onPress={() => router.push('/corrida')} />
         <ListItem left={<Icon name="timer-outline" />} title="Intervalado" subtitle="Tabata e tempos do seu jeito" onPress={() => router.push('/treino/intervalo')} />
+        <ListItem left={<Icon name="trending-up" />} title="Passo a passo" subtitle="Flexão, barra e parada de mão do zero" onPress={() => router.push('/treino/passos')} />
+        <ListItem left={<Icon name="heart-outline" />} title="Ritmos e batimentos" subtitle="Tempo provável de prova e zonas" onPress={() => router.push('/treino/ritmos')} />
         <ListItem left={<Icon name="albums-outline" />} title="Programas" subtitle="Fichas prontas para usar" onPress={() => router.push('/treino/programas')} />
         <ListItem left={<Icon name="search" />} title="Exercícios" subtitle={`${EXERCISES.length} com desenho e passo a passo`} onPress={() => router.push('/treino/biblioteca')} />
 

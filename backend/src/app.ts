@@ -11,6 +11,8 @@ import { RateLimiter } from './ratelimit.ts';
 import { type Resolver, fetchIcs } from './ssrf.ts';
 import * as sync from './sync.ts';
 import { registerSocial } from './social.ts';
+import { registerPush, eventPush, sendToUser } from './push.ts';
+import { registerModeration } from './moderation.ts';
 
 export interface Deps {
   pool: Pool;
@@ -114,7 +116,9 @@ export function createApp(deps: Deps) {
     ok(await fn.sleepIntake(pool, c.url.searchParams.get('t'), await c.body())),
   );
 
-  registerSocial(add, pool);
+  registerPush(add, pool, cfg, sender);
+  registerSocial(add, pool, (recipient, actor, kind, payload, postId) => eventPush(pool, sender, recipient, kind, payload, actor, postId));
+  registerModeration(add, pool, (recipient, body, url) => sendToUser(pool, sender, recipient, 'moderacao', { title: 'PYRE', body, url, tag: 'moderacao' }).then(() => {}));
 
   return async function handle(req: IncomingMessage, res: ServerResponse) {
     const started = Date.now();

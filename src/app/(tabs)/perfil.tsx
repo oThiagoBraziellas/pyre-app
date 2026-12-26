@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { apiConfigured, fn } from '@/integration/api';
+import { disablePush } from '@/integration/push';
 import { prepareLogout, refreshPending, syncNow } from '@/integration/sync';
 import type { ModuleKey, Settings } from '@/state/models';
 import { resizeMealPlan } from '@/state/plan';
@@ -17,8 +18,6 @@ import { streakLabel, useTraining } from '@/ui/training';
 import { colors } from '@/ui/theme';
 
 const MODULES: [ModuleKey, string][] = [['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda']];
-
-const REMINDERS: ['sono' | 'estudo' | 'agua', string, string, ModuleKey][] = [['sono', 'Desacelerar', '45 minutos antes de deitar', 'sono'], ['estudo', 'Estudar', 'No seu horário de estudo', 'estudos'], ['agua', 'Beber água', 'Às 10h, 14h e 17h', 'dieta']];
 
 const Line = ({ icon, label, value, onPress, sub }: { icon: IconName; label: string; value?: string; onPress?: () => void; sub?: string }) => (
   <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
@@ -41,7 +40,7 @@ export default function Perfil() {
   const reset = useStore((s) => s.reset);
   const plans = useList('mealplan');
   const training = useTraining(todayISO());
-  const { me: social, status, unread } = useSocial();
+  const { me: social, status, unread, moderator } = useSocial();
   const [editing, setEditing] = useState<Editing>(null);
   const [a, setA] = useState(''); const [b, setB] = useState(''); const [c, setC] = useState('');
   const [eraseSession, setEraseSession] = useState<typeof auth | undefined>(undefined);
@@ -107,6 +106,7 @@ export default function Perfil() {
         }
       }
       setEraseSession(undefined);
+      await disablePush();
       await reset();
       router.replace('/welcome');
     } catch {
@@ -178,13 +178,10 @@ export default function Perfil() {
         </Row>
         {saving ? <View accessibilityLiveRegion="polite"><Muted size={13} style={{ marginTop: 8 }}>{saving}</Muted></View> : null}
       </View>
-      <Section title="Lembretes" />
-      {Platform.OS === 'web' ? <Muted size={14}>Os lembretes chegam pelo app do celular.</Muted> : <View>
-        {REMINDERS.filter(([, , , mod]) => on[mod]).map(([k, label, note]) => <Row key={k} style={{ gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>
-          <View style={{ flex: 1 }}><Txt>{label}</Txt><Muted size={12}>{note}</Muted></View>
-          <Toggle label={label} value={!!settings.reminders?.[k]} onChange={(v) => display({ reminders: { ...settings.reminders, [k]: v } })} />
-        </Row>)}
-      </View>}
+      <Section title="Avisos" />
+      <LinkRow title="Notificações" note="Lembretes, mensagens e comunidade" icon="notifications-outline" to="/notificacoes" />
+      {status === 'dentro' ? <LinkRow title="Minhas denúncias" note="O que você denunciou e a resposta" icon="flag-outline" to="/denuncias" /> : null}
+      {moderator ? <LinkRow title="Moderação" note="Denúncias esperando decisão" icon="shield-checkmark-outline" to="/moderacao" /> : null}
       <Section title="Horários" />
         <View>
           <Line icon="briefcase-outline" label="Trabalho / Aula" value={settings.work ? `${hm(settings.work.start)} – ${hm(settings.work.end)}` : 'Nenhuma'} onPress={() => open('work')} />

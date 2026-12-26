@@ -1,17 +1,15 @@
 import React, { useState } from 'react';
-import { useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { templateForDay } from '@/state/plan';
 import { putWithUndo, useStore } from '@/state/store';
 import { todayISO } from '@/state/time';
-import { Card, Gap, Icon, Press, Row, Sheet, Txt, type IconName } from './components';
+import { Card, Gap, Icon, IconButton, Press, Row, Sheet, Txt, type IconName } from './components';
 import { PyreFace } from './mascot';
 import { colors } from './theme';
 
-/** Botão de mais: o que se registra várias vezes ao dia, a dois toques de qualquer aba. */
-export function QuickMenu() {
+/** Botão de mais: o que se registra várias vezes ao dia, a dois toques de qualquer aba. `plain` é o ícone do topo, que não cobre nada. */
+export function QuickMenu({ plain }: { plain?: boolean }) {
   const [open, setOpen] = useState(false);
-  const side = useWindowDimensions().width < 360 ? 46 : 56;
   const profile = useStore((s) => s.data.profile.me);
   const on = useStore((s) => s.data.settings.main?.modules);
   const supplements = useStore((s) => s.data.supplements);
@@ -28,8 +26,8 @@ export function QuickMenu() {
     ['scale', 'Registrar peso', () => router.push('/progresso'), true], ['moon', 'Anotar sono', () => router.push('/sono'), on.sono],
   ];
   return <>
-    <Press accessibilityRole="button" accessibilityLabel="Menu rápido" onPress={() => setOpen(true)}
-      style={{ width: side, height: side, borderRadius: side / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.text }}><Icon name="add" size={28} color={colors.onLight} /></Press>
+    {plain ? <IconButton name="add-circle" label="Menu rápido" size={27} dot={false} onPress={() => setOpen(true)} /> : <Press accessibilityRole="button" accessibilityLabel="Menu rápido" onPress={() => setOpen(true)}
+      style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.text }}><Icon name="add" size={28} color={colors.onLight} /></Press>}
     <Sheet visible={open} onClose={() => setOpen(false)}>
       <Row style={{ gap: 12 }}><PyreFace size={56} mood="escuta" /><Txt size={19} weight="semibold">O que vai ser?</Txt></Row><Gap h={16} />
       <Row style={{ flexWrap: 'wrap', gap: 10 }}>{items.filter((i) => i[3]).map(([icon, title, run]) => (
