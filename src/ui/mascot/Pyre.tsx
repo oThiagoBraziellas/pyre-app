@@ -1,43 +1,38 @@
 import React, { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, View, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useStore } from '@/state/store';
 import { Reduced } from '../motion';
 import { colors } from '../theme';
 
 export type Mood = 'normal' | 'forca' | 'feliz' | 'sono' | 'curioso' | 'pensando' | 'surpreso' | 'escuta';
 
-// O Pyre é só a cabeça, sem corpo (decisão do Thiago, 26/12/2026): um tigre branco de listras azuis.
-// Cada parte é uma camada própria. As camadas andam em velocidades diferentes e dão profundidade.
+// O Pyre é só a cabeça, sem corpo: traçado sobre o mascote do Thiago (Pyre-Referencias.zip, 05-Mascote), grafite,
+// três listras na testa e olhos em cápsula acesos. Não tem boca: o humor está nos olhos.
 const native = Platform.OS !== 'web';
 const BOX = '-60 -60 120 120';
-const INK = colors.bg; const BLUE = colors.accent; const WHITE = colors.text;
-const HEAD = 'M0 -40 C26 -40 47 -24 49 4 C51 32 30 48 0 48 C-30 48 -51 32 -49 4 C-47 -24 -26 -40 0 -40Z';
-const EAR = 'M-17 14 C-20 -6 -12 -17 0 -17 C12 -17 20 -6 17 14Z';
-const MOUTH: Record<Mood, string> = {
-  normal: 'M-9 25 Q-4.5 31 0 25 Q4.5 31 9 25', curioso: 'M-6 27 Q0 31 7 25', pensando: 'M-6 28 H6', escuta: 'M-8 26 Q0 32 8 26',
-  forca: 'M-10 29 Q0 22 10 29', sono: 'M-5 28 Q0 31 5 28', feliz: 'M-12 23 Q0 27 12 23 Q9 38 0 38 Q-9 38 -12 23Z', surpreso: 'M0 24 C6 24 6 35 0 35 C-6 35 -6 24 0 24Z',
-};
+const BLUE = colors.accent; const WHITE = colors.text;
+const HEAD = 'M0 -47.8 C-7 -47.8 -12 -46.3 -17 -45 C-22 -43.9 -26 -44 -30 -45.2 C-34 -46.4 -37 -47 -39.5 -47 C-43.5 -47 -45 -43.5 -45.4 -38 C-45.8 -30 -46 -27 -48 -21 C-50.6 -13.5 -52 -5 -52 3 C-52 18 -48 29 -39 36 C-29 43.5 -15 47.7 0 47.7 C15 47.7 29 43.5 39 36 C48 29 52 18 52 3 C52 -5 50.6 -13.5 48 -21 C46 -27 45.8 -30 45.4 -38 C45 -43.5 43.5 -47 39.5 -47 C37 -47 34 -46.4 30 -45.2 C26 -44 22 -43.9 17 -45 C12 -46.3 7 -47.8 0 -47.8Z';
+const STRIPES = 'M-6.6 -49 L6.6 -49 C4 -39 1.5 -28 0 -17.6 C-1.5 -28 -4 -39 -6.6 -49Z M-25 -46 C-17 -42.5 -10 -36 -6.4 -25 C-7.5 -34 -10 -41 -15.9 -47Z M25 -46 C17 -42.5 10 -36 6.4 -25 C7.5 -34 10 -41 15.9 -47Z';
+/** Olhos por humor: largura, altura, subida e giro para dentro (graus). */
+const EYE: Partial<Record<Mood, [number, number, number, number]>> = { forca: [8.4, 15, 1, 16], curioso: [7, 21, -2, 0], pensando: [7, 14, -7, 0], surpreso: [11, 25, -2, 0], escuta: [7.6, 24, -2, 0] };
 
 const spring = (v: Animated.Value, toValue: number, speed = 16, bounciness = 12) => Animated.spring(v, { toValue, speed, bounciness, useNativeDriver: native });
 const ease = (v: Animated.Value, toValue: number, duration: number) => Animated.timing(v, { toValue, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: native });
 
 function Eyes({ mood }: { mood: Mood }) {
-  if (mood === 'feliz') return <Path d="M-29 4 Q-19 -9 -9 4 M9 4 Q19 -9 29 4" stroke={INK} strokeWidth={5} strokeLinecap="round" fill="none" />;
-  if (mood === 'sono') return <Path d="M-29 1 Q-19 9 -9 1 M9 1 Q19 9 29 1" stroke={INK} strokeWidth={4.6} strokeLinecap="round" fill="none" />;
-  const big = mood === 'surpreso' ? 1.22 : mood === 'forca' ? 0.9 : 1;
-  return <>{[-19, 19].map((x) => { const k = big * (mood === 'curioso' && x < 0 ? 0.84 : 1); return <G key={x}>
-    <Ellipse cx={x} cy={1} rx={9 * k} ry={11.5 * k} fill={INK} />
-    <Circle cx={x + 3} cy={-3.5 * k} r={3.4 * k} fill={WHITE} /><Circle cx={x - 3} cy={5 * k} r={1.6 * k} fill={WHITE} />
-  </G>; })}
-    {mood === 'forca' ? <Path d="M-31 -15 L-10 -8 M31 -15 L10 -8" stroke={INK} strokeWidth={5} strokeLinecap="round" /> : null}
-    {mood === 'pensando' || mood === 'curioso' ? <Path d="M9 -19 Q19 -25 29 -18" stroke={INK} strokeWidth={4} strokeLinecap="round" fill="none" /> : null}
-  </>;
+  const arc = mood === 'feliz' ? 'M-25.5 3 Q-17.5 -11 -9.5 3 M9.5 3 Q17.5 -11 25.5 3' : mood === 'sono' ? 'M-25 0 Q-17.5 6 -10 0 M10 0 Q17.5 6 25 0' : null;
+  if (arc) return <><Path d={arc} stroke={WHITE} strokeOpacity={0.16} strokeWidth={12} strokeLinecap="round" fill="none" /><Path d={arc} stroke={WHITE} strokeWidth={6.4} strokeLinecap="round" fill="none" /></>;
+  const [w, h, up, turn] = EYE[mood] ?? [7, 21.4, -2, 0];
+  return <>{[-1, 1].map((side) => { const tall = mood === 'curioso' && side < 0 ? h * 0.66 : h; return <G key={side} transform={`translate(${side * 17.5} ${up}) rotate(${side * -turn})`}>
+    <Rect x={-w / 2 - 3} y={-tall / 2 - 3} width={w + 6} height={tall + 6} rx={w / 2 + 3} fill={WHITE} fillOpacity={0.14} />
+    <Rect x={-w / 2} y={-tall / 2} width={w} height={tall} rx={w / 2} fill={WHITE} />
+  </G>; })}</>;
 }
 
 /**
- * Rosto do Pyre. Respira, pisca, mexe as orelhas e olha para o dedo ou o mouse.
+ * Rosto do Pyre. Respira, pisca e olha para o dedo ou o mouse.
  * Com `play`, reage: toque amassa e faz festa, arrastar estica e volta, segurar faz dormir no carinho.
  */
 export function PyreFace({ size = 64, mood = 'normal', live = true, play = size >= 84, label, style }: { size?: number; mood?: Mood; live?: boolean; play?: boolean; label?: string; style?: ViewStyle }) {
@@ -46,12 +41,12 @@ export function PyreFace({ size = 64, mood = 'normal', live = true, play = size 
   const on = live && !reduced;
   const [react, setReact] = useState<Mood | null>(null);
   const now = react ?? mood;
-  const v = useMemo(() => ({ breath: new Animated.Value(0), blink: new Animated.Value(1), earL: new Animated.Value(0), earR: new Animated.Value(0), squash: new Animated.Value(0), tilt: new Animated.Value(0), look: new Animated.ValueXY(), drag: new Animated.ValueXY() }), []);
+  const v = useMemo(() => ({ breath: new Animated.Value(0), blink: new Animated.Value(1), squash: new Animated.Value(0), tilt: new Animated.Value(0), look: new Animated.ValueXY(), drag: new Animated.ValueXY() }), []);
   const box = useRef<React.ComponentRef<typeof View>>(null);
   const back = useRef<ReturnType<typeof setTimeout>>(undefined);
   const live2 = useRef({ mood, on, size }); live2.current = { mood, on, size };
 
-  // Respirar, piscar e mexer a orelha em intervalos soltos: repetição exata parece robô.
+  // Respirar e piscar em intervalos soltos: repetição exata parece robô.
   useEffect(() => {
     if (!on) { v.breath.setValue(0); v.blink.setValue(1); return; }
     let timers: ReturnType<typeof setTimeout>[] = [];
@@ -60,10 +55,9 @@ export function PyreFace({ size = 64, mood = 'normal', live = true, play = size 
     const breath = Animated.loop(Animated.sequence([ease(v.breath, 1, pace), ease(v.breath, 0, pace)]));
     breath.start();
     const blink = () => { const shut = [ease(v.blink, 0.08, 70), ease(v.blink, 1, 110)]; Animated.sequence(Math.random() < 0.25 ? [...shut, ...[ease(v.blink, 0.08, 70), ease(v.blink, 1, 110)]] : shut).start(); later(blink, 1800 + Math.random() * 3600); };
-    const ear = () => { const e = Math.random() < 0.5 ? v.earL : v.earR; Animated.sequence([ease(e, 1, 90), ease(e, -0.4, 90), spring(e, 0)]).start(); later(ear, 2600 + Math.random() * 5000); };
     // Sem ninguém por perto ele olha em volta sozinho.
     const glance = () => { spring(v.look.x, (Math.random() * 2 - 1) * 0.8, 6, 2).start(); spring(v.look.y, (Math.random() * 2 - 1) * 0.5, 6, 2).start(); later(glance, 2200 + Math.random() * 3200); };
-    later(blink, 900 + Math.random() * 1500); later(ear, 1600); later(glance, 1200);
+    later(blink, 900 + Math.random() * 1500); later(glance, 1200);
     return () => { breath.stop(); timers.forEach(clearTimeout); };
   }, [on, mood, v]);
 
@@ -115,9 +109,6 @@ export function PyreFace({ size = 64, mood = 'normal', live = true, play = size 
   const k = size / 120;
   const layer = { position: 'absolute', width: size, height: size } as const;
   const shift = (px: number, a: Animated.Value) => Animated.multiply(a, px * k);
-  const ear = (side: -1 | 1, t: Animated.Value) => <Animated.View style={[layer, { transformOrigin: `${size / 2 + side * 32 * k}px ${size / 2 - 26 * k}px`, transform: [{ translateX: shift(-2, v.look.x) }, { translateY: shift(-2, v.look.y) }, { rotate: t.interpolate({ inputRange: [-1, 1], outputRange: [`${side * -12}deg`, `${side * 16}deg`] }) }] }]}>
-    <Svg width={size} height={size} viewBox={BOX}><G transform={`translate(${side * 33} -33) rotate(${side * 24})`}><Path d={EAR} fill={WHITE} stroke={INK} strokeWidth={3} /><Path d={EAR} fill={BLUE} transform="translate(0 4) scale(0.56)" /></G></Svg>
-  </Animated.View>;
   return <View ref={box} style={[{ width: size, height: size }, style]} accessible={!!label || play} accessibilityRole={play ? 'button' : label ? 'image' : undefined} accessibilityLabel={label ?? (play ? 'Pyre. Toque para brincar' : undefined)} aria-hidden={label || play ? undefined : true}>
     <Animated.View {...(play ? pan.panHandlers : null)} style={[{ width: size, height: size, transformOrigin: 'bottom', transform: [
       { translateX: v.drag.x }, { translateY: Animated.add(v.drag.y, v.breath.interpolate({ inputRange: [0, 1], outputRange: [0, -2.4 * k] })) },
@@ -125,19 +116,14 @@ export function PyreFace({ size = 64, mood = 'normal', live = true, play = size 
       { scaleX: Animated.add(v.squash.interpolate({ inputRange: [0, 1], outputRange: [1, 1.13] }), v.breath.interpolate({ inputRange: [0, 1], outputRange: [0, -0.012] })) },
       { scaleY: Animated.add(v.squash.interpolate({ inputRange: [0, 1], outputRange: [1, 0.84] }), v.breath.interpolate({ inputRange: [0, 1], outputRange: [0, 0.022] })) },
     ] }, play && !native ? ({ cursor: 'grab', touchAction: 'none', userSelect: 'none' } as object) : null]}>
-      {ear(-1, v.earL)}{ear(1, v.earR)}
-      <View style={layer}><Svg width={size} height={size} viewBox={BOX}><Path d={HEAD} fill={WHITE} stroke={INK} strokeWidth={3} /></Svg></View>
-      <Animated.View style={[layer, { transform: [{ translateX: shift(2.4, v.look.x) }, { translateY: shift(2, v.look.y) }] }]}>
-        <Svg width={size} height={size} viewBox={BOX}><Defs><ClipPath id={id}><Path d={HEAD} /></ClipPath></Defs>
-          <G clipPath={`url(#${id})`} fill={BLUE}><Path d="M-5 -46 Q0 -44 5 -46 L2.4 -17 Q0 -13 -2.4 -17Z M-23 -44 L-14 -44 L-9.5 -23 Q-11 -19 -14 -22Z M23 -44 L14 -44 L9.5 -23 Q11 -19 14 -22Z M-56 6 L-37 13 Q-34 16 -38 17 L-56 15Z M56 6 L37 13 Q34 16 38 17 L56 15Z M-52 25 L-35 25 Q-31 27 -35 29 L-48 34Z M52 25 L35 25 Q31 27 35 29 L48 34Z" /></G>
-        </Svg>
+      <View style={layer}><Svg width={size} height={size} viewBox={BOX}><Defs>
+        <RadialGradient id={`${id}g`} cx="0" cy="-16" r="70" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor="#363B43" /><Stop offset="0.6" stopColor="#1D2026" /><Stop offset="1" stopColor="#101216" /></RadialGradient>
+      </Defs><Path d={HEAD} fill={`url(#${id}g)`} stroke="#5C6470" strokeWidth={1.2} /></Svg></View>
+      <Animated.View style={[layer, { transform: [{ translateX: shift(2, v.look.x) }] }]}>
+        <Svg width={size} height={size} viewBox={BOX}><Defs><ClipPath id={id}><Path d={HEAD} /></ClipPath></Defs><G clipPath={`url(#${id})`}><Path d={STRIPES} fill={BLUE} /></G></Svg>
       </Animated.View>
-      <Animated.View style={[layer, { transform: [{ translateX: shift(6, v.look.x) }, { translateY: shift(5, v.look.y) }] }]}>
-        <Svg width={size} height={size} viewBox={BOX}>
-          <Path d="M-5.5 14 Q0 11.5 5.5 14 Q4 20 0 20.5 Q-4 20 -5.5 14Z" fill={BLUE} />{now === 'feliz' || now === 'surpreso' ? null : <Path d="M0 20 V25" stroke={INK} strokeWidth={3} strokeLinecap="round" />}
-          <Path d={MOUTH[now]} fill={now === 'feliz' || now === 'surpreso' ? INK : 'none'} stroke={INK} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
-        </Svg>
-        <Animated.View style={[layer, { transform: [{ scaleY: now === 'feliz' || now === 'sono' ? 1 : v.blink }] }]}><Svg width={size} height={size} viewBox={BOX}><Eyes mood={now} /></Svg></Animated.View>
+      <Animated.View style={[layer, { transform: [{ translateX: shift(9, v.look.x) }, { translateY: shift(7, v.look.y) }, { scaleY: now === 'feliz' || now === 'sono' ? 1 : v.blink }] }]}>
+        <Svg width={size} height={size} viewBox={BOX}><Eyes mood={now} /></Svg>
       </Animated.View>
     </Animated.View>
   </View>;
