@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import { Image, View, type ImageSourcePropType, type ViewStyle } from 'react-native';
 import { exerciseByName } from '@/state/catalog';
 import { Button, Row, Txt } from '../components';
-import { Reduced } from '../motion';
+import { Reduced, useOnScreen } from '../motion';
 import { colors } from '../theme';
 import { FRAMES, THUMBS, type MoveKey } from './frames';
 import { SCENES, type SceneKey } from './scenes';
@@ -16,13 +16,14 @@ const ORDER: Record<number, number[]> = { 1: [0], 2: [0, 0, 1, 1], 3: [0, 0, 1, 
 /** Exercício ou cena do dia em desenho de linha, alternando as posições. `speed` 0 ou movimento reduzido deixam parado. */
 export function Figure({ move, size = 200, speed = 1, color = colors.text, label, style }: { move: ArtKey; size?: number; speed?: number; color?: string; label?: string; style?: ViewStyle }) {
   const reduced = useContext(Reduced);
+  const visible = useOnScreen();
   const [step, setStep] = useState(0);
   const frames = ART[move]; const order = ORDER[frames.length];
   useEffect(() => {
-    if (reduced || !speed) return;
+    if (reduced || !speed || !visible) return;
     const t = setInterval(() => setStep((n) => n + 1), 340 / speed);
     return () => clearInterval(t);
-  }, [reduced, speed]);
+  }, [reduced, speed, visible]);
   const now = order[step % order.length];
   return (
     <View style={[{ width: size, height: size }, style]} accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} aria-hidden={label ? undefined : true}>

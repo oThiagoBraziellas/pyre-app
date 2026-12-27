@@ -7,8 +7,9 @@ import type { Block, Weekday } from '@/engines/types';
 import { exerciseByName } from './catalog';
 import type { Collections, Session } from './models';
 import { ensureDayPlan, eventsForDay, minOfDay, nightsByDate, templateForDay, trainBlock, versionOf } from './plan';
-import { getState, useStore } from './store';
+import { applyWithUndo, getState, useStore, type Doc } from './store';
 import { addDays, todayISO } from './time';
+import { sheetOf, workOn } from '@/engines/routine';
 
 type Data = ReturnType<typeof getState>['data'];
 const trains = (b: Block) => b.kind === 'treino';
@@ -35,7 +36,7 @@ export function brainInput(data: Data, date: string, minute: number, now: number
     weakest: t.exercises.flatMap((e) => { const m = exerciseByName(e.name)?.muscle; return m ? [{ muscle: m, value: fresh[m] ?? 1 }] : []; }).sort((a, b) => a.value - b.value)[0] ?? null,
   }));
   const block = plan?.blocks.find((b) => trains(b) && b.status === 'pendente');
-  const sheet = block && data.templates[block.id.replace(/^train-/, '')];
+  const sheet = block && data.templates[sheetOf(block.id)];
   const open = Object.values(data.sessions).some((s) => !s.endedAt && s.date === date);
   const real = (id: string) => done.filter((s) => s.templateId === id && !s.adjusted && s.metrics && s.metrics.setsDone >= s.metrics.setsPlanned * 0.8).slice(-5).map((s) => Math.round(s.metrics!.durationSec / 60));
 
@@ -55,10 +56,11 @@ export function brainInput(data: Data, date: string, minute: number, now: number
   const on = (d: string) => eventsForDay(d, agenda).filter((e) => todayISO(new Date(e.start)) === d);
   const tomorrow = addDays(date, 1);
   return {
-    date, minute, on: settings.modules, bedMin: settings.bedtimeMin, wakeMin: settings.wakeMin, sleepGoalMin: settings.sleepGoalMin, work: settings.work,
+    date, minute, on: settings.modules, bedMin: settings.bedtimeMin, wakeMin: settings.wakeMin, sleepGoalMin: settings.sleepGoalMin, work: workOn(settings, date),
     trainingDays: profile.trainingDays, feelings: Object.values(data.checkins),
     nights: [...nightsByDate(data.sleep).values()].map((n) => ({ date: n.date, minutes: n.minutes, watch: n.id !== n.date })),
-    blocks: (plan?.blocks ?? []).filter((b) => !(b.kind === 'evento' && b.durationMin >= 1440)), // feriado não ocupa hora
+    blocks: (plan?.blocks ?? []).filter((b) => !(b.kind === 'evento' && b.subtitle === 'iCal externo' && b.durationMin >= 1440)), // feriado não ocupa hora
+    tomorrowBusy: eventsForDay(tomorrow, agenda).map(({fromMin,toMin}) => ({fromMin,toMin})),
     tomorrow: on(tomorrow).map((e) => ({ title: e.title, start: minOfDay(e.start) })).filter((e) => e.start > 0),
     upcoming: [1, 2, 3, 4, 5, 6, 7].flatMap((n) => on(addDays(date, n)).map((e) => ({ title: e.title, date: addDays(date, n) }))),
     plan: settings.modules.treino && block && sheet && !open && !active.has(date) ? { title: sheet.title, minutes: sheet.estMin, past: real(sheet.id), start: block.start, adapted: !!plan.variant, sheet: sheet.id } : null,
@@ -85,25 +87,19 @@ export function useBrain(date: string, minute: number) {
   }, [data, date, minute]);
 }
 
-const put = <K extends keyof Collections>(c: K, item: Collections[K] & { id: string }) => void getState().put(c, item);
-
-/** Aplica a escolha e devolve como desfazer tudo de uma vez. */
-export function decide(p: Proposal, option: Option | null, date: string): () => void {
+/** Aplica a escolha de uma vez só, com um único desfazer. */
+export function decide(p: Proposal, option: Option | null, date: string, text: string) {
   const { data } = getState();
   const act = option?.act;
-  const undo: (() => void)[] = [];
-  const save = <K extends keyof Collections>(c: K, item: Collections[K] & { id: string }) => {
-    const before = getState().data[c][item.id] as (Collections[K] & { id: string }) | undefined;
-    undo.unshift(() => (before ? put(c, before) : getState().remove(c, item.id)));
-    put(c, item);
-  };
+  const docs = new Map<string, Doc>();
+  const save = <K extends keyof Collections>(c: K, item: Collections[K] & { id: string }) => void docs.set(`${c}/${item.id}`, { c, item } as unknown as Doc);
   const plan = ensureDayPlan(date);
   const settings = data.settings.main; const profile = data.profile.me;
   const today = (f: (b: Block) => Block, extra: Partial<Collections['blocks']> = {}) => {
     if (plan) save('blocks', { ...plan, ...extra, blocks: plan.blocks.map((b) => (trains(b) && b.status === 'pendente' ? f(b) : b)).sort((a, b) => a.start - b.start) });
   };
   if (act?.type === 'leve' || act?.type === 'curta') {
-    const sheet = plan?.blocks.find((b) => trains(b) && b.status === 'pendente')?.id.replace(/^train-/, '') ?? '';
+    const sheet = sheetOf(plan?.blocks.find((b) => trains(b) && b.status === 'pendente')?.id ?? '');
     const variant = act.type === 'leve' ? { kind: 'leve', cut: act.cut } as const : { kind: 'curta', minutes: act.minutes } as const;
     const t = data.templates[sheet];
     today((b) => ({ ...b, durationMin: t ? versionOf(t, variant).estMin : b.durationMin, subtitle: act.type === 'leve' ? 'versão leve' : 'versão curta' }), { variant });
@@ -129,5 +125,5 @@ export function decide(p: Proposal, option: Option | null, date: string): () => 
   // O histórico tem prazo: passou de 90 dias, some do aparelho e da conta.
   const limit = addDays(date, -P.keepDays);
   for (const d of Object.values(data.decisions)) if (d.date < limit) getState().remove('decisions', d.id);
-  return () => undo.forEach((f) => f());
+  return applyWithUndo([...docs.values()], text);
 }

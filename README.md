@@ -48,3 +48,15 @@ curl https://56-126-66-85.sslip.io/health
 
 ## Deploy da API
 `infra/deploy-api.sh` empacota, publica uma release nova na EC2 por SSM, troca o symlink e faz rollback automático se o health falhar. `infra/rollback-api.sh` volta à release anterior. Detalhes em `docs/deploy-aws.md`.
+
+## Rotina por escala
+
+Veja o [guia de uso e validação](docs/rotina-por-escala.md).
+
+## Revisão transversal
+
+Abra [o relatório de pesquisa, cobertura e pendências](docs/Pyre-Revisao.html) no navegador.
+
+## Plano integrado de hoje
+
+Consulte o [guia de integração entre os módulos](docs/Plano-Integrado.md) para configurar e conferir as sugestões.

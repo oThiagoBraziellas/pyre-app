@@ -6,7 +6,7 @@ import { useStore } from '@/state/store';
 import { Button, Muted, Txt, Wordmark } from '@/ui/components';
 import type { ArtKey } from '@/ui/figure';
 import { PyreFace } from '@/ui/mascot';
-import { Reduced, Reveal } from '@/ui/motion';
+import { Reduced, Reveal, useOnScreen } from '@/ui/motion';
 import { Ator } from '@/ui/Palco';
 import { colors } from '@/ui/theme';
 
@@ -18,8 +18,9 @@ export default function Welcome() {
   const reduced = useContext(Reduced);
   const auth = useStore((s) => !!s.auth);
   const kept = useStore((s) => s.data.profile.me); // registros de antes de a conta ser obrigatória
+  const visible = useOnScreen();
   const [n, setN] = useState(0);
-  useEffect(() => { if (reduced) return; const t = setInterval(() => setN((x) => (x + 1) % SHOW.length), 2600); return () => clearInterval(t); }, [reduced]);
+  useEffect(() => { if (reduced || !visible) return; const t = setInterval(() => setN((x) => (x + 1) % SHOW.length), 2600); return () => clearInterval(t); }, [reduced, visible]);
   if (auth) return <Redirect href="/" />;
   const w = Math.min(width, 480);
   const art = Math.min(w * 0.86, Math.max(150, height - 480));
@@ -34,8 +35,8 @@ export default function Welcome() {
     </View>
     <View style={{ paddingHorizontal: 22, paddingTop: 22, paddingBottom: bottom + 18 }}>
       <PyreFace mood="feliz" size={104} style={{ position: 'absolute', left: 14, top: -74 }} />
-      <Txt size={30} weight="display" style={{ marginTop: 16 }}>{kept ? `${kept.name.split(' ')[0]}, sua ficha está guardada` : 'Seu dia inteiro numa barra só'}</Txt>
-      <Muted style={{ marginTop: 4, marginBottom: 18 }}>{kept ? 'Entre ou crie uma conta. O que você já anotou neste aparelho vai junto.' : 'Cada treino, refeição e noite de sono vira uma anilha. Carregue a sua.'}</Muted>
+      <Txt size={30} weight="display" style={{ marginTop: 16 }}>{kept ? `${kept.name.split(' ')[0]}, sua ficha está guardada` : 'Treino, refeições, estudo e sono no mesmo plano'}</Txt>
+      <Muted style={{ marginTop: 4, marginBottom: 18 }}>{kept ? 'Entre ou crie uma conta. O que você já anotou neste aparelho vai junto.' : 'Você escolhe as áreas. Quando um horário muda, o Pyre mostra onde encaixar o resto.'}</Muted>
       <Button title="Criar minha conta" onPress={() => router.push({ pathname: '/login', params: { mode: 'criar' } })} />
       <Button title="Já tenho conta" variant="outline" plain onPress={() => router.push({ pathname: '/login', params: { mode: 'login' } })} />
     </View>

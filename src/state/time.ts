@@ -16,7 +16,7 @@ export const parseHM = (s: string) => {
   const m = /^(\d{1,2})[:h](\d{2})$/.exec(s.trim());
   return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null;
 };
-export const dur = (min: number) => `${Math.floor(min / 60)}h ${pad(Math.round(min % 60))}m`;
+export { fmtDur as dur } from '@/engines/util/format';
 export const mmss = (sec: number) => `${pad(Math.floor(Math.max(0, sec) / 60))}:${pad(Math.floor(Math.max(0, sec) % 60))}`;
 
 export const WEEK_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];

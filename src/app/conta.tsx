@@ -1,12 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform, Share } from 'react-native';
 import { router } from 'expo-router';
-import { auth } from '@/integration/api';
+import { apiConfigured, auth } from '@/integration/api';
 import { disablePush } from '@/integration/push';
-import { syncNow } from '@/integration/sync';
+import { prepareLogout, refreshPending, syncNow } from '@/integration/sync';
+import { useRun } from '@/run/tracker';
 import { useStore } from '@/state/store';
-import { todayISO } from '@/state/time';
-import { TopBar, Button, Card, Field, Gap, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
+import { hm, nowMin, todayISO } from '@/state/time';
+import { Button, Field, Gap, ListItem, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
+import { LinkRow } from '@/ui/layout/Hub';
+import { goBack } from '@/ui/nav';
+import { EditSheet } from '@/ui/settings';
 import { colors } from '@/ui/theme';
 
 function download(name: string, text: string, type: string) {
@@ -16,122 +20,119 @@ function download(name: string, text: string, type: string) {
   el.href = url; el.download = name; el.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+const records = (n: number) => n === 1 ? '1 registro' : `${n} registros`;
+const said = (e: unknown, other: string) => e instanceof Error ? e.message : other;
+type Open = null | 'senha' | 'sair' | 'limpar' | 'excluir';
 
 export default function Conta() {
   const session = useStore((s) => s.auth);
-  const setAuth = useStore((s) => s.setAuth);
-  const reset = useStore((s) => s.reset);
+  const onboarded = useStore((s) => s.onboarded);
+  const { pending, at, error, offline } = useStore((s) => s.syncState);
   const toast = useStore((s) => s.showToast);
-  const [sheet, setSheet] = useState<null | 'senha' | 'excluir'>(null);
-  const [cur, setCur] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
+  const running = useRun((s) => !!s.active);
+  const [open, setOpen] = useState<Open>(null);
+  const [cur, setCur] = useState(''); const [next, setNext] = useState(''); const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-
+  const [left, setLeft] = useState<number | null>(null); // registros que se perderiam ao sair
+  const [leaving, setLeaving] = useState<typeof session>(null);
+  useEffect(() => { void refreshPending(); }, []);
   if (!session) return null;
 
-  const close = () => { setSheet(null); setCur(''); setNext(''); setConfirm(''); setErr(''); };
+  const show = (o: Open) => { setCur(''); setNext(''); setPassword(''); setErr(''); setLeft(null); setLeaving(session); setOpen(o); };
+  const close = () => { if (!busy) show(null); };
+  const guard = async (f: () => Promise<void>, other: string) => { setBusy(true); setErr(''); try { await f(); } catch (e) { setErr(said(e, other)); } finally { setBusy(false); } };
 
+  const sync = async () => { setBusy(true); const r = await syncNow(); setBusy(false); toast(r.message); };
   const changePassword = async () => {
-    if (next.length < 8) return setErr('A senha nova precisa ter pelo menos 8 caracteres.');
-    setBusy(true); setErr('');
-    try {
-      const r = await auth.changePassword(cur, next);
-      setAuth({ ...session, token: r.token, refreshedAt: Date.now() });
-      close();
-      toast('Senha trocada. Os outros aparelhos vão pedir login de novo.');
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Falha ao trocar a senha.'); }
-    finally { setBusy(false); }
+    if (next.length < 8) return 'A senha nova precisa ter pelo menos 8 caracteres.';
+    let r;
+    try { r = await auth.changePassword(cur, next); } catch (e) { return said(e, 'Não deu para trocar a senha.'); }
+    useStore.getState().setAuth({ ...session, token: r.token, refreshedAt: Date.now() });
+    toast('Senha trocada. Os outros aparelhos vão pedir login de novo.');
   };
-
   const exportData = async (format: 'json' | 'csv') => {
     setBusy(true);
     try {
       // O arquivo sai do servidor: o que ainda está só no aparelho precisa subir antes.
-      const sync = await syncNow();
-      if (!sync.ok) return toast(`${sync.message} O arquivo só sai completo depois de sincronizar.`);
-      const r = await auth.exportData();
-      const { csv, ...rest } = r;
-      const text = format === 'csv' ? csv : JSON.stringify(rest, null, 2);
-      const name = `pyre-dados-${todayISO()}.${format}`;
+      const r = await syncNow();
+      if (!r.ok) return toast(`${r.message} O arquivo só sai completo depois de sincronizar.`);
+      const { csv, ...rest } = await auth.exportData();
+      const name = `pyre-dados-${todayISO()}.${format}`; const text = format === 'csv' ? csv : JSON.stringify(rest, null, 2);
       if (Platform.OS === 'web') download(name, text, format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json');
       else await Share.share({ title: name, message: text });
-      toast(`${r.records.length} registros exportados.`);
-    } catch (e) { toast(e instanceof Error ? e.message : 'Falha ao exportar.'); }
+      toast(`${records(rest.records.length)} no arquivo.`);
+    } catch (e) { toast(said(e, 'Não deu para exportar.')); }
     finally { setBusy(false); }
   };
 
-  const remove = async () => {
-    setBusy(true); setErr('');
-    try {
-      await auth.deleteAccount(confirm);
-      await disablePush();
-      await reset();
-      close();
-      router.replace('/welcome');
-      toast('Conta e dados excluídos.');
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Falha ao excluir.'); }
-    finally { setBusy(false); }
-  };
+  /** Sai de vez. Só apaga a cópia do aparelho depois de enviar tudo ou de a pessoa aceitar a perda. */
+  const logout = (accept: boolean) => guard(async () => {
+    if (!accept) {
+      const action = await prepareLogout(leaving);
+      if (action === 'cancel') { setOpen(null); return; }
+      if (action === 'confirm') { await refreshPending(); setLeft(useStore.getState().syncState.pending); return; }
+    }
+    const now = useStore.getState().auth;
+    if (now && now !== leaving) { setOpen(null); return; }
+    await disablePush();
+    await useStore.getState().reset();
+    router.replace('/welcome');
+  }, 'Não deu para limpar este aparelho. Seus registros continuam aqui.');
+  const clear = () => guard(async () => {
+    const r = await syncNow();
+    await refreshPending();
+    const n = useStore.getState().syncState.pending;
+    if (!r.ok || n) return setErr(`${n ? `${records(n)} ainda sem enviar. ` : ''}${r.ok ? '' : r.message} Nada foi apagado.`.trim());
+    await useStore.getState().clearLocal();
+    const back = await syncNow();
+    setOpen(null);
+    toast(back.ok ? 'Cópia refeita com o que está na sua conta.' : 'Cópia apagada. Seus registros estão na conta e voltam na próxima sincronização.');
+  }, 'Não deu para limpar este aparelho.');
+  const remove = () => guard(async () => {
+    await auth.deleteAccount(password);
+    // Daqui em diante a conta já não existe: uma falha local não pode dizer que a exclusão falhou.
+    await disablePush();
+    try { await useStore.getState().reset(); toast('Conta e registros excluídos.'); }
+    catch { useStore.getState().setAuth(null); toast('Conta excluída. A cópia deste aparelho não pôde ser apagada: remova o app ou limpe os dados do navegador.'); }
+    router.replace('/welcome');
+  }, 'Não deu para excluir a conta.');
 
-  return (
-    <Screen>
-      <TopBar scene="entrar" title="Conta" note={session.email} onBack={() => (router.canGoBack() ? router.back() : router.replace('/perfil'))} />
-      <Card>
-        <Txt weight="semibold">Senha</Txt>
-        <Muted size={13} style={{ marginTop: 4 }}>Trocar a senha encerra a sessão nos outros aparelhos.</Muted>
-        <Gap h={10} />
-        <Button title="Trocar senha" variant="outline" small onPress={() => setSheet('senha')} />
-      </Card>
-      <Gap h={14} />
-      <Card>
-        <Txt weight="semibold">Seus dados</Txt>
-        <Muted size={13} style={{ marginTop: 4 }}>Baixe tudo o que está salvo na sua conta.</Muted>
-        <Gap h={10} />
-        <Row style={{ gap: 10 }}>
-          <Button title="Baixar JSON" variant="outline" small flex loading={busy} onPress={() => exportData('json')} />
-          <Button title="Baixar CSV" variant="outline" small flex disabled={busy} onPress={() => exportData('csv')} />
-        </Row>
-      </Card>
-      <Gap h={14} />
-      <Card>
-        <Txt weight="semibold">Privacidade</Txt>
-        <Gap h={8} />
-        <Row style={{ gap: 10 }}>
-          <Button title="Política de privacidade" variant="ghost" small flex onPress={() => router.push('/privacidade')} />
-          <Button title="Termos de uso" variant="ghost" small flex onPress={() => router.push('/termos')} />
-        </Row>
-      </Card>
-      <Gap h={14} />
-      <Card>
-        <Txt weight="semibold">Excluir conta</Txt>
-        <Muted size={13} style={{ marginTop: 4 }}>Apaga a conta e todos os registros na hora. Não dá para desfazer.</Muted>
-        <Gap h={10} />
-        <Button title="Excluir conta" variant="danger" small onPress={() => setSheet('excluir')} />
-      </Card>
+  const state = !apiConfigured() ? 'Sem servidor: tudo fica só neste aparelho' : error ? `${offline ? 'Sem internet' : error}${pending ? ` · ${records(pending)} sem enviar` : ''}` : pending ? `${records(pending)} sem enviar` : at ? `Em dia · atualizado às ${hm(nowMin(new Date(at)))}` : 'Ainda não sincronizou nesta sessão';
+  const RUN = 'Há uma corrida em andamento. Termine ou descarte antes.';
+  return <Screen>
+    <TopBar title="Conta e privacidade" note={session.email} onBack={() => goBack(onboarded ? '/configuracoes' : '/onboarding')} />
+    {onboarded ? <LinkRow icon="create-outline" title="Dados pessoais" to="/editar-perfil" /> : null}
+    <ListItem title="Sincronização" subtitle={state} right={<Button title="Sincronizar" variant="outline" small loading={busy && !open} onPress={() => void sync()} />} />
+    <ListItem title="Trocar senha" onPress={() => show('senha')} />
+    <Section title="Seus dados" />
+    <Muted size={14}>Baixe tudo o que está salvo na sua conta.</Muted><Gap h={10} />
+    <Row style={{ gap: 10 }}><Button title="Completo (JSON)" variant="outline" small flex disabled={busy} onPress={() => void exportData('json')} /><Button title="Planilha (CSV)" variant="outline" small flex disabled={busy} onPress={() => void exportData('csv')} /></Row>
+    <Gap h={10} />
+    <ListItem title="Política de privacidade e contato" onPress={() => router.push('/privacidade')} />
+    <ListItem title="Termos de uso" onPress={() => router.push('/termos')} />
+    <Section title="Sair e apagar" />
+    <ListItem title="Sair da conta" subtitle="Seus registros continuam na conta" onPress={() => show('sair')} />
+    {onboarded ? <ListItem title="Limpar dados deste aparelho" subtitle="Apaga a cópia local e baixa de novo da conta" onPress={() => show('limpar')} /> : null}
+    <ListItem title="Excluir conta" subtitle="Apaga a conta e todos os registros" onPress={() => show('excluir')} />
 
-      <Sheet visible={sheet !== null} onClose={close}>
-        {sheet === 'senha' ? (<>
-          <Txt size={20} weight="semibold">Trocar senha</Txt>
-          <Gap />
-          <Field label="Senha atual" value={cur} onChangeText={setCur} placeholder="Senha atual" secure />
-          <Gap h={10} />
-          <Field label="Senha nova" value={next} onChangeText={setNext} placeholder="Senha nova (mínimo 8 caracteres)" secure />
-          {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
-          <Gap h={14} />
-          <Button title="Salvar" loading={busy} disabled={!cur || !next} onPress={changePassword} />
-        </>) : (<>
-          <Txt size={20} weight="semibold">Excluir conta</Txt>
-          <Gap h={8} />
-          <Muted>Digite sua senha para confirmar. Todos os treinos, refeições, sono e estudos serão apagados.</Muted>
-          <Gap />
-          <Field label="Senha" value={confirm} onChangeText={setConfirm} placeholder="Senha" secure />
-          {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
-          <Gap h={14} />
-          <Button title="Excluir para sempre" variant="danger" loading={busy} disabled={!confirm} onPress={remove} />
-        </>)}
-      </Sheet>
-    </Screen>
-  );
+    <EditSheet title="Trocar senha" note="Encerra a sessão nos outros aparelhos." visible={open === 'senha'} onClose={close} onSave={changePassword}>
+      <Field label="Senha atual" value={cur} onChangeText={setCur} placeholder="Senha atual" secure /><Gap h={10} />
+      <Field label="Senha nova" value={next} onChangeText={setNext} placeholder="Senha nova, com 8 caracteres ou mais" secure />
+    </EditSheet>
+    <Sheet visible={open === 'sair' || open === 'limpar' || open === 'excluir'} onClose={close}>
+      <Txt size={22} weight="semibold" accessibilityRole="header">{open === 'sair' ? left ? `${records(left)} sem enviar` : 'Sair da conta?' : open === 'limpar' ? 'Limpar dados deste aparelho?' : 'Excluir conta?'}</Txt><Gap h={8} />
+      <Muted>{open === 'sair' ? left ? 'Esses registros só existem neste aparelho. Se você sair agora, eles se perdem.' : 'Enviamos o que falta e limpamos este aparelho. Seus registros continuam na conta.'
+        : open === 'limpar' ? 'Enviamos o que falta, apagamos a cópia local e baixamos de novo. Sua conta não muda. A conexão de saúde deste aparelho precisa ser ligada outra vez.'
+        : 'Apaga na hora a conta e todos os treinos, refeições, sono, estudos e o perfil na comunidade. Não dá para desfazer.'}</Muted>
+      {open === 'excluir' ? <><Gap /><Field label="Senha" value={password} onChangeText={setPassword} placeholder="Digite sua senha" secure /></> : null}
+      {err || (running && open !== 'excluir') ? <Txt accessibilityRole="alert" size={14} color={colors.danger} style={{ marginTop: 12 }}>{err || RUN}</Txt> : null}
+      <Gap h={18} />
+      <Button title="Cancelar" variant="light" disabled={busy} onPress={close} /><Gap h={10} />
+      {open === 'sair' ? <><Button title={left ? 'Tentar enviar de novo' : 'Sair'} variant="outline" loading={busy} disabled={running} onPress={() => void logout(false)} />
+        {left ? <Button title={`Sair e perder ${records(left)}`} variant="danger" style={{ marginTop: 10 }} disabled={busy || running} onPress={() => void logout(true)} /> : null}</>
+        : open === 'limpar' ? <Button title="Limpar e baixar de novo" variant="outline" loading={busy} disabled={running} onPress={() => void clear()} />
+        : <Button title="Excluir para sempre" variant="danger" loading={busy} disabled={!password} onPress={() => void remove()} />}
+    </Sheet>
+  </Screen>;
 }

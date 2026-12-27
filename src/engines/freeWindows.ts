@@ -28,6 +28,6 @@ export function freeWindows(windows: ProtectedWindows, fixed: Interval[], fromMi
   const day = dayBounds(windows);
   const start = Math.max(fromMin, day.start);
   if (start >= day.end) return [];
-  const busy = windows.work ? [...fixed, windows.work] : fixed;
+  const busy = [...fixed, ...[windows.work ?? []].flat()];
   return subtract({ start, end: day.end }, busy);
 }

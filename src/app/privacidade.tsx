@@ -8,7 +8,7 @@ const S: Section[] = [
   ['O que coletamos', [
     'Conta: nome, e-mail e senha (guardada só como hash bcrypt, nunca em texto).',
     'Rotina: treinos, cargas, refeições, água, sono, estudos, hábitos, agenda e metas que você registra.',
-    'Como você está, se você contar: disposição, dia puxado, tempo livre e avisos de dor, sono ou mal-estar. Também guardamos por 90 dias o que você escolheu nas sugestões do dia. São dados sensíveis de saúde e você pode apagar as escolhas em Como o Pyre te lê.',
+    'Como você está, se você contar: disposição, dia puxado, tempo livre e avisos de dor, sono ou mal-estar. Também guardamos por 90 dias o que você escolheu nas sugestões do dia. São dados sensíveis de saúde e você pode apagar as escolhas em Como o plano foi ajustado.',
     'Dados do corpo, se você informar: sexo, idade, altura e peso. São dados pessoais sensíveis de saúde (LGPD, art. 11).',
     'Localização: só durante a corrida que você inicia. O trajeto é salvo na sua conta com os outros registros. O mapa de fundo vem do OpenFreeMap, que recebe a região exibida e o endereço IP, sem o seu trajeto nem a sua conta.',
     'Fotos de refeição: só quando você usa a leitura por foto. A imagem é enviada para análise e não fica guardada no servidor.',
@@ -24,18 +24,18 @@ const S: Section[] = [
   ]],
   ['Denúncias', [
     'Quando alguém denuncia, guardamos uma cópia do que foi denunciado, para a análise valer mesmo se o original for apagado. Só quem modera vê essa cópia e quem denunciou. A pessoa denunciada nunca fica sabendo quem foi.',
-    'Você acompanha suas denúncias em Perfil, Minhas denúncias. Se a sua conta for suspensa, mostramos o motivo e você pode contestar uma vez.',
+    'Você acompanha suas denúncias em Comunidade, Segurança. Se a sua conta for suspensa, mostramos o motivo e você pode contestar uma vez.',
   ]],
   ['Notificações', [
     'Só chegam se você ligar. Guardamos o endereço de entrega que o seu navegador cria, o fuso horário, os avisos que você desligou e os horários dos lembretes.',
     'O aviso passa pelo serviço do seu navegador (Google, Apple, Mozilla ou Microsoft), com o conteúdo cifrado. O texto de uma mensagem ou de um comentário nunca vai no aviso, só o nome de quem mandou.',
-    'Você desliga quando quiser em Perfil, Notificações. Sair da conta também desliga neste aparelho.',
+    'Você desliga quando quiser em Configurações, Notificações. Sair da conta também desliga neste aparelho.',
   ]],
   ['Apple Saúde e Health Connect', [
     'Só se você conectar, o PYRE lê sono, peso, passos e batimento em repouso do Apple Saúde (iPhone) ou do Health Connect (Android). Usamos esses dados para mostrar sua evolução e ajustar o treino do dia.',
     'O que é lido fica neste aparelho. Não vai para os nossos servidores nem para a inteligência artificial, não é vendido e não é usado para publicidade.',
     'O PYRE grava lá os treinos de força e as corridas que você concluir depois de conectar, com horário, calorias estimadas e distância.',
-    'Você pode desconectar em Perfil, Conexões, e escolher se apaga o que foi importado. A permissão é retirada no app Saúde ou no Health Connect. Sair da conta ou excluí-la também apaga os dados importados deste aparelho.',
+    'Você pode desconectar em Configurações, Conexões, e escolher se apaga o que foi importado. A permissão é retirada no app Saúde ou no Health Connect. Sair da conta ou excluí-la também apaga os dados importados deste aparelho.',
   ]],
   ['Para que usamos', [
     'Montar sua linha do tempo, metas de calorias, proteína e água, progressão de treino e revisões de estudo.',

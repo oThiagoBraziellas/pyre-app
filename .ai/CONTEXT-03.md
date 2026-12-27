@@ -1,0 +1,2 @@
+CONTEXT-03 · Codex
+Antes da execução: construir um contexto comum e reativo para Hoje, Treino, Alimentação, Sono, Estudos e Planejamento. Antes de aplicar mostrar efeitos, dados ausentes e conflitos. Modificar só o plano de hoje, preservar módulos desligados, compromissos e atividades já iniciadas. Não inferir jejum de diário vazio. Usar autorização explícita e permitir desfazer. Testar fronteiras, sinais de proteção, prévia e propagação.

@@ -51,14 +51,14 @@ export async function syncNow(): Promise<{ ok: boolean; message: string }> {
     }
     const pending = await countPending();
     if (changed()) return interrupted;
-    s.setSync({ at: Date.now(), pending, error: null });
+    s.setSync({ at: Date.now(), pending, error: null, offline: false });
     backoffMs = 5000;
     return { ok: true, message: 'Sincronizado agora.' };
   } catch (e) {
     const msg = e instanceof ApiError ? e.message : 'Falha ao sincronizar.';
     const pending = await countPending();
     if (changed()) return interrupted;
-    s.setSync({ pending, error: msg });
+    s.setSync({ pending, error: msg, offline: e instanceof ApiError && e.code === 'rede' });
     // Só encerra a sessão se o token recusado ainda for o atual (trocar a senha emite um novo).
     const now = getState().auth;
     if (e instanceof ApiError && e.status === 401 && now === s.auth) expired();

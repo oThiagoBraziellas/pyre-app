@@ -4,7 +4,7 @@ import relogio from '../../modules/pyre-relogio';
 import { applyWatchEvent, parseWatchEvent, watchState, type WatchEvent, type WatchSession } from '@/engines/watch';
 import { exerciseByName } from '@/state/catalog';
 import { getMeta, setMeta } from '@/state/db';
-import { useStore } from '@/state/store';
+import { saveAll, useStore } from '@/state/store';
 import { todayISO } from '@/state/time';
 
 const META = 'relogio_feitos';
@@ -37,10 +37,10 @@ export function startWatch(): () => void {
     const events = (await native.drain()).map(parseWatchEvent).filter((e): e is WatchEvent => !!e).sort((a, b) => a.at - b.at);
     for (const event of events) {
       if (feitos.includes(event.id)) continue;
-      const { data, put } = useStore.getState();
+      const { data } = useStore.getState();
       const session = data.sessions[event.sessionId];
       const next = session && applyWatchEvent(session, event, Date.now());
-      if (next && next !== session) await put('sessions', next);
+      if (next && next !== session) await saveAll([{ c: 'sessions', item: next }]);
       feitos = [...feitos, event.id].slice(-MAX_FEITOS);
       await setMeta(META, JSON.stringify(feitos));
     }

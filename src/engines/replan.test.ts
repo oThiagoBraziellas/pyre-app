@@ -72,3 +72,8 @@ test('determinístico', () => {
   const blocks = [b('a', 100, 30, { priority: 2 }), b('b', 100, 30, { priority: 2 }), b('c', 50, 30, { priority: 5 })];
   expect(replan(blocks, w, 1090)).toEqual(replan([...blocks].reverse(), w, 1090));
 });
+
+test('bloco futuro em conflito vai para o lugar mais perto, não para o começo da tarde', () => {
+  const r = replan([b('jantar', 1230, 30, { fixed: true }), b('estudo', 1245, 50)], { wakeMin: 360, bedtimeMin: 1380 }, 1035, 0);
+  expect(r.moves).toEqual([{ blockId: 'estudo', title: 'estudo', before: 1245, after: 1260 }]);
+});

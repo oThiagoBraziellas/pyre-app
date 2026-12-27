@@ -12,7 +12,7 @@ import { colors } from '@/ui/theme';
 export default function Conversas() {
   const { status, load } = useSocial();
   useFocusEffect(useCallback(() => { void load(); }, [load]));
-  return <Screen><TopBar title="Conversas" onBack={() => goBack('/inicio' as never)} />
+  return <Screen><TopBar title="Conversas" onBack={() => goBack('/comunidade' as never)} />
     <ListItem left={<PyreFace size={48} />} title="Pyre" subtitle="Seu assistente de treino e rotina" onPress={() => router.push('/assistente')} />
     <Section title="Pessoas" /><Inside title="Converse com quem treina">{status === 'dentro' ? <List /> : null}</Inside></Screen>;
 }

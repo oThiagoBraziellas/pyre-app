@@ -1,26 +1,27 @@
+import { ContextDay } from '@/ui/ContextDay';
+import { fraction } from '@/engines/flow';
+import { DayWindow } from '@/ui/DayWindow';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { nowBlock } from '@/engines';
-import { consumedOn, templateForDay } from '@/state/plan';
-import { putWithUndo, useList, useStore } from '@/state/store';
-import { dur, fmt1, fmtInt, greeting, hm, longDate, weekOf, weekdayOf } from '@/state/time';
+import { consumedOn, previewDayPlan, templateForDay } from '@/state/plan';
+import { useList, useStore } from '@/state/store';
+import { addDays, dur, fmt1, fmtInt, hm, longDate, weekOf, weekdayOf } from '@/state/time';
 import { Columns } from '@/ui/layout/Columns';
 import { HubBar, LinkRow } from '@/ui/layout/Hub';
-import { Reveal } from '@/ui/motion';
 import { Timeline } from '@/ui/Timeline';
 import { exerciseByName } from '@/state/catalog';
-import { BLOCK_ART } from '@/ui/MyCards';
-import { PyreEmpty } from '@/ui/mascot';
+import { BLOCK_ART, MyCards } from '@/ui/MyCards';
 import { Barra, type RingItem } from '@/ui/Ring';
 import { WeekStrip } from '@/ui/WeekStrip';
-import { Button, Card, Gap, ListItem, Muted, Row, Screen, Section, Txt } from '@/ui/components';
+import { Button, Gap, Row, Screen, Section, Txt } from '@/ui/components';
 import { openBlock, setBlockStatus, useDayPlan, useNow, useSleepState } from '@/ui/hooks';
 import { Palco } from '@/ui/Palco';
 import { ComoEstou, Sugestao } from '@/ui/Cerebro';
 import { useBrain } from '@/state/brain';
 import { useTraining } from '@/ui/training';
-import { colors, radius } from '@/ui/theme';
+import { colors } from '@/ui/theme';
 
 export default function Hoje() {
   const now = useNow();
@@ -41,7 +42,6 @@ export default function Hoje() {
 
   const on = settings.modules;
   const week = weekOf(now.date);
-  const studyMin = studies.filter((x) => week.includes(x.date)).reduce((a, x) => a + x.minutes, 0);
   const blocks = plan?.blocks ?? [];
   const nb = nowBlock(proposal?.key === 'mal' ? blocks.filter((b) => b.kind !== 'treino') : blocks, now.min, 1440);
   const cur = nb.block;
@@ -57,54 +57,48 @@ export default function Hoje() {
   const studied = studies.filter((x) => x.date === now.date).reduce((a, x) => a + x.minutes, 0);
   const slept = sleep?.night?.minutes ?? 0;
   const rings = ([
-    on.treino && { icon: 'barbell', label: 'Treinos', to: '/treino', value: `${training.perWeek[0]}`, note: `de ${training.goal} na semana`, part: training.perWeek[0] / training.goal },
-    on.dieta && { icon: 'restaurant', label: 'Calorias', to: '/dieta', value: fmtInt(eaten.kcal), note: `de ${fmtInt(g.kcal)}`, part: eaten.kcal / g.kcal },
-    on.dieta && { icon: 'water', label: 'Água', to: '/dieta', value: `${fmt1(ml / 1000)} L`, note: `de ${fmt1(g.waterMl / 1000)} L`, part: ml / g.waterMl },
-    on.sono && { icon: 'moon', label: 'Sono', to: '/sono', value: slept ? dur(slept) : '–', note: `de ${dur(settings.sleepGoalMin)}`, part: slept / settings.sleepGoalMin },
+    on.treino && { icon: 'barbell', label: 'Treinos', to: '/treino', value: `${training.perWeek[0]}`, note: `de ${training.goal} na semana`, part: fraction(training.perWeek[0],training.goal) },
+    on.dieta && { icon: 'restaurant', label: 'Calorias', to: '/dieta', value: fmtInt(eaten.kcal), note: g.kcal ? `de ${fmtInt(g.kcal)}` : 'Sem meta', part: fraction(eaten.kcal,g.kcal) },
+    on.dieta && { icon: 'water', label: 'Água', to: '/dieta', value: `${fmt1(ml / 1000)} L`, note: g.waterMl ? `de ${fmt1(g.waterMl / 1000)} L` : 'Sem meta', part: fraction(ml,g.waterMl) },
+    on.sono && { icon: 'moon', label: 'Sono', to: '/sono', value: slept ? dur(slept) : '–', note: `de ${dur(settings.sleepGoalMin)}`, part: fraction(slept,settings.sleepGoalMin) },
     on.estudos && { icon: 'book', label: 'Estudos', to: '/estudos', value: `${studied} min`, note: studyPlan ? `de ${studyPlan} min` : 'hoje', part: studyPlan ? studied / studyPlan : 0 },
-  ] as (RingItem | false)[]).filter((x) => !!x).slice(0, 4);
+  ] as (RingItem | false)[]).filter((x) => !!x);
+
+  const START: Partial<Record<string, string>> = { treino: 'Começar treino', estudo: 'Começar estudo', revisao: 'Revisar cartões', refeicao: 'Registrar refeição', evento: 'Abrir agenda' };
+  const start = () => { if (!cur) return; if (cur.kind !== 'evento' && cur.kind !== 'refeicao' && cur.status !== 'em_andamento') setBlockStatus(now.date, cur.id, 'em_andamento', `${curTitle} em andamento.`); openBlock(cur); };
+  const urgent = proposal?.priority === 1;
+  const next = !cur ? previewDayPlan(addDays(now.date, 1))?.blocks ?? [] : [];
+  const elapsed = cur ? Math.min(100, Math.round((now.min - cur.start) / cur.durationMin * 100)) : 0;
 
   return (
     <Screen>
-      <HubBar title={`${greeting(now.min)}, ${profile.name.split(' ')[0]}`} note={longDate(now.date)} />
-      <WeekStrip days={week} today={now.date} planned={(d) => on.treino && profile.trainingDays.includes(weekdayOf(d))} done={(d) => training.days.has(d)} />
-      <Gap h={18} />
-      <Barra items={rings} />
-      <Gap h={20} />
+      <HubBar title="Hoje" note={longDate(now.date)} />
       <Columns main={<>
-        {proposal ? <Sugestao proposal={proposal} date={now.date} /> : null}
-        <ComoEstou date={now.date} first={!checkin?.energy && now.min < 14 * 60} />
-
-        <Reveal>
-          {cur ? <Palco move={first?.key ?? BLOCK_ART[cur.kind] ?? 'agenda'} title={curTitle} titleSize={36} art={164}
-            note={[cur.subtitle === `${cur.durationMin} min` ? null : cur.subtitle, `${cur.durationMin} min`, cur.fixed && 'horário fixo'].filter(Boolean).join(' · ')}
-            bottom={<>
-              {isNow && <View accessibilityRole="progressbar" aria-valuenow={Math.round((now.min - cur.start) / cur.durationMin * 100)} style={{ height: 8, borderRadius: 4, marginTop: 12, backgroundColor: 'rgba(0,0,0,0.3)' }}><View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, (now.min - cur.start) / cur.durationMin * 100)}%`, backgroundColor: colors.onPrimary }} /></View>}
-              <Row style={{ gap: 10, marginTop: 14 }}>
-                <Button title={cur.status === 'em_andamento' ? 'Continuar' : 'Iniciar'} icon="play" variant="light" flex onPress={() => { setBlockStatus(now.date, cur.id, 'em_andamento', `${cur.title} iniciado.`); openBlock(cur); }} />
-                <Button title="Já fiz" variant="dark" onPress={() => setBlockStatus(now.date, cur.id, 'feito', `${cur.title} concluído.`)} />
-              </Row></>}>
-            <Row style={{ gap: 8, minHeight: 40 }}>
-              <View style={{ backgroundColor: colors.bg, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Txt size={13} weight="bold" num>{isNow ? 'Agora' : (nb.startsInMin ?? 60) < 60 ? `Em ${nb.startsInMin} min` : `Às ${hm(cur.start)}`}</Txt>
-              </View>
-              <Txt size={14} weight="medium" num color={colors.onPrimary}>{hm(cur.start)} – {hm(cur.start + cur.durationMin)}</Txt>
-            </Row>
-          </Palco> : <Palco move="folga" title="Nada mais por hoje" note={late ? 'Alguns blocos passaram do horário. Dá para remarcar abaixo.' : 'O resto do dia está livre.'} art={164} />}
-        </Reveal>
-        <Section title="Seu dia" right={blocks.some((b) => b.status === 'pendente' && !b.fixed)
+        {urgent ? <Sugestao proposal={proposal} date={now.date} /> : null}
+        {cur ? <Palco move={first?.key ?? BLOCK_ART[cur.kind] ?? 'agenda'} title={curTitle} titleSize={34} art={132}
+          note={[isNow ? `Agora, até ${hm(cur.start + cur.durationMin)}` : hm(cur.start), `${cur.durationMin} min`, cur.fixed && 'horário fixo'].filter(Boolean).join(' · ')}
+          bottom={<>
+            {isNow ? <View accessibilityRole="progressbar" accessibilityLabel="Tempo do bloco" aria-valuenow={elapsed} style={{ height: 6, borderRadius: 3, marginTop: 12, backgroundColor: 'rgba(0,0,0,0.3)' }}><View style={{ height: 6, borderRadius: 3, width: `${elapsed}%`, backgroundColor: colors.onPrimary }} /></View> : null}
+            <Row style={{ gap: 10, marginTop: 14 }}>
+              <Button title={cur.status === 'em_andamento' ? 'Continuar' : START[cur.kind] ?? 'Começar'} variant="light" flex onPress={start} />
+              {cur.kind === 'evento' ? null : <Button title="Já fiz" variant="dark" onPress={() => setBlockStatus(now.date, cur.id, 'feito', `${curTitle}: concluído.`)} />}
+            </Row></>} />
+          : <Palco move="folga" title={blocks.length ? 'Nada mais por hoje' : 'Dia livre'} note={late ? 'Alguns horários passaram. Remarque abaixo.' : blocks.length ? undefined : 'Nenhum horário marcado.'} art={120}
+            bottom={blocks.length ? undefined : <Button title={on.agenda ? 'Marcar um compromisso' : 'Adicionar uma tarefa'} variant="light" style={{ marginTop: 12 }} onPress={() => router.push(on.agenda ? '/agenda' : '/planejamento')} />} />}
+        <Gap h={14} />
+        <ContextDay />
+        {!urgent && proposal && !['tempo', 'cansaco'].includes(proposal.key) ? <Sugestao proposal={proposal} date={now.date} /> : null}
+        {blocks.length ? <><Section title="Seu dia" right={blocks.some((b) => b.status === 'pendente' && !b.fixed)
           ? <Button title="Remarcar" variant={late ? 'outline' : 'ghost'} small onPress={() => router.push('/replan')} /> : null} />
-        <Gap h={8} />
-        {blocks.length === 0 ? <PyreEmpty move="agenda">Nada planejado para hoje.</PyreEmpty>
-          : <Timeline blocks={blocks} nowMin={now.min} currentId={cur?.id} isNow={isNow} onOpen={openBlock} />}
+          <Gap h={8} /><Timeline blocks={blocks} nowMin={now.min} currentId={cur?.id} isNow={isNow} onOpen={openBlock} /></> : null}
+        {next.length ? <><Section title="Amanhã" /><Gap h={8} /><Timeline blocks={next} nowMin={-1} isNow={false} onOpen={() => router.push(on.agenda ? '/agenda' : '/planejamento')} /></> : null}
+        <ComoEstou date={now.date} first={!checkin?.energy && now.min < 14 * 60} />
+        <LinkRow title="Tarefas e hábitos" note={routines.length ? `${routines[0].title}${routines.length > 1 ? ` e mais ${routines.length - 1}` : ''}` : 'Nada pendente'} icon="checkbox-outline" to="/planejamento" />
+        {on.agenda && proposal?.key !== 'tempo' && <View style={{ marginTop: 16 }}><DayWindow blocks={blocks} settings={settings} now={now.min} date={now.date} /></View>}
       </>} detail={<>
-        <Section title="Mais" />
-        {on.sono && <LinkRow title="Sono" note={slept ? `${dur(slept)} na última noite` : 'Anotar a última noite'} icon="moon-outline" to="/sono" />}
-        {on.estudos && <LinkRow title="Estudos" note={`${fmtInt(studyMin)} min nesta semana`} icon="book-outline" to="/estudos" />}
-        <LinkRow title="Como o Pyre te lê" note="O que ele sabe, de onde veio e o que não sabe" icon="pulse-outline" to="/cerebro" />
-        <LinkRow title="Tarefas e hábitos" note={routines.length ? `${routines[0].title}${routines.length > 1 ? ` e mais ${routines.length - 1}` : ''}` : 'Tudo em dia'} icon="checkbox-outline" to="/planejamento" />
-        {on.agenda && <LinkRow title="Agenda" icon="calendar-outline" to="/agenda" />}
-        <LinkRow title="Avisos" icon="notifications-outline" to="/avisos" />
+        {rings.length > 0 && <><Section title="Suas metas" /><Barra items={rings} /></>}
+        {on.treino ? <><Section title="Semana" /><WeekStrip days={week} today={now.date} planned={(d) => profile.trainingDays.includes(weekdayOf(d))} done={(d) => training.days.has(d)} /></> : null}
+        <MyCards />
       </>} />
     </Screen>
   );

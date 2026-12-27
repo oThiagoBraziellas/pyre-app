@@ -24,7 +24,7 @@ export default function Moderacao() {
   const [pick, setPick] = useState<Pick | null>(null);
   const [note, setNote] = useState(''); const [days, setDays] = useState<1 | 7 | 30>(7); const [saving, setSaving] = useState(false);
   if (status === 'carregando') return <Screen><Loading /></Screen>;
-  if (!moderator) return <Redirect href="/perfil" />;
+  if (!moderator) return <Redirect href="/comunidade" />;
   const close = () => { setPick(null); setNote(''); setDays(7); };
   const decide = async () => {
     if (!pick) return;

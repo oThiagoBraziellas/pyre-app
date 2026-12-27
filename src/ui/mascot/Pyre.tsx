@@ -3,7 +3,7 @@ import { Animated, Easing, PanResponder, Platform, View, type ViewStyle } from '
 import * as Haptics from 'expo-haptics';
 import Svg, { ClipPath, Defs, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useStore } from '@/state/store';
-import { Reduced } from '../motion';
+import { Reduced, useOnScreen } from '../motion';
 import { colors } from '../theme';
 
 export type Mood = 'normal' | 'forca' | 'feliz' | 'sono' | 'curioso' | 'pensando' | 'surpreso' | 'escuta';
@@ -38,7 +38,8 @@ function Eyes({ mood }: { mood: Mood }) {
 export function PyreFace({ size = 64, mood = 'normal', live = true, play = size >= 84, label, style }: { size?: number; mood?: Mood; live?: boolean; play?: boolean; label?: string; style?: ViewStyle }) {
   const id = useId().replace(/\W/g, '');
   const reduced = useContext(Reduced);
-  const on = live && !reduced;
+  const visible = useOnScreen();
+  const on = live && !reduced && visible;
   const [react, setReact] = useState<Mood | null>(null);
   const now = react ?? mood;
   const v = useMemo(() => ({ breath: new Animated.Value(0), blink: new Animated.Value(1), squash: new Animated.Value(0), tilt: new Animated.Value(0), look: new Animated.ValueXY(), drag: new Animated.ValueXY() }), []);

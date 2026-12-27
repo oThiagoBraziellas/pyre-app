@@ -28,9 +28,9 @@ export default function Resumo() {
   const notes = (s as Session & { notes?: string }).notes;
   return (
     <Screen footer={<Button title="Concluir e voltar" onPress={() => router.replace('/treino')} />}>
-      <Palco move={records.length ? 'barra-fixa' : 'vencer'} art={210} titleSize={46} title={records.length ? 'Recorde!' : 'Treino feito!'} style={{ marginTop: 12 }}
+      <Palco move={records.length ? 'barra-fixa' : 'vencer'} art={210} titleSize={46} title={records.length ? 'Novo recorde' : 'Treino concluído'} style={{ marginTop: 12 }}
         note={`${s.title ?? tpl?.title ?? 'Treino'} · ${s.date.split('-').reverse().join('/')}${s.adjusted ? ' · ajustado' : ''}`} />
-      {food && s.date === todayISO() ? <PyreSays style={{ marginTop: 12 }} mood="feliz" onPress={() => router.push('/dieta/registrar')} note="Referência de 0,3 g por kg, para fechar o treino">{`Mire uns ${Math.round(food * 0.3)} g de proteína na próxima refeição`}</PyreSays> : null}
+      {food && s.date === todayISO() ? <PyreSays style={{ marginTop: 12 }} mood="feliz" onPress={() => router.push('/dieta/registrar')} note="Estimativa geral de 0,3 g por kg. Não substitui orientação profissional.">{`Referência de proteína por refeição: cerca de ${Math.round(food * 0.3)} g`}</PyreSays> : null}
       <Gap />
       {notes ? <><Txt>{notes}</Txt><Gap /></> : null}
       <Reveal i={2}><Row style={{ gap: 12, alignItems: 'stretch' }}>

@@ -44,7 +44,7 @@ function Form() {
       goBack('/comunidade' as never);
     } catch (e) { setErr(why(e)); } finally { setBusy(false); }
   };
-  const leave = async () => { setBusy(true); try { await social.leave(); setLeaving(false); setMe(null); bump(); toast('Seu perfil social foi apagado.'); router.replace('/inicio' as never); } catch (e) { toast(why(e)); } finally { setBusy(false); } };
+  const leave = async () => { setBusy(true); try { await social.leave(); setLeaving(false); setMe(null); bump(); toast('Seu perfil social foi apagado.'); router.replace('/comunidade' as never); } catch (e) { toast(why(e)); } finally { setBusy(false); } };
   const shown = photo ? { name, avatar: null } : { name: name || 'P', avatar: photo === null ? null : me?.avatar ?? null };
   return <>
     <Row style={{ gap: 18, marginBottom: 18 }}><Avatar person={shown} uri={photo?.uri} size={92} />

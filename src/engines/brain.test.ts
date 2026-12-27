@@ -164,3 +164,16 @@ test('seis semanas cheias pedem alívio; semana leve no meio ou escolha recente 
   expect(keys({ history: full.slice(0, 12) })).not.toContain('semanas');
   expect(keys({ history: full, decisions: [{ id: 'x', date: addDaysIso(base().date, -10), at: 1, key: 'semanas', choice: 'manter' }] })).not.toContain('semanas');
 });
+
+test('plantão que atravessa a noite impede sugestão incompatível de deitar', () => {
+  const input = base({ tomorrow:[{title:'Voo',start:360}], plan:null, minute:1140,
+    blocks:[event('Plantão',1140,300)], tomorrowBusy:[{fromMin:0,toMin:420}] });
+  expect(proposals(input).some(p=>p.key==='cedo' || p.key==='noites')).toBe(false);
+});
+
+test('disponibilidade declarada não substitui um compromisso fixo simultâneo',()=>{
+  const all=proposals(base({feelings:[said({minutes:30})], blocks:[event('Plantão',1080,300)]}));
+  const t=all.find(p=>p.key==='tempo');
+  expect(t?.note).toContain('Plantão');
+  expect(t?.options.some(o=>o.act.type==='curta')).toBe(false);
+});

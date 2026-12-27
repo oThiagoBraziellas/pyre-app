@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { accepts, runMetrics, thin, type GpsPoint } from '@/engines/run';
 import type { Run } from '@/state/models';
 import { addRunPoints, clearRunPoints, getMeta, newId, readRunPoints, setMeta } from '@/state/db';
-import { getState } from '@/state/store';
+import { getState, saveAll } from '@/state/store';
 import { todayISO } from '@/state/time';
 import { startSource, stopSource } from './source';
 
@@ -75,6 +75,13 @@ export async function discardRun() {
   await stopSource(); await save(null); await clearRunPoints();
   useRun.setState({ points: [], error: null });
 }
+/** Sem GPS: a pessoa informa distância e tempo. Sem trajeto, subida nem parciais. */
+export async function noteRun(distanceKm: number, minutes: number): Promise<string | null> {
+  const endedAt = Date.now(); const sec = Math.round(minutes * 60);
+  const run: Run = { id: `run-${newId()}`, date: todayISO(), startedAt: endedAt - sec * 1000, endedAt, goalKm: null, manual: true, points: [],
+    metrics: { distanceM: Math.round(distanceKm * 1000), activeSec: sec, paceSec: Math.round(sec / distanceKm), climbM: 0, splits: [], kcal: Math.round((getState().data.profile.me?.weightKg ?? 70) * distanceKm) } };
+  try { await saveAll([{ c: 'runs', item: run }]); return run.id; } catch { return null; }
+}
 /** Salva a corrida e só depois limpa os pontos temporários. */
 export async function finishRun(): Promise<string | null> {
   const { active, points } = useRun.getState();
@@ -86,7 +93,9 @@ export async function finishRun(): Promise<string | null> {
     metrics: runMetrics(points, activeSec(active, endedAt), kg),
     points: thin(points).map((p) => ({ lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), t: p.t, seg: p.seg, ...(p.alt != null && { alt: Math.round(p.alt) }) })),
   };
-  getState().put('runs', run);
+  // Só apaga os pontos depois de a corrida estar gravada.
+  try { await saveAll([{ c: 'runs', item: run }]); }
+  catch { useRun.setState({ error: 'Não deu para salvar. Confira o espaço livre e tente de novo. O trajeto continua aqui.' }); return null; }
   await discardRun();
   return run.id;
 }

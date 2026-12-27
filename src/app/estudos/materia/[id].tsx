@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useNow } from '@/ui/hooks';
 import { goBack } from '@/ui/nav';
 import { isDue, memoryOf, newMemory, waitLabel } from '@/engines';
 import { putWithUndo, useList, useStore } from '@/state/store';
@@ -12,6 +13,8 @@ export default function Materia() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const subject = useStore((s) => s.data.subjects[id]);
   const cards = useList('cards').filter((c) => c.subjectId === id);
+  const {ms} = useNow();
+  const due = cards.filter(c => isDue(c, ms)).length;
   const remove = useStore((s) => s.remove);
   const put = useStore((s) => s.put);
   const toast = useStore((s) => s.showToast);
@@ -29,6 +32,8 @@ export default function Materia() {
           goBack('/estudos');
         }} />
       } />
+      {due > 0 && <Button style={{marginTop:16}} title={due === 1 ? 'Revisar 1 cartão' : `Revisar ${due} cartões`}
+        onPress={() => router.push({pathname:'/estudos/revisao',params:{subject:id}})} />}
       <Section title={edit ? 'Editar cartão' : 'Novo cartão'} right={edit ? <Button title="Cancelar" variant="ghost" small onPress={clear} /> : undefined} />
       <Field value={front} onChangeText={setFront} placeholder="Pergunta" />
       <Gap h={8} />

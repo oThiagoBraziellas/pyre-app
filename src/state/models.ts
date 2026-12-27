@@ -20,6 +20,7 @@ export interface Profile {
 }
 
 export interface Settings {
+  mealGapMin?: number;
   id: 'main';
   reduceMotion?: boolean; haptics?: boolean; highContrast?: boolean;
   /** Lembretes diários no celular; desligados até a pessoa ligar. */
@@ -31,6 +32,10 @@ export interface Settings {
   /** desafios que a pessoa começou, com o primeiro dia */ challenges?: { id: string; from: string }[];
   modules: Record<ModuleKey, boolean>;
   work: { start: number; end: number } | null;
+  /** áreas escolhidas para a barra, em ordem */ tabs?: string[];
+  /** dias de trabalho ou aula; ausente vale todos */ workDays?: Weekday[];
+  /** exceção por data, sem mudar a rotina habitual */ dayWork?: Record<string, { start: number; end: number } | null>;
+  /** só o identificador do link emitido, para revogar; o endereço nunca é guardado */ links?: Partial<Record<'widget-now' | 'sleep-intake', { id: string; at: number }>>;
   training: { start: number; end: number };
   bedtimeMin: number; wakeMin: number; sleepGoalMin: number;
   goals: MacroTargets; pushCap: number; aiDailyLimit: number;
@@ -53,10 +58,10 @@ export interface StudySession { id: string; subjectId: string; date: string; min
 
 export interface SleepEntry extends SleepLog { id: string; bed?: number; wake?: number }
 export type Checkin = Feeling; // id é YYYY-MM-DD
-export interface Run { id: string; date: string; startedAt: number; endedAt: number; goalKm: number | null; metrics: RunMetrics; points: GpsPoint[] }
+export interface Run { id: string; date: string; startedAt: number; endedAt: number; goalKm: number | null; metrics: RunMetrics; points: GpsPoint[]; /** anotada pela pessoa, sem GPS */ manual?: boolean }
 export interface WeightEntry { id: string; date: string; kg: number }
 
-export interface AgendaEvent extends CalEvent { id: string; source: 'ical' | 'local' | 'pyre'; daily?: boolean }
+export interface AgendaEvent extends CalEvent { id: string; source: 'ical' | 'local' | 'pyre'; daily?: boolean; cycle?: import('../engines/schedule').Cycle; /** dias em que a série não acontece; a data é a do início */ skip?: string[] }
 export interface DayPlan { id: string /* YYYY-MM-DD */; blocks: Block[]; /** versão aceita para o treino deste dia */ variant?: { kind: 'leve'; cut: 15 | 30 } | { kind: 'curta'; minutes: number } }
 export interface Favorite { id: string /* food id */ }
 

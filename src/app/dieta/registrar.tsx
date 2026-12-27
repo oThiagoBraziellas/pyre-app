@@ -5,9 +5,9 @@ import { goBack } from '@/ui/nav';
 import { aiQuota, nutrientsOf, parseMeal } from '@/engines';
 import type { FoodPortion } from '@/engines/types';
 import { apiConfigured, fn } from '@/integration/api';
-import { PyreEmpty } from '@/ui/mascot';
 import { newId } from '@/state/db';
 import { putWithUndo, useList, useStore } from '@/state/store';
+import { useMealPlan } from '@/state/useMealPlan';
 import { foodById, matchFood, TACO } from '@/state/taco';
 import { fmtInt, todayISO } from '@/state/time';
 import { Button, Card, Field, Gap, Icon, Muted, Row, Screen, Section, Sheet, TopBar, Txt, IconButton } from '@/ui/components';
@@ -18,7 +18,7 @@ type Mode = 'foto' | 'galeria' | 'texto';
 
 export default function Registrar() {
   const { meal, add, product, log, at } = useLocalSearchParams<{ meal?: string; add?: string; product?: string; log?: string; at?: string }>();
-  const planned = useStore((s) => (meal ? s.data.mealplan[meal] : undefined));
+  const planned = useMealPlan().find(m => m.id === meal);
   // Reabrir uma refeição já registrada mostra o que foi comido, não o cardápio.
   const [logged] = useState(() => { const all = useStore.getState().data.meals; return log ? all[log] : meal ? all[`${todayISO()}-${meal}`] : undefined; });
   const usage = useStore((s) => s.data.settings.main?.aiDailyLimit ?? 5);
@@ -125,7 +125,7 @@ export default function Registrar() {
         </Row>
       </View>
     }>
-      <TopBar scene="comer" title={logged ? logged.title : planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'} note={`Leituras de foto hoje: ${quota.label}`} onBack={() => goBack('/dieta')} right={logged ? <IconButton name="trash-outline" label="Apagar refeição" color={colors.onPrimary} onPress={erase} /> : undefined} />
+      <TopBar scene="comer" title={logged ? logged.title : planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'} note={used ? `Leituras de foto hoje: ${quota.label}` : undefined} onBack={() => goBack('/dieta')} right={logged ? <IconButton name="trash-outline" label="Apagar refeição" color={colors.onPrimary} onPress={erase} /> : undefined} />
       <Gap h={14} />
       <Row style={{ backgroundColor: colors.surface3, borderRadius: radius.md, padding: 3 }}>
         {(['foto', 'galeria', 'texto'] as Mode[]).map((m) => (
@@ -146,7 +146,7 @@ export default function Registrar() {
       )}
       {msg ? <Txt color={colors.textMuted} style={{ marginTop: 8 }}>{msg}</Txt> : null}
       <Txt size={19} weight="semibold" style={{ marginTop: 22, marginBottom: 10 }}>Confira os alimentos</Txt>
-      {reviewList.length === 0 ? <PyreEmpty move="comer">Escreva o que comeu, leia um código ou use uma refeição salva.</PyreEmpty> : reviewList.map((it, i) => {
+      {reviewList.length === 0 ? <Muted>Escreva o que comeu, leia um código ou use uma refeição salva.</Muted> : reviewList.map((it, i) => {
         const n = nutrientsOf([it]);
         return (
           <View key={`${it.food.id}-${i}`} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border }}>

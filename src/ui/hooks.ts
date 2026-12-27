@@ -1,3 +1,4 @@
+import { sheetOf } from '@/engines/routine';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import type { Block } from '@/engines/types';
@@ -34,7 +35,7 @@ export function setBlockStatus(date: string, blockId: string, status: Block['sta
 
 export function openBlock(b: Block) {
   switch (b.kind) {
-    case 'treino': router.push(`/treino/sessao/${b.id.replace(/^train-/, '')}`); break;
+    case 'treino': router.push(`/treino/sessao/${sheetOf(b.id)}`); break;
     case 'estudo': router.push('/estudos'); break;
     case 'revisao': router.push('/estudos/revisao'); break;
     case 'refeicao': router.push({ pathname: '/dieta/registrar', params: { meal: b.id.replace(/^meal-/, '') } }); break;

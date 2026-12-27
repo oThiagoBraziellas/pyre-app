@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { constancia } from '@/engines/constancia';
 import { progression } from '@/engines/progression';
 import { useStore } from '@/state/store';
-import { Bar, Button, Card, Chip, Gap, Icon, Muted, Row, Toggle, Txt } from './components';
+import { Bar, Button, Card, Chip, Gap, Icon, Muted, Row, Txt } from './components';
 import { colors } from './theme';
 
 const areas = ['Treino', 'Estudos', 'Hábitos'];
@@ -27,8 +27,6 @@ export function Constancia({ date, entries }: { date: string; entries: string[][
   return <Card>
     <Row style={{ gap: 12 }}>
       <Txt size={19} weight="bold" style={{ flex: 1 }}>Constância</Txt>
-      <Toggle label="Mostrar sequências e pontos" value={enabled}
-        onChange={value => put('settings', { ...settings, constancia: { enabled: value, pauses } })} />
     </Row>
     <Gap h={12} />
     {!enabled ? <Muted>Ative para acompanhar suas sequências e pontos. Você pode ocultá-los a qualquer momento.</Muted> : <>

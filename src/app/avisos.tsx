@@ -24,12 +24,12 @@ export default function Avisos() {
   const late = blocks.filter((b) => b.start + b.durationMin <= min);
   const next = blocks.find((b) => b.start > min);
   return <Screen>
-    <TopBar scene="celular" title="Notificações" onBack={() => goBack()} />
+    <TopBar title="Avisos" onBack={() => goBack()} />
     <LinkRow title="Escolher o que me avisa" icon="options-outline" to="/notificacoes" />
     <Section title="Seu dia" />
     {next ? <LinkRow title={next.title.replace(' — ', ' · ')} note={`Próximo horário · ${hm(next.start)}`} icon="time-outline" to="/hoje" /> : null}
     {due ? <LinkRow title={`${due} ${due === 1 ? 'cartão' : 'cartões'} para revisar`} icon="book-outline" to="/estudos/revisao" /> : null}
-    {late.length ? <LinkRow title={`Em atraso · ${late.length}`} note={late.map((b) => b.title.replace(' — ', ' · ')).join(', ')} icon="calendar-outline" to="/replan" /> : null}
+    {late.length ? <LinkRow title={`Passou do horário · ${late.length}`} note={late.map((b) => b.title.replace(' — ', ' · ')).join(', ')} icon="calendar-outline" to="/replan" /> : null}
     {!late.length && !due && !next ? <Muted>Tudo em dia.</Muted> : null}
     {inside ? <><Section title="Pessoas" /><People /></> : null}
   </Screen>;

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
+import { router } from 'expo-router';
 import { connectHealth, disconnectHealth, hub, manageHealth, PREFIX, syncHealth, useHealth } from '@/health';
 import relogio from '../../modules/pyre-relogio';
 import { useStore } from '@/state/store';
 import { addDays, fmtInt, fullDate, hm, nowMin, todayISO } from '@/state/time';
 import { BarChart } from '@/ui/charts';
 import { Button, Card, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, Tile, TopBar, Txt } from '@/ui/components';
-import { LinkRow } from '@/ui/layout/Hub';
+import { ExternalLink } from '@/ui/ExternalLink';
 import { goBack } from '@/ui/nav';
 import { colors } from '@/ui/theme';
 
@@ -20,6 +21,7 @@ export default function Conexoes() {
   const nights = useStore((s) => imported(s.data.sleep));
   const weights = useStore((s) => imported(s.data.weight));
   const toast = useStore((s) => s.showToast);
+  const settings = useStore((s) => s.data.settings.main);
   const [watch, setWatch] = useState(false);
   useEffect(() => { void relogio?.available().then(setWatch).catch(() => {}); }, []);
   const [leaving, setLeaving] = useState(false);
@@ -39,6 +41,7 @@ export default function Conexoes() {
     if (ok) toast(remove ? 'Desconectado. Os dados importados foram apagados.' : 'Desconectado. Os dados importados ficaram no aparelho.');
   };
 
+  if (!settings) return null;
   const today = todayISO();
   const steps = link?.steps ?? [];
   const count = (d: string) => steps.find((s) => s.date === d)?.count ?? 0;
@@ -47,7 +50,7 @@ export default function Conexoes() {
 
   return (
     <Screen>
-      <TopBar scene="pulso" title="Conexões" onBack={() => goBack('/perfil')} />
+      <TopBar title="Conexões" onBack={() => goBack('/configuracoes')} />
       <Section title={hub ?? 'Apple Saúde e Health Connect'} />
       <Card>
         <Row style={{ gap: 10 }}>
@@ -101,10 +104,18 @@ export default function Conexoes() {
       <ListItem left={<Icon name="watch-outline" color={watch ? colors.accent : colors.textMuted} />} title={watch ? 'Relógio conectado' : relogio ? 'Nenhum relógio com o PYRE' : 'Disponível no app do celular'}
         subtitle={watch ? 'O treino aberto no celular aparece no pulso' : 'Instale o PYRE no Wear OS ou no Apple Watch para ver a série e o descanso no pulso'} />
 
-      <Section title="Outras conexões" />
-      <LinkRow icon="calendar-outline" title="Agenda por iCal" note="Google, Outlook e iCloud. Toque na engrenagem da agenda." to="/agenda" />
-      <LinkRow icon="link-outline" title="Link do widget" note="Em Perfil, Metas e integrações" to="/perfil" />
-      <LinkRow icon="moon-outline" title="Sono por automação" note="Em Sono, no fim da tela" to="/sono" />
+      <Section title="Agenda externa" />
+      <ListItem left={<Icon name="calendar-outline" color={colors.textMuted} />} title="Google, Outlook ou iCloud"
+        subtitle={!settings.icalUrl ? 'Não conectada' : !settings.icalEnabled ? 'Pausada' : settings.icalLastSync ? `Ligada · última leitura ${when(settings.icalLastSync)}` : 'Ligada'}
+        onPress={() => router.push({ pathname: '/agenda', params: { conectar: '1' } })} />
+
+      <Section title="Links para outros apps" />
+      <ExternalLink scope="widget-now" title="Widget da próxima atividade" icon="phone-portrait-outline" gives="Um app de widget lê o nome e o horário da próxima atividade do seu dia. Não vê refeições, sono, treinos passados nem dados do corpo.">
+        <Button title="Ver a prévia" variant="ghost" small style={{ marginTop: 12 }} onPress={() => router.push('/widget')} />
+      </ExternalLink>
+      {settings.modules.sono ? <ExternalLink scope="sleep-intake" title="Sono por automação" icon="moon-outline" gives="Um app de automação grava suas horas de sono. Só escreve: não lê nenhum registro.">
+        <Muted size={13} style={{ marginTop: 8 }}>No app, use uma requisição POST com o JSON {'{ "date": "AAAA-MM-DD", "minutes": 450 }'}.</Muted>
+      </ExternalLink> : null}
 
       <Sheet visible={leaving} onClose={() => setLeaving(false)}>
         <Txt size={20} weight="semibold">Desconectar o {hub}?</Txt>

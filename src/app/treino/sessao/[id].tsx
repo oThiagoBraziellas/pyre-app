@@ -1,3 +1,5 @@
+import { sheetOf } from '@/engines/routine';
+import { nextPending } from '@/engines/flow';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -55,14 +57,15 @@ export default function Player() {
     if (finishing || !base || session || !profile?.weightKg || !settings) return;
     const store = useStore.getState();
     if (Object.values(store.data.sessions).some(s => s.templateId === id && !s.endedAt)) return;
-    const tpl = versionOf(base, plan?.variant);
+    const variant = plan?.blocks.some(b=>b.kind==='treino' && sheetOf(b.id)===id && b.status!=='pulado') ? plan.variant : undefined;
+    const tpl = versionOf(base, variant);
     const groups = pairGroups(tpl.exercises);
     const sets = tpl.exercises.flatMap(e => e.sets.map((s, i) => ({ pair: groups[e.id],
       exerciseId: e.id, name: e.name, weightKg: s.weightKg ?? 0, reps: s.reps, done: false, setIndex: i, restSec: s.restSec,
     })));
     if (sets.length) put('sessions', { id: 'ses-' + Date.now().toString(36), templateId: id, title: base.title, date: todayISO(),
-      startedAt: Date.now(), endedAt: null, sets, metrics: null, adjusted: !!plan?.variant });
-  }, [finishing, base, id, session, profile, settings, plan?.variant, put]);
+      startedAt: Date.now(), endedAt: null, sets, metrics: null, adjusted: !!variant });
+  }, [finishing, base, id, session, profile, settings, plan, put]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -89,7 +92,7 @@ export default function Player() {
   const index = ids.indexOf(current);
   const rows = session.sets.filter(r => r.exerciseId === current);
   const name = rows[0].name;
-  const next = session.sets.find(r => r.exerciseId === ids[index + 1]);
+  const next = nextPending(session.sets, current);
   const active = rows.find(r => !r.done);
   const history = Object.values(sessions).filter(x => x.endedAt && x.id !== session.id).sort((a, b) => a.startedAt - b.startedAt);
   const previous = history.map(h => h.sets.filter(r => r.name === name && r.done)).filter(r => r.length);
@@ -142,7 +145,7 @@ export default function Player() {
     }
     const metrics = sessionMetrics(session.sets, total, elapsed, profile.weightKg, prior?.metrics?.volumeKg ?? null, previousTops);
     save({ endedAt: Date.now(), metrics, notes: notes.trim(), rest: undefined });
-    const block = useStore.getState().data.blocks[session.date]?.blocks.find(b => b.id === 'train-' + id);
+    const block = useStore.getState().data.blocks[session.date]?.blocks.find(b => b.kind === 'treino' && sheetOf(b.id) === id);
     if (block) setBlockStatus(session.date, block.id, 'feito', 'Treino concluído.');
     router.replace('/treino/resumo/' + session.id);
   };
@@ -168,7 +171,7 @@ export default function Player() {
       <Row style={{ gap: 12 }}>
         {active ? <Button title={resting ? 'Pular descanso' : `Concluir ${active.setIndex + 1}ª série`} variant={resting ? 'light' : 'primary'} flex
             onPress={() => resting ? save({ rest: undefined }) : complete(active)} />
-          : next ? <Button title={`Ir para ${next.name}`} flex onPress={() => go(index + 1)} />
+          : next ? <Button title={`Ir para ${next.name}`} flex onPress={() => go(ids.indexOf(next.exerciseId))} />
           : <Button title="Finalizar treino" flex onPress={askFinish} />}
       </Row>
     }>
@@ -184,7 +187,7 @@ export default function Player() {
           <Txt size={20} weight="semibold" center>{name}</Txt>
           <Muted size={14} center num>Exercício {index + 1} de {ids.length}{mate ? ` · combinado com ${mate}` : ''}</Muted>
         </View>
-        <View style={{ width: 44, marginRight: -14 }}>{next && <IconButton name="chevron-forward" label="Próximo exercício" onPress={() => go(index + 1)} />}</View>
+        <View style={{ width: 44, marginRight: -14 }}>{index + 1 < ids.length && <IconButton name="chevron-forward" label="Próximo exercício" onPress={() => go(index + 1)} />}</View>
       </Row>
 
       <View style={{ alignItems: 'center', paddingVertical: 10 }}>
@@ -248,8 +251,8 @@ export default function Player() {
       </Row>
       {next && <Row style={{ gap: 14, marginTop: 16, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 10 }}>
         <ExerciseThumb name={next.name} />
-        <View style={{ flex: 1 }}><Muted size={14} num>A seguir · {session.sets.filter(r => r.exerciseId === next.exerciseId).length} × {amount(next.name, next.reps, true)}</Muted><Txt weight="semibold" numberOfLines={1}>{next.name}</Txt></View>
-        <IconButton name="play-skip-forward" label="Ir para o próximo exercício" onPress={() => go(index + 1)} />
+        <View style={{ flex: 1 }}><Muted size={14} num>A seguir · {session.sets.filter(r => r.exerciseId === next.exerciseId && !r.done).length} × {amount(next.name, next.reps, true)}</Muted><Txt weight="semibold" numberOfLines={1}>{next.name}</Txt></View>
+        <IconButton name="play-skip-forward" label="Ir para o próximo exercício" onPress={() => go(ids.indexOf(next.exerciseId))} />
       </Row>}
       <Gap />
       {info ? <Button title="Como fazer este exercício" icon="information-circle-outline" variant="outline" onPress={() => router.push(`/treino/exercicio/${info.key}`)} /> : null}
@@ -281,7 +284,7 @@ export default function Player() {
         <Txt weight="semibold" size={21}>Finalizar treino?</Txt><Gap />
         <Muted>{done} de {total} séries feitas. O resumo inclui apenas as concluídas.</Muted><Gap />
         <Field value={notes} onChangeText={setNotes} placeholder="Anotações opcionais" /><Gap />
-        <Button title="Concluir treino" onPress={finish} /><Gap />
+        <Button title="Concluir treino" disabled={!done} onPress={finish} /><Gap />
         <Button title="Continuar treinando" variant="outline" onPress={() => setFinishing(false)} />
       </Sheet>
     </Screen>

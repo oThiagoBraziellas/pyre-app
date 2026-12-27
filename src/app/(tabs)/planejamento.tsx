@@ -1,3 +1,4 @@
+import { ContextDay } from '@/ui/ContextDay';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { newId } from '@/state/db';
@@ -30,6 +31,7 @@ export default function Planejamento() {
     setTitle('');
   }
   return <Hub title="Tarefas e hábitos" main={<>
+    <ContextDay />
     <Row style={{ gap: 8 }}>
       <Chip label="Tarefas" active={!habit} onPress={() => setHabit(false)} />
       <Chip label="Hábitos diários" active={habit} onPress={() => setHabit(true)} />
@@ -60,6 +62,6 @@ export default function Planejamento() {
     {modules?.agenda && <LinkRow title="Agenda" note="Compromissos e horários" icon="calendar-outline" to="/agenda" />}
     {modules?.estudos && <LinkRow title="Estudos e foco" note={due ? due + ' cartões para revisar' : 'Matérias e tempo de foco'} icon="book-outline" to="/estudos" />}
     <LinkRow title="Remarcar o dia" icon="swap-horizontal-outline" to="/replan" />
-    <LinkRow title="Preferências de rotina" icon="time-outline" to="/perfil" />
+    <LinkRow title="Minha rotina" icon="time-outline" to="/configuracoes/rotina" />
   </>} />;
 }

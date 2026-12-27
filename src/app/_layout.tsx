@@ -11,12 +11,16 @@ import { useStore } from '@/state/store';
 import { refreshSession, startSyncLoop } from '@/integration/sync';
 import { WebShell } from '@/ui/WebShell';
 import { ToastHost } from '@/ui/ToastHost';
+import { ScreenFailed } from '@/ui/ScreenFailed';
+import { preloadScreens } from '@/ui/preload';
 import { startHealthSync } from '@/health';
 import { startWatch } from '@/watch';
 import { useReminders } from '@/state/reminders';
 import { recoverRun } from '@/run/tracker';
 import { useSocial } from '@/ui/social/state';
 import { colors } from '@/ui/theme';
+
+export const unstable_settings = { screenErrorBoundary: ScreenFailed };
 
 export default function RootLayout() {
   return <MotionProvider><AppRoot /></MotionProvider>;
@@ -41,9 +45,10 @@ function AppRoot() {
   useEffect(() => { void init().then(async () => { await recoverRun().catch(() => {}); await refreshSession(); startSyncLoop(); }); }, [init]);
   useEffect(() => (ready ? startHealthSync() : undefined), [ready]);
   useEffect(() => (ready ? startWatch() : undefined), [ready]);
+  const user = useStore((s) => s.auth?.userId);
+  useEffect(() => { if (ready && user) preloadScreens(); }, [ready, user]);
   useReminders();
   // Conversa e notificação novas acendem o ponto em qualquer tela.
-  const user = useStore((s) => s.auth?.userId);
   const loadSocial = useSocial((s) => s.load);
   useEffect(() => { void loadSocial(); if (!user || !ready) return; const id = setInterval(() => void loadSocial(), 60000); return () => clearInterval(id); }, [loadSocial, user, ready]);
 

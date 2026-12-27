@@ -1,17 +1,18 @@
+import { ContextDay } from '@/ui/ContextDay';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { apiConfigured, fn } from '@/integration/api';
 import type { EnergyLevel } from '@/engines/types';
+import { overlapsNight } from '@/engines/flow';
 import { earlierBed, sleepDebt } from '@/engines';
 import { eventsForDay, minOfDay, nightsByDate } from '@/state/plan';
-import { putWithUndo, useList, useStore } from '@/state/store';
+import { useList, useStore } from '@/state/store';
 import { addDays, dur, hm, parseHM, todayISO, WEEK_SHORT, weekdayOf } from '@/state/time';
 import { BarChart } from '@/ui/charts';
 import { Button, Card, Chip, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, Txt } from '@/ui/components';
 import { useSleepState } from '@/ui/hooks';
 import { Hora } from '@/ui/Hora';
-import { HubBar } from '@/ui/layout/Hub';
+import { HubBar, LinkRow } from '@/ui/layout/Hub';
 import { Reveal } from '@/ui/motion';
 import { Palco } from '@/ui/Palco';
 import { colors } from '@/ui/theme';
@@ -34,7 +35,6 @@ export default function Sono() {
   const [bed, setBed] = useState(() => hm(settings?.bedtimeMin ?? 1380));
   const [wake, setWake] = useState(() => hm(settings?.wakeMin ?? 405));
   const [day, setDay] = useState(todayISO());
-  const [link, setLink] = useState<string | null>(null);
   if (!settings || !st) return null;
   const today = todayISO();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
@@ -43,12 +43,21 @@ export default function Sono() {
   const tomorrow = addDays(today, 1);
   const first = settings.modules.agenda ? eventsForDay(tomorrow, events).filter((e) => isoOf(e.start) === tomorrow && minOfDay(e.start) > 0)[0] : undefined;
   const early = earlierBed({ firstMin: first ? minOfDay(first.start) : null, bedMin: settings.bedtimeMin, wakeMin: settings.wakeMin, goalMin: settings.sleepGoalMin });
+  const conflict = settings.modules.agenda && overlapsNight(early?.bed ?? settings.bedtimeMin, early?.wake ?? settings.wakeMin,
+    eventsForDay(today, events), eventsForDay(tomorrow, events));
   const b = parseHM(bed); const w = parseHM(wake);
   const minutes = b !== null && w !== null ? ((w - b + 1440) % 1440) : 0;
 
   const save = () => {
-    putWithUndo('sleep', { id: day, date: day, minutes, bed: b!, wake: w! }, `${dur(minutes)} de sono registradas.`);
-    if (energy) put('checkins', { id: day, energy });
+    const previous = manual[day];
+    const checkin = checkins[day];
+    put('sleep', { id: day, date: day, minutes, bed: b!, wake: w! });
+    if (energy) put('checkins', { ...checkin, id: day, energy });
+    toast(`${dur(minutes)} de sono registradas.`, () => {
+      if (previous) put('sleep', previous); else remove('sleep', day);
+      if (!energy) return;
+      if (checkin) put('checkins', checkin); else remove('checkins', day);
+    });
     setEnergy(null);
     setOpen(false);
   };
@@ -56,20 +65,17 @@ export default function Sono() {
   const pick = (d: string) => { const n = nights.get(d); setDay(d); setBed(hm(n?.bed ?? settings.bedtimeMin)); setWake(hm(n?.wake ?? settings.wakeMin)); setEnergy(null); };
   const mine = manual[day];
   const erase = () => { remove('sleep', day); setOpen(false); toast('Noite apagada.', () => put('sleep', mine)); };
-  const connect = async () => {
-    try { const r = await fn.tokenIssue('sleep-intake'); setLink(r.url); }
-    catch (e) { toast(e instanceof Error ? e.message : 'Falha ao gerar o link.'); }
-  };
 
   return (
     <Screen>
       <HubBar title="Sono" note={st.night ? `${dur(st.night.minutes)} na última noite` : undefined} />
-      <Palco move="dormir" title={early ? `Hoje, deite às ${hm(early.bed)}` : `Deitar às ${hm(settings.bedtimeMin)}`} note={`Acordar às ${hm(early?.wake ?? settings.wakeMin)}`} art={176} />
+      <ContextDay area="sono" />
+      <Palco move="dormir" title={conflict ? 'Horários em conflito' : early ? `Hoje, deite às ${hm(early.bed)}` : `Deitar às ${hm(settings.bedtimeMin)}`} note={conflict ? 'Confira sua agenda antes de planejar o sono' : `Acordar às ${hm(early?.wake ?? settings.wakeMin)}`} art={176} />
       <Gap h={14} />
       <Reveal><Card style={{ overflow: 'hidden', padding: 22 }}>
       {st.night ? <>
         <Txt size={48} num>{dur(st.night.minutes)}</Txt>
-        <Muted num>na última noite{checkins[today] ? ` · acordou ${ENERGY.find(([v]) => v === checkins[today].energy)![1].toLowerCase()}` : ''}</Muted>
+        <Muted num>na última noite{checkins[today]?.energy ? ` · acordou ${ENERGY.find(([v]) => v === checkins[today].energy)![1].toLowerCase()}` : ''}</Muted>
       </> : <>
         <Txt size={22} weight="semibold">Como foi a noite?</Txt>
         <Muted>Leva cinco segundos: a hora em que deitou e a hora em que acordou.</Muted>
@@ -87,14 +93,17 @@ export default function Sono() {
         {debt >= 30 ? <Muted size={14} num style={{ marginTop: 12 }}>Faltaram {dur(debt)} para a meta nas noites que você anotou.</Muted> : null}
       </> : <Muted>A primeira noite anotada aparece aqui.</Muted>}
       <Section title="Hoje à noite" />
+      {conflict ? <Card><Txt weight="semibold">Sua agenda coincide com o sono</Txt>
+        <Muted style={{marginTop:6}}>Há um compromisso no horário reservado para dormir. Confira os horários antes de planejar o descanso.</Muted>
+        <Button title="Conferir agenda" small variant="outline" style={{marginTop:12}} onPress={() => router.push('/agenda')} />
+      </Card> : <>
       {early ? <ListItem left={<Icon name="alarm-outline" color={colors.accentSoft} />} title={`Amanhã começa cedo: deite às ${hm(early.bed)}`} subtitle={`${first!.title} às ${hm(minOfDay(first!.start))}. Acordando às ${hm(early.wake)} você cumpre a meta`} /> : null}
-      <ListItem left={<Icon name="moon-outline" color={colors.textMuted} />} title={`Deitar às ${hm(settings.bedtimeMin)}`} subtitle="Manter o horário pesa tanto quanto as horas" />
+      <ListItem left={<Icon name="moon-outline" color={colors.textMuted} />} title={`Deitar às ${hm(settings.bedtimeMin)}`} subtitle="Seu horário habitual" />
       <ListItem left={<Icon name="cafe-outline" color={colors.textMuted} />} title={`Último café até ${hm(settings.bedtimeMin - 9 * 60)}`} subtitle="Cerca de 9 horas antes de deitar" />
+      </>}
       <Gap />
-      <ListItem title="Registrar sono por automação" subtitle={link ? 'Link criado · toque para ver' : apiConfigured() ? 'Cria um link para apps de rotina e automação' : 'Precisa de conta'}
-        left={<Icon name="link-outline" color={colors.textMuted} />}
-        onPress={link ? () => toast(link) : connect} />
-      {link ? <Muted size={12} selectable style={{ marginTop: 8 }}>No app Atalhos: obter conteúdo de URL → POST com JSON {'{ "date": "AAAA-MM-DD", "minutes": N }'} para: {link}</Muted> : null}
+      <LinkRow title="Horários de sono" note="Mudar a rotina" icon="time-outline" to="/configuracoes/rotina" />
+      <LinkRow title="Receber o sono de outro app" note="Saúde, relógio ou automação" icon="link-outline" to="/conexoes" />
       <Sheet visible={open} onClose={() => setOpen(false)}>
         <Txt size={20} weight="semibold">Registrar sono</Txt>
         <Gap />

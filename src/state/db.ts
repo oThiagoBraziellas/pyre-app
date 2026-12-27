@@ -50,22 +50,23 @@ export async function loadAll(): Promise<StoredDoc[]> {
 }
 
 // Grava localmente e enfileira para a nuvem, numa única transação.
-export function writeDoc(collection: string, id: string, data: unknown, deleted = false) {
-  return serial(() => writeDocNow(collection, id, data, deleted));
-}
-async function writeDocNow(collection: string, id: string, data: unknown, deleted: boolean) {
-  const db = await getDb();
-  const now = Date.now();
-  const json = JSON.stringify(data ?? null);
-  await inTx(db, async () => {
-    await db.runAsync(
-      `INSERT INTO docs (collection, id, data, updated_at, deleted) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(collection, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, deleted = excluded.deleted`,
-      collection, id, json, now, deleted ? 1 : 0);
-    await db.runAsync(
-      'INSERT INTO sync_queue (op_id, collection, id, data, updated_at, deleted) VALUES (?, ?, ?, ?, ?, ?)',
-      uid(), collection, id, json, now, deleted ? 1 : 0);
+export const writeDoc = (collection: string, id: string, data: unknown, deleted = false) => writeDocs([{ collection, id, data, deleted }]);
+/** Tudo ou nada: uma falha no meio não deixa metade da mudança gravada. */
+export function writeDocs(docs: { collection: string; id: string; data: unknown; deleted?: boolean }[]) {
+  return serial(async () => {
+    const db = await getDb();
+    const now = Date.now();
+    await inTx(db, async () => { for (const d of docs) await writeDocNow(db, now, d.collection, d.id, JSON.stringify(d.data ?? null), !!d.deleted); });
   });
+}
+async function writeDocNow(db: SQLite.SQLiteDatabase, now: number, collection: string, id: string, json: string, deleted: boolean) {
+  await db.runAsync(
+    `INSERT INTO docs (collection, id, data, updated_at, deleted) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(collection, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, deleted = excluded.deleted`,
+    collection, id, json, now, deleted ? 1 : 0);
+  await db.runAsync(
+    'INSERT INTO sync_queue (op_id, collection, id, data, updated_at, deleted) VALUES (?, ?, ?, ?, ?, ?)',
+    uid(), collection, id, json, now, deleted ? 1 : 0);
 }
 
 // Aplica documentos vindos da nuvem (last-write-wins), sem reenfileirar.

@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { goBack } from '@/ui/nav';
+import { cycles, cycleOf, shiftMinutes, labels, localTime, type Cycle } from '@/engines/schedule';
 import { expandEvents, parseIcs } from '@/engines';
 import { apiConfigured, fn } from '@/integration/api';
 import type { AgendaEvent } from '@/state/models';
-import { eventsForDay, minOfDay } from '@/state/plan';
-import { putWithUndo, useList, useStore } from '@/state/store';
+import { eventsForDay, minOfDay, previewDayPlan } from '@/state/plan';
+import { applyWithUndo, putWithUndo, saveAll, useList, useStore } from '@/state/store';
 import { addDays, fullDate, hm, parseHM, todayISO, weekOf } from '@/state/time';
 import { Button, Chip, Field, Gap, IconButton, Muted, Row, Screen, Section, Sheet, Toggle, TopBar, Txt } from '@/ui/components';
 import { Hora } from '@/ui/Hora';
@@ -18,19 +20,28 @@ export default function Agenda() {
   const today = todayISO();
   const [day, setDay] = useState(today);
   const events = useList('events');
-  const blocks = useStore((s) => s.data.blocks[day]?.blocks) ?? [];
+  useStore((s) => s.data.blocks[day]);
+  const blocks = previewDayPlan(day)?.blocks ?? [];
   const settings = useStore((s) => s.data.settings.main);
-  const put = useStore((s) => s.put);
-  const remove = useStore((s) => s.remove);
   const toast = useStore((s) => s.showToast);
   const [adding, setAdding] = useState(false);
   const [edit, setEdit] = useState<AgendaEvent | null>(null);
+  const [occurrence, setOccurrence] = useState(today);
   const [week, setWeek] = useState(0);
-  const [cfg, setCfg] = useState(false);
+  const { conectar } = useLocalSearchParams<{ conectar?: string }>();
+  const [cfg, setCfg] = useState(conectar === '1');
   const [title, setTitle] = useState('');
   const [start, setStart] = useState('18:00');
   const [end, setEnd] = useState('18:30');
-  const [daily, setDaily] = useState(false);
+  const [cycle, setCycle] = useState<Cycle>('once');
+  // Numa série, a mudança pode valer só para o dia aberto.
+  const [only, setOnly] = useState<{ date: string; whole: boolean } | null>(null);
+  const anchor = only ? only.date : edit ? todayISO(new Date(edit.start)) : day;
+  const shift = shiftMinutes(cycle);
+  const begin = parseHM(start) ?? 0;
+  const length = shift || ((parseHM(end) ?? begin) - begin + 1440) % 1440 || (only?.whole ? 1440 : 0);
+  const finish = begin + length;
+  const next = cycles[cycle];
   const [url, setUrl] = useState(settings?.icalUrl ?? '');
   const [busy, setBusy] = useState(false);
   // Agenda externa ligada se atualiza ao abrir, no máximo a cada 6 horas.
@@ -42,8 +53,8 @@ export default function Agenda() {
   const pyre = blocks.filter((b) => b.kind === 'treino' || b.kind === 'estudo');
   type Row_ = { key: string; start: number; end: number; title: string; tags: React.ReactNode; pyre?: boolean; ev?: AgendaEvent };
   const rows: Row_[] = [
-    ...list.map((e) => ({ key: e.id, start: minOfDay(e.start), end: minOfDay(e.end), title: e.title, ev: e,
-      tags: <>{e.source === 'ical' ? <Tag text="Agenda externa · Só leitura" /> : <Tag text={e.daily ? 'Todo dia' : 'Só neste dia'} />}<Tag text="Bloqueia o horário" />{e.recurring && !e.daily ? <Tag text="Repete" /> : null}</> })),
+    ...list.map((e) => ({ key: e.id + ':' + e.start, start: e.fromMin, end: e.toMin, title: e.title, ev: e,
+      tags: <>{e.source === 'ical' ? <Tag text="Agenda externa · Só leitura" /> : <Tag text={labels[cycleOf(e)]} />}<Tag text="Bloqueia o horário" />{e.continued ? <Tag text="Desde ontem" /> : null}</> })),
     ...pyre.map((b) => ({ key: b.id, start: b.start, end: b.start + b.durationMin, title: b.title.replace(' — ', ' · '), pyre: true, tags: <Tag text="Planejado pelo PYRE" /> })),
   ].sort((a, b) => a.start - b.start);
 
@@ -56,9 +67,14 @@ export default function Agenda() {
       const { ics } = await fn.icalProxy(address);
       const from = new Date(); from.setHours(0, 0, 0, 0);
       const occ = expandEvents(parseIcs(ics), from.getTime() - 86400000, from.getTime() + 21 * 86400000, -new Date().getTimezoneOffset());
-      for (const e of events.filter((x) => x.source === 'ical')) remove('events', e.id);
-      for (const o of occ) put('events', { ...o, id: `ical-${o.uid}`.replace(/[^a-zA-Z0-9:_-]/g, '_'), source: 'ical' });
-      put('settings', { ...settings, icalUrl: address, icalEnabled: true, icalLastSync: Date.now() });
+      const fresh = new Map(occ.map((o) => { const id = `ical-${o.uid}`.replace(/[^a-zA-Z0-9:_-]/g, '_'); return [id, { ...o, id, source: 'ical' as const }]; }));
+      // Leitura inteira ou nada: uma falha no meio não deixa a agenda pela metade.
+      const { events: saved, settings: prefs } = useStore.getState().data;
+      await saveAll([
+        ...Object.values(saved).filter((x) => x.source === 'ical' && !fresh.has(x.id)).map((x) => ({ c: 'events' as const, id: x.id, drop: true as const })),
+        ...[...fresh.values()].map((item) => ({ c: 'events' as const, item })),
+        { c: 'settings', item: { ...prefs.main, icalUrl: address, icalEnabled: true, icalLastSync: Date.now() } },
+      ]);
       if (!quiet) toast(occ.length === 1 ? '1 evento importado.' : `${occ.length} eventos importados.`);
       setCfg(false);
     } catch (e) { if (!quiet) toast(e instanceof Error ? e.message : 'Não deu para ler a agenda.'); }
@@ -66,26 +82,43 @@ export default function Agenda() {
   }
 
   const addLocal = () => {
-    const s = parseHM(start); const e = parseHM(end);
-    if (s === null || e === null || e <= s) { toast('O fim precisa ser depois do início.'); return; }
-    const [y, m, d] = day.split('-').map(Number);
-    const st = new Date(y, m - 1, d, Math.floor(s / 60), s % 60).getTime();
+    if (!length || !title.trim()) return;
+    if (edit && only) {
+      const id = `loc-${Date.now().toString(36)}`;
+      void applyWithUndo([{ c: 'events', item: { ...edit, skip: [...(edit.skip ?? []), only.date] } },
+        { c: 'events', item: { id, uid: id, title: title.trim(), start: localTime(anchor, begin), end: localTime(anchor, finish), recurring: false, source: 'local', cycle: 'once' } }], 'Mudou só neste dia. A série continua igual.');
+      return setAdding(false);
+    }
     const id = edit?.id ?? `loc-${Date.now().toString(36)}`;
-    putWithUndo('events', { id, uid: id, title: title.trim(), start: st, end: st + (e - s) * 60000, recurring: daily, source: 'local', daily }, edit ? 'Compromisso atualizado.' : 'Compromisso criado.');
+    putWithUndo('events', { ...(edit?.skip ? { skip: edit.skip } : null), id, uid: id, title: title.trim(), start: localTime(anchor, begin),
+      end: localTime(anchor, finish), recurring: !!next, source: 'local', daily: cycle === 'daily', cycle },
+      edit ? 'Compromisso atualizado.' : 'Compromisso criado.');
     setAdding(false);
   };
-  const open = (ev?: AgendaEvent) => {
-    setEdit(ev ?? null); setTitle(ev?.title ?? ''); setDaily(!!ev?.daily);
+  const open = (at?: AgendaEvent) => {
+    const ev = events.find(e => e.id === at?.id);
+    setEdit(ev ?? null); setTitle(ev?.title ?? ''); setCycle(cycleOf(ev)); setOnly(null);
+    if (ev && at && cycleOf(ev) !== 'once') setScope(ev, todayISO(new Date(at.start)));
     setStart(ev ? hm(minOfDay(ev.start)) : '18:00'); setEnd(ev ? hm(minOfDay(ev.end)) : '18:30'); setAdding(true);
   };
-  const erase = () => { if (!edit) return; const ev = events.find((x) => x.id === edit.id); setAdding(false); remove('events', edit.id); toast('Compromisso apagado.', () => { if (ev) put('events', ev); }); };
+  const setScope = (ev: AgendaEvent, date: string | null) => {
+    const c = cycleOf(ev); const from = minOfDay(ev.start); const len = shiftMinutes(c);
+    setOccurrence(date ?? occurrence);
+    setOnly(date ? { date, whole: len === 1440 } : null);
+    setCycle(date ? 'once' : c); setStart(hm(from)); setEnd(date && len ? hm((from + len) % 1440) : hm(minOfDay(ev.end)));
+  };
+  const erase = () => {
+    if (!edit) return;
+    if (only) { setAdding(false); void applyWithUndo([{ c: 'events', item: { ...edit, skip: [...(edit.skip ?? []), only.date] } }], 'Retirado só deste dia.'); return; }
+    const ev = events.find((x) => x.id === edit.id); setAdding(false); if (ev) void applyWithUndo([{ c: 'events', id: ev.id, drop: true }], edit.recurring ? 'Série apagada.' : 'Compromisso apagado.');
+  };
   const go = (n: number) => { setWeek(week + n); setDay(week + n === 0 ? today : weekOf(addDays(today, (week + n) * 7))[0]); };
 
   const minsAgo = settings.icalLastSync ? Math.round((Date.now() - settings.icalLastSync) / 60000) : null;
 
   return (
     <Screen>
-      <TopBar scene="agenda" title="Agenda" onBack={() => goBack('/planejamento')} right={<>
+      <TopBar title="Agenda" onBack={() => goBack('/planejamento')} right={<>
         <IconButton name="settings-outline" label="Conectar agenda externa" onPress={() => setCfg(true)} />
         <Button title="Novo" icon="add" variant="light" small onPress={() => open()} />
       </>} />
@@ -95,11 +128,15 @@ export default function Agenda() {
         <IconButton name="chevron-forward" label="Próxima semana" onPress={() => go(1)} />
       </Row>
       <Section title={day === today ? `Hoje, ${fullDate(day)}` : fullDate(day)} />
-      {rows.length === 0 ? <Muted>Sem compromissos.</Muted> : rows.map((r) => (
+      {rows.length === 0 ? <View style={{ gap: 8, backgroundColor: colors.surface, padding: 18, borderRadius: 16 }}>
+        <Txt size={18} weight="semibold">Dia sem compromissos</Txt>
+        <Muted>Trabalha por turnos? Marque o primeiro plantão e as próximas datas aparecem sozinhas.</Muted>
+        <Button title="Adicionar plantão" variant="outline" small onPress={() => { open(); setTitle('Plantão'); setCycle('12x36'); setStart('07:00'); }} />
+      </View> : rows.map((r) => (
         <Pressable key={r.key} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.border }} accessibilityRole={r.ev?.source === 'local' ? 'button' : undefined} accessibilityLabel={r.ev?.source === 'local' ? `Editar ${r.title}` : undefined} disabled={r.ev?.source !== 'local'}
           onPress={r.ev?.source === 'local' ? () => open(r.ev) : undefined}>
           <Row style={{ alignItems: 'flex-start', gap: 14 }}>
-            <View style={{ width: 62 }}><Txt weight="semibold" num>{hm(r.start)}</Txt><Muted num size={14}>– {hm(r.end)}</Muted></View>
+            <View style={{ width: 62 }}><Txt weight="semibold" num>{hm(r.start)}</Txt><Muted num size={14}>– {r.end === 1440 ? '24:00' : hm(r.end)}</Muted></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Txt weight="medium">{r.title}</Txt>
               <Row style={{ gap: 10, flexWrap: 'wrap' }}>{r.tags}</Row>
@@ -110,7 +147,7 @@ export default function Agenda() {
       <View style={{ paddingVertical: 16 }}>
         <Row style={{ gap: 8 }}>
           <Muted style={{ flex: 1 }} size={14} num>{settings.icalUrl ? `Agenda externa ${settings.icalEnabled ? 'ligada' : 'pausada'}${minsAgo !== null ? ` · atualizada há ${minsAgo < 60 ? `${minsAgo} min` : minsAgo < 1440 ? `${Math.round(minsAgo / 60)} h` : `${Math.round(minsAgo / 1440)} d`}` : ''}` : 'Google, Outlook ou iCloud podem aparecer aqui'}</Muted>
-          {settings.icalUrl ? <Toggle label="Agenda externa" value={settings.icalEnabled} onChange={(v) => { if (v) return void sync(settings.icalUrl!); put('settings', { ...settings, icalEnabled: false }); events.filter((e) => e.source === 'ical').forEach((e) => remove('events', e.id)); }} /> : <Button title="Conectar" small variant="light" onPress={() => setCfg(true)} />}
+          {settings.icalUrl ? <Toggle label="Agenda externa" value={settings.icalEnabled} onChange={(v) => { if (v) return void sync(settings.icalUrl!); void applyWithUndo([{ c: 'settings', item: { ...settings, icalEnabled: false } }, ...events.filter((e) => e.source === 'ical').map((e) => ({ c: 'events' as const, id: e.id, drop: true as const }))], 'Agenda externa pausada.'); }} /> : <Button title="Conectar" small variant="light" onPress={() => setCfg(true)} />}
         </Row>
       </View>
       <Sheet visible={adding} onClose={() => setAdding(false)}>
@@ -118,12 +155,29 @@ export default function Agenda() {
         <Gap />
         <Field value={title} onChangeText={setTitle} placeholder="Título" autoFocus />
         <Gap h={8} />
-        <View style={{ gap: 8 }}><Hora label="Começa às" value={start} onChange={setStart} step={5} /><Hora label="Termina às" value={end} onChange={setEnd} step={5} /></View>
-        <Row style={{ gap: 8, marginTop: 10 }}><Chip label="Só neste dia" active={!daily} onPress={() => setDaily(false)} /><Chip label="Todo dia" active={daily} onPress={() => setDaily(true)} /></Row>
-        <Muted size={13} style={{ marginTop: 10 }}>O PYRE não marca nada em cima deste horário.</Muted>
+        {edit && cycleOf(edit) !== 'once' ? <Row style={{ gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+          <Chip label={`Só ${fullDate(occurrence)}`} active={!!only} onPress={() => setScope(edit, occurrence)} /><Chip label="Toda a série" active={!only} onPress={() => setScope(edit, null)} />
+        </Row> : null}
+        {only ? null : <Row style={{ gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+          {(Object.keys(cycles) as Cycle[]).map(c => <Chip key={c} label={labels[c]} active={cycle === c} onPress={() => {
+            if (shift && !shiftMinutes(c)) setEnd(hm(begin + (shift === 1440 ? 60 : shift)));
+            setCycle(c);
+          }} />)}
+        </Row>}
+        <View style={{ gap: 8 }}>
+          <Hora label="Início" value={start} onChange={setStart} step={shift ? 15 : 5} />
+          {!shift && <Hora label="Fim" value={end} onChange={setEnd} step={5} />}
+        </View>
+        <View style={{ marginTop: 12, padding: 14, gap: 6, borderRadius: 14, backgroundColor: colors.surface2 }}>
+          <Txt weight="semibold" color={colors.accentSoft}>{fullDate(anchor)} · {start} – {hm(finish)}{finish >= 1440 ? ' (+1 dia)' : ''}</Txt>
+          {!length ? <Muted>Escolha um horário de término diferente do início.</Muted> : next ?
+            <Muted>Próximos inícios em {[1,2,3].map(n => addDays(anchor, n * next).slice(5).split('-').reverse().join('/')).join(' · ')}</Muted> : null}
+          {edit && cycleOf(edit) !== 'once' ? <Muted>{only ? 'Os outros dias da série não mudam.' : 'Muda todos os dias da série.'}</Muted> : null}
+          {!!shift && settings.work && <Muted size={13}>O horário fixo de trabalho também está ativo. Se trabalha só por escala, retire em Configurações, Minha rotina.</Muted>}
+        </View>
         <Gap h={14} />
-        <Button title={edit ? 'Salvar' : 'Criar'} disabled={!title.trim()} onPress={addLocal} />
-        {edit ? <Button title="Apagar" variant="ghost" style={{ marginTop: 8 }} onPress={erase} /> : null}
+        <Button title={edit ? 'Salvar' : 'Criar'} disabled={!title.trim() || !length} onPress={addLocal} />
+        {edit ? <Button title={only ? 'Apagar só este dia' : cycleOf(edit) !== 'once' ? 'Apagar a série' : 'Apagar'} variant="ghost" style={{ marginTop: 8 }} onPress={erase} /> : null}
       </Sheet>
       <Sheet visible={cfg} onClose={() => setCfg(false)}>
         <Txt size={20} weight="semibold">Agenda externa</Txt>
@@ -132,7 +186,11 @@ export default function Agenda() {
         <Field value={url} onChangeText={setUrl} placeholder="https://.../basic.ics" />
         {!apiConfigured() ? <Muted size={13} style={{ marginTop: 8 }}>Precisa de conta e internet.</Muted> : null}
         <Gap h={14} />
-        <Button title="Sincronizar agora" loading={busy} onPress={() => void sync(url)} disabled={!url.trim()} />
+        <Button title={settings.icalUrl ? 'Salvar e atualizar' : 'Conectar'} loading={busy} onPress={() => void sync(url)} disabled={!url.trim()} />
+        {settings.icalUrl ? <Button title="Desconectar" variant="danger" style={{ marginTop: 10 }} disabled={busy} onPress={() => {
+          setCfg(false); setUrl('');
+          void applyWithUndo([{ c: 'settings', item: { ...settings, icalUrl: null, icalEnabled: false, icalLastSync: null } }, ...events.filter((e) => e.source === 'ical').map((e) => ({ c: 'events' as const, id: e.id, drop: true as const }))], 'Agenda externa desconectada.');
+        }} /> : null}
       </Sheet>
     </Screen>
   );

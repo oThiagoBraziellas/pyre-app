@@ -108,3 +108,17 @@ export const AVOID: [string, (f: Food) => boolean][] = [
   ['Soja', (f) => /soja|tofu/.test(norm(f.name))],
 ];
 export const allowed = (o: MealOption, avoid: string[] = []) => !o.items.some((i) => AVOID.some(([k, test]) => avoid.includes(k) && test(i.food)));
+
+// Preferências de ingredientes não garantem ausência de alérgenos em produtos compostos.
+export function optionsForSlot(slot: Slot, avoid: string[] = []) {
+  const matches = RECIPES.filter(r => r.slot === slot && allowed(r, avoid));
+  const base = matches.filter(r => r.base);
+  return (base.length ? base : matches).map(({ id, title, items }) => ({ id, title, items }));
+}
+
+export function compatibleMeals<T extends { option: MealOption; alternatives: MealOption[] }>(meals: T[], avoid: string[] = []): T[] {
+  return meals.flatMap(m => {
+    const [option, ...alternatives] = [m.option, ...m.alternatives].filter(o => allowed(o, avoid));
+    return option ? [{ ...m, option, alternatives }] : [];
+  });
+}

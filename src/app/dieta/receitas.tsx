@@ -1,3 +1,4 @@
+import { useMealPlan } from '@/state/useMealPlan';
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -19,13 +20,13 @@ export default function Receitas() {
   const [slot, setSlot] = useState<Slot | 'proteina' | 'rapida' | null>(null);
   const [open, setOpen] = useState<Recipe | null>(null);
   const avoid = useStore((s) => s.data.profile.me?.avoid) ?? [];
-  const plan = useList('mealplan');
+  const plan = useMealPlan();
   const list = RECIPES.filter((r) => allowed(r, avoid) && (!slot || r.slot === slot || (slot === 'proteina' && nutrientsOf(r.items).proteinG >= 35) || (slot === 'rapida' && r.minutes <= 10)));
   const n = open && nutrientsOf(open.items);
   const target = open && plan.find((m) => m.id === open.slot);
   return (
     <Screen>
-      <TopBar scene="cozinhar" title="Receitas" note={avoid.length ? `Sem ${avoid.join(', ').toLowerCase()}` : 'Ingredientes da tabela TACO'} onBack={() => goBack('/dieta')} />
+      <TopBar scene="cozinhar" title="Receitas" note={avoid.length ? `Filtros · ${avoid.join(', ').toLowerCase()}` : 'Ingredientes da tabela TACO'} onBack={() => goBack('/dieta')} />
       <Row style={{ gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>{[...SLOTS, ['proteina', 'Muita proteína'], ['rapida', 'Até 10 minutos']].map(([k, l]) => <Chip key={k} label={l} active={slot === k} onPress={() => setSlot(slot === k ? null : k as typeof slot)} />)}</Row>
       {!list.length ? <PyreEmpty move="procurar">Nenhuma receita com esse filtro.</PyreEmpty> : null}
       {list.map((r) => { const t = nutrientsOf(r.items); return (

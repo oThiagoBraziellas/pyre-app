@@ -15,7 +15,7 @@ export function remindersOf(s: Settings, studyMin = 1200, days = ALL): PushRemin
   const on = s.reminders; const uses = s.modules; const out: PushReminder[] = [];
   if (on?.sono && uses.sono) out.push({ key: 'sono', minute: (s.bedtimeMin - 45 + 1440) % 1440, days: ALL, title: 'Hora de desacelerar', body: `Luz baixa e tela longe. Cama às ${hm(s.bedtimeMin)}.`, url: '/sono' });
   if (on?.estudo && uses.estudos) out.push({ key: 'estudo', minute: studyMin, days: ALL, title: 'Hora de estudar', body: 'Vinte e cinco minutos já contam.', url: '/estudos' });
-  if (on?.agua && uses.dieta) WATER.forEach((minute, i) => out.push({ key: `agua-${i}`, minute, days: ALL, title: 'Água', body: 'Um copo agora e a anilha sobe.', url: '/dieta' }));
+  if (on?.agua && uses.dieta) WATER.forEach((minute, i) => out.push({ key: `agua-${i}`, minute, days: ALL, title: 'Água', body: 'Hora de um copo.', url: '/dieta' }));
   if (on?.treino && uses.treino && days.length) out.push({ key: 'treino', minute: (s.training.start - 30 + 1440) % 1440, days, title: 'Treino em 30 minutos', body: 'Sua ficha está pronta.', url: '/treino' });
   return out;
 }

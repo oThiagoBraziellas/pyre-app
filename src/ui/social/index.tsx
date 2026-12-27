@@ -13,7 +13,7 @@ import { useSocial, why } from './state';
 
 export const KINDS: Record<PostKind, { label: string; icon: IconName; art: ArtKey }> = {
   treino: { label: 'Treino', icon: 'barbell', art: 'agachamento' }, corrida: { label: 'Corrida', icon: 'walk', art: 'corrida' },
-  refeicao: { label: 'Comida', icon: 'restaurant', art: 'comer' }, estudo: { label: 'Estudo', icon: 'book', art: 'ler' },
+  refeicao: { label: 'Refeição', icon: 'restaurant', art: 'comer' }, estudo: { label: 'Estudo', icon: 'book', art: 'ler' },
   sono: { label: 'Sono', icon: 'moon', art: 'dormir' }, livre: { label: 'Livre', icon: 'chatbubble', art: 'vencer' },
 };
 
