@@ -89,6 +89,7 @@ export default function Treino() {
             <Txt size={22} weight="semibold">Retomar {templates.find((t) => t.id === s.templateId)?.title ?? s.title ?? 'treino'}</Txt>
           </Card>
         ))}
+        {!templates.length && !open.length ? <PyreEmpty move="terra" action="Escolher um programa" onAction={() => router.push('/treino/programas')}>Você ainda não tem fichas. Escolha um programa pronto ou monte a sua em Nova.</PyreEmpty> : null}
         {shown && isTrainingDay && !open.some((s) => s.templateId === shown.id) ? (
           <Reveal><Palco move={exerciseByName(shown.exercises[0]?.name ?? '')?.key ?? 'agachamento'} title={shown.title} titleSize={38} art={176}
             note={`${day === now.date ? 'Hoje' : longDate(day)} · ${shown.exercises.reduce((n, e) => n + e.sets.length, 0)} séries · ~${shown.estMin} min`}
@@ -104,7 +105,7 @@ export default function Treino() {
               {shown.exercises.length > 3 ? <Button title={`Ver os ${shown.exercises.length} exercícios`} variant="ghost" small onPress={() => router.push(`/treino/ficha/${shown.id}`)} /> : null}
             </View>
           </Reveal>
-        ) : !isTrainingDay ? (
+        ) : !isTrainingDay && templates.length ? (
           <Reveal><Palco move="folga" title="Descanso" titleSize={42} art={176} note={`${day === now.date ? 'Hoje' : longDate(day)}. Faz parte do plano e a sequência continua.`} /></Reveal>
         ) : null}
         {variant && !doneToday && isTrainingDay ? <ListItem title={variant.kind === 'curta' ? `Versão de ${shown?.estMin} min` : 'Versão mais leve'} subtitle="Toque para voltar à ficha completa"

@@ -8,22 +8,22 @@ import { getMeta, setMeta } from '@/state/db';
 import type { Profile, TrainingType } from '@/state/models';
 import { seedFromOnboarding } from '@/state/plan';
 import { KINDS, savePrefs } from '@/state/prefs';
-import { DRAFT_KEY, initialSetup, MODULES, restoreSetup, routine, stepsFor, stepsOf, type AreaSetup, type Setup, type StepKey } from '@/state/setup';
+import { draftKey, initialSetup, MODULES, restoreSetup, routine, stepsFor, stepsOf, validTime, type AreaSetup, type Setup, type StepKey } from '@/state/setup';
 import { getState, useStore } from '@/state/store';
 import { AVOID } from '@/state/taco';
 import { addDays, fmt1, fmtInt, fullDate, parseHM, todayISO } from '@/state/time';
 import { Carteira, figureFor } from '@/ui/Carteira';
 import { LineChart } from '@/ui/charts';
-import { Button, Field, Gap, Icon, IconButton, Muted, Press, Row, Txt, useTapFeedback } from '@/ui/components';
+import { Button, Toggle, Field, Gap, Icon, IconButton, Muted, Press, Row, Txt, useTapFeedback } from '@/ui/components';
 import { Figure, type ArtKey } from '@/ui/figure';
 import { Hora } from '@/ui/Hora';
 import { goBack as leaveTo } from '@/ui/nav';
-import { Ask, Note, Tick } from '@/ui/Marca';
+import { Note, Tick } from '@/ui/Marca';
 import { PyreFace, type Mood } from '@/ui/mascot';
 import { MuscleMap } from '@/ui/MuscleMap';
 import { Reduced, Reveal } from '@/ui/motion';
-import { Palco } from '@/ui/Palco';
-import { Ruler } from '@/ui/Ruler';
+
+
 import { colors, radius } from '@/ui/theme';
 
 const GOALS: [Goal, string, ArtKey][] = [['hipertrofia', 'Ganhar músculo', 'rosca-direta'], ['perda', 'Perder gordura', 'corda'], ['manutencao', 'Manter o peso', 'prancha'], ['performance', 'Melhorar o desempenho', 'salto-caixa']];
@@ -48,7 +48,7 @@ export default function Onboarding() {
   const load = async () => {
     setFailed(false);
     try {
-      const saved = area ? null : await getMeta(DRAFT_KEY);
+      const saved = area ? null : await getMeta(draftKey(getState().auth!.userId));
       const { data, auth } = getState();
       const fresh = initialSetup(data.profile.me, data.settings.main, auth?.name);
       const draft = saved ? restoreSetup(fresh, JSON.parse(saved)) : fresh;
@@ -69,13 +69,14 @@ export default function Onboarding() {
 interface Step { say: string; ask: string; art: ArtKey; mood?: Mood; go?: string; body: React.ReactNode; error?: string; pick?: boolean; skip?: () => Partial<Setup> }
 
 function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }) {
-  const { width, height: tall } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const reduced = useContext(Reduced);
   const tap = useTapFeedback();
+  const DRAFT_KEY = draftKey(useStore((s) => s.auth?.userId) ?? '');
+  const [generate, setGenerate] = useState(false);
   const editing = !!area;
   const [known0] = useState(() => { const p = getState().data.profile.me; return { goal: !!p?.goal, sex: !!p?.sex }; });
   const steps0 = (d: Setup) => area ? stepsFor(area, d, initial, known0) : stepsOf(d, initial, false);
-  const wide = Math.min(width, 480) - 44;
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -96,10 +97,11 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); const t = setTimeout(() => { locked.current = false; }, 260); return () => clearTimeout(t); }, [at]);
 
-  // Números com valor sugerido na régua: o que está na tela é o que vale ao continuar.
-  const age = draft.age || '25'; const height = draft.height || (sex === 'F' ? '162' : '175'); const weight = draft.weight || (sex === 'F' ? '62' : '75');
-  const known = !!draft.height && !!draft.weight;
-  const target = draft.target || String(Math.round(num(weight) * (goal === 'perda' ? 0.92 : goal === 'hipertrofia' ? 1.05 : 1)));
+  const { age, height, weight, target } = draft;
+  const known = !!height && !!weight;
+  const timeField = (label:string, value:string, update:(v:string)=>void) =>
+    <View style={{gap:6}}><Txt weight="medium">{label}</Txt><Field label={label} value={value} keyboardType="numeric" placeholder="HH:MM" maxLength={5}
+      onChangeText={v=>{const digits=v.replace(/\D/g,'').slice(0,4); update(digits.length>2 ? digits.slice(0,2)+':'+digits.slice(2) : digits)}} /></View>;
   const body = known ? bmi(num(draft.weight), num(draft.height), num(age)) : null;
   const path = known && inRange(target, 35, 250) ? projectWeight(num(weight), num(target)).map((p) => p.weightKg) : [];
   const preview = routine(draft, getState().data.settings.main);
@@ -147,40 +149,40 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
   const steps: Record<Exclude<StepKey, 'fim'>, Step> = {
     nome: { say: 'Oi! Eu sou o Pyre.', ask: 'Como eu te *chamo?*', art: 'entrar', error: name.trim() ? '' : 'Escreva seu nome.',
       body: <Field label="Seu nome" value={name} onChangeText={(v) => set({ name: v.slice(0, 60) })} placeholder="Seu nome" words autoFocus onSubmit={() => next()} /> },
-    areas: { say: `Prazer, ${first}!`, ask: 'O que entra no seu *plano?*', art: 'vencer', mood: 'feliz', error: MODULES.some(([k]) => modules[k]) ? '' : 'Escolha pelo menos uma área.',
-      body: <>{many(MODULES.map(([k]) => k), MODULES.filter(([k]) => modules[k]).map(([k]) => k), (v) => set({ modules: Object.fromEntries(MODULES.map(([k]) => [k, v.includes(k)])) as Setup['modules'] }), (k) => MODULES.find(([m]) => m === k)![1])}<Note style={{ marginTop: 22 }}>Tire o que não for usar. Dá para ligar depois, em Configurações.</Note></> },
+    areas: { say: `Prazer, ${first}!`, ask: 'O que você quer *acompanhar?*', art: 'vencer', mood: 'feliz', error: MODULES.some(([k]) => modules[k]) ? '' : 'Escolha pelo menos uma área.',
+      body: <>{many(MODULES.map(([k]) => k), MODULES.filter(([k]) => modules[k]).map(([k]) => k), (v) => set({ modules: Object.fromEntries(MODULES.map(([k]) => [k, v.includes(k)])) as Setup['modules'] }), (k) => MODULES.find(([m]) => m === k)![1])}<Note style={{ marginTop: 22 }}>Escolha uma ou mais áreas. Você pode mudar depois, em Configurações.</Note></> },
     objetivo: { say: 'Muda o plano e as metas.', ask: 'Qual é o seu *objetivo?*', art: answered ? artOf(GOALS, goal) : 'terra', pick: true, body: choice(GOALS, goal, (v) => ({ goal: v, target: '' })) },
     treino: { say: 'Define suas fichas.', ask: 'Que treino você *faz?*', art: answered ? artOf(TYPES, type) : 'corda', pick: true, body: choice(TYPES, type, (v) => ({ type: v })) },
     experiencia: { say: 'Ajusta a carga inicial.', ask: 'Há quanto tempo você *treina?*', art: answered ? artOf(EXPERIENCE, draft.experience) : 'swing', mood: 'curioso', pick: true, body: choice(EXPERIENCE, draft.experience, (v) => ({ experience: v })) },
     lugar: { say: 'Define os exercícios.', ask: 'Onde vai *ser?*', art: answered ? artOf(PLACES, draft.place) : 'puxada-alta', pick: true, body: choice(PLACES, draft.place, (v) => ({ place: v })) },
     musculos: { say: 'Escolha até três.', ask: 'Qual parte pede *reforço?*', art: figureFor({ trainingType: type, place: draft.place, priorityMuscles: muscles.slice(-1) }), mood: 'forca', go: muscles.length ? 'Continuar' : 'O corpo todo por igual',
       body: <MuscleMap selected={muscles} onToggle={(m) => set({ muscles: muscles.includes(m) ? muscles.filter((x) => x !== m) : muscles.length < 3 ? [...muscles, m] : muscles })} /> },
-    dias: { say: 'Entram no seu plano.', ask: 'Quais dias você *treina?*', art: 'agenda', go: 'Continuar', error: days.length ? '' : 'Escolha pelo menos um dia.',
+    dias: { say: 'Entram no seu plano.', ask: 'Quais dias você *treina?*', art: 'agenda', go: 'Continuar', error: days.length ? (validTime(draft.trainAt) ? '' : 'Informe o horário no formato 19:00.') : 'Escolha pelo menos um dia.',
       body: <><Row style={{ gap: 6 }}>{DAYS.map(([d, label], i) => { const on = days.includes(d); return (
         <Reveal key={d} i={i} style={{ flex: 1 }}><Press accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={on} onPress={() => { tap(); set({ days: on ? days.filter((x) => x !== d) : [...days, d] }); }}
           style={{ height: 84, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: on ? colors.accent : colors.surface2 }}>
           <Txt size={14} weight="bold">{label}</Txt><Icon name={on ? 'barbell' : 'ellipse-outline'} size={18} color={on ? colors.onPrimary : colors.textDim} /></Press></Reveal>); })}</Row>
-        <Gap /><Hora label="Começo às" value={draft.trainAt} onChange={(v) => set({ trainAt: v })} /></> },
+        <Gap />{timeField('Começo às', draft.trainAt, (v) => set({ trainAt: v }))}</> },
     sexo: { say: 'Usado só na estimativa de energia.', ask: 'Qual sexo entra na *fórmula?*', art: 'cardio', mood: 'pensando', pick: true, body: choice(SEX, sex, (v) => ({ sex: v })) },
     idade: { say: 'Usada na estimativa de energia.', ask: 'Quantos anos você *tem?*', art: 'folga', error: inRange(age, 18, 100) && Number.isInteger(num(age)) ? '' : 'O PYRE é para maiores de 18 anos. Informe a idade em anos completos.',
-      body: <Ruler key="idade" label="Idade" unit="anos" value={age} min={18} max={100} onChange={(v) => set({ age: v })} /> },
+      body: <Field key="idade" keyboardType="decimal-pad" label="Idade em anos" placeholder="Informe em anos completos" value={age} onChangeText={(v) => set({ age: v })} onSubmit={() => next()} /> },
     altura: { say: 'Usada na estimativa de energia.', ask: 'Quanto você *mede?*', art: 'cadeirinha', skip: () => ({ height: '' }), error: inRange(height, 120, 230) ? '' : 'Informe a altura em centímetros, de 120 a 230.',
-      body: <Ruler key="altura" label="Altura" unit="cm" value={height} min={120} max={230} onChange={(v) => set({ height: v })} /> },
+      body: <Field key="altura" keyboardType="decimal-pad" label="Altura em cm" placeholder="Informe em cm" value={height} onChangeText={(v) => set({ height: v })} onSubmit={() => next()} /> },
     peso: { say: 'Ajusta metas e carga inicial.', ask: 'Quanto você *pesa* hoje?', art: 'balanca', skip: () => ({ weight: '', target: '' }), error: inRange(weight, 35, 250) ? '' : 'Informe um peso de 35 a 250 kg.',
-      body: <Ruler key="peso" label="Peso" unit="kg" value={weight} min={35} max={250} onChange={(v) => set({ weight: v })} /> },
+      body: <Field key="peso" keyboardType="decimal-pad" label="Peso em kg" placeholder="Informe em kg" value={weight} onChangeText={(v) => set({ weight: v })} onSubmit={() => next()} /> },
     meta: { say: body ? `Seu IMC hoje: ${fmt1(body.value)}. ${body.range}.` : '', ask: 'Onde você quer *chegar?*', art: 'escalador', error: inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg.',
-      body: <><Ruler key="meta" label="Meta de peso" unit="kg" value={target} min={35} max={250} onChange={(v) => set({ target: v })} />
-        <Note style={{ marginTop: 20 }}>{lean ? 'Esse peso fica abaixo da faixa de referência para a sua altura. Converse com um médico ou nutricionista antes.' : !gap ? 'Ficar onde está também vale.' : `São ${fmt1(Math.abs(gap)).replace(',0', '')} kg a ${gap > 0 ? 'mais' : 'menos'}.`}</Note></> },
+      body: <><Field key="meta" keyboardType="decimal-pad" label="Meta em kg" placeholder="Informe em kg" value={target} onChangeText={(v) => set({ target: v })} onSubmit={() => next()} />
+        <Note style={{ marginTop: 20 }}>{lean ? 'Esse peso fica abaixo da faixa de referência para a sua altura. Converse com um médico ou nutricionista antes.' : !target ? 'Informe sua meta em kg.' : !gap ? 'Ficar onde está também vale.' : `São ${fmt1(Math.abs(gap)).replace(',0', '')} kg a ${gap > 0 ? 'mais' : 'menos'}.`}</Note></> },
     caminho: { say: 'Uma simulação.', ask: `Você chega perto de *${arrive}*`, art: 'subida-banco', mood: 'feliz', go: 'Continuar',
       body: <><LineChart values={path} height={180} endLabel={`${fmt1(path[path.length - 1] ?? 0)} kg`} /><Row style={{ justifyContent: 'space-between', paddingRight: 14 }}><Muted size={13}>hoje, {fmt1(path[0] ?? 0)} kg</Muted><Muted size={13}>{arrive}</Muted></Row>
         <Note style={{ marginTop: 16 }}>{`São ${fmt1(Math.abs(gap)).replace(',0', '')} kg em ${plural(path.length - 1, 'semana', 'semanas')}. É uma simulação: cada corpo responde de um jeito.`}</Note></> },
     movimento: { say: 'Conta na estimativa de energia.', ask: 'Como é o seu *dia?*', art: answered ? artOf(LEVELS, draft.level) : 'caminhada', pick: true, body: choice(LEVELS, draft.level, (v) => ({ level: v })) },
     comida: { say: 'Sai do seu cardápio.', ask: 'O que você *não come?*', art: 'comer', go: avoid.length || restr.trim() ? 'Continuar' : 'Como de tudo',
       body: <>{many(AVOID.map(([k]) => k), avoid, (v) => set({ avoid: v }))}<Gap h={18} /><Field label="Outra restrição" value={restr} onChangeText={(v) => set({ restr: v })} placeholder="Outra restrição ou alergia" />{restr.trim() ? <Note style={{ marginTop: 12 }}>O que você escreve fica anotado, mas não filtra o cardápio. Confira os ingredientes.</Note> : null}</> },
-    sono: { say: 'Nada é marcado nesse horário.', ask: 'E a sua *noite?*', art: 'dormir', mood: 'sono', error: draft.bed === draft.wake ? 'Escolha horários diferentes.' : '',
-      body: <View style={{ gap: 10 }}><Hora label="Deito às" value={draft.bed} onChange={(v) => set({ bed: v })} /><Hora label="Acordo às" value={draft.wake} onChange={(v) => set({ wake: v })} />
+    sono: { say: 'Use seus horários habituais.', ask: 'E a sua *noite?*', art: 'dormir', mood: 'sono', error: !validTime(draft.bed) || !validTime(draft.wake) ? 'Preencha os dois horários.' : draft.bed === draft.wake ? 'Escolha horários diferentes.' : '',
+      body: <View style={{ gap: 10 }}>{timeField('Deito às', draft.bed, (v) => set({ bed: v }))}{timeField('Acordo às', draft.wake, (v) => set({ wake: v }))}
         {preview.settings ? <Note style={{ marginTop: 8 }}>{preview.inBedMin < 420 ? `São ${fmt1(preview.inBedMin / 60).replace(',0', '')} horas na cama. A referência para adultos é dormir 7 ou mais, e essa fica como sua meta.` : `São ${fmt1(preview.inBedMin / 60).replace(',0', '')} horas de sono.`}</Note> : null}</View> },
-    estudo: { say: 'Vira um bloco no seu dia.', ask: 'Que horas você *estuda?*', art: 'ler', body: <Hora label="Começo às" value={draft.studyAt} onChange={(v) => set({ studyAt: v })} /> },
+    estudo: { say: 'Reserva 50 minutos no seu dia.', ask: 'Que horas você *estuda?*', art: 'ler', error: validTime(draft.studyAt) ? '' : 'Informe o horário no formato 20:45.', body: timeField('Começo às', draft.studyAt, (v) => set({ studyAt: v })) },
     trabalho: { say: 'Nada é marcado em cima.', ask: 'Tem trabalho ou aula em *horário fixo?*', art: 'trabalhar', error: preview.error ?? '',
       body: <View style={{ gap: 10 }}><Row accessibilityRole="radiogroup" style={{ gap: 10 }}>{([[false, 'Não tenho'], [true, 'Tenho']] as const).map(([yes, label]) => { const on = !!draft.workStart === yes; return <Press key={label} box={{ flex: 1 }} accessibilityRole="radio" aria-checked={on} onPress={() => { tap(); set(yes ? { workStart: draft.workStart || '09:00', workEnd: draft.workEnd || '18:00' } : { workStart: '', workEnd: '' }); }}
         style={{ minHeight: 60, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.accent : colors.surface2 }}><Txt size={17} weight="semibold">{label}</Txt></Press>; })}</Row>
@@ -191,7 +193,7 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
   const next = () => {
     if (!cur) return void finish();
     if (cur.error) return setError(cur.error);
-    // A régua mostra uma sugestão: continuar aceita o que está na tela.
+
     advance(at === 'idade' ? { age } : at === 'altura' ? { height } : at === 'peso' ? { weight } : at === 'meta' ? { target } : {});
   };
   const finish = async (last: Setup = draft) => {
@@ -204,7 +206,7 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
       bodyKnown: false, ...previous, id: 'me', name: name.trim(), ageYears: num(age),
       // Sem treino e sem dieta nada físico é perguntado nem inventado.
       // Sem peso ou altura, as metas usam valores de referência e ficam marcadas como aproximadas.
-      ...(area === 'treino' ? { goal } : physical ? { sex, goal, level: last.level, heightCm: num(h || height), weightKg: kg, targetWeightKg: known && goal !== 'manutencao' ? num(last.target || target) : kg, bodyKnown: known } : {}),
+      ...(area === 'treino' ? { goal } : physical ? { sex, goal, level: last.level, heightCm: (h || height) ? num(h || height) : undefined, weightKg: kg || undefined, targetWeightKg: known && (last.target || target) && goal !== 'manutencao' ? num(last.target || target) : kg || undefined, bodyKnown: known } : {}),
       trainingType: type, place: last.place, experience: last.experience,
       priorityMuscles: type === 'musculacao' ? muscles : [], trainingDays: days.length ? days : initial.days,
       avoid, otherRestriction: restr.trim(), restrictions: [...avoid.map((a) => `sem ${a.toLowerCase()}`), restr.trim()].filter(Boolean).join(', ') || 'Sem restrições',
@@ -214,7 +216,7 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
     setSaving(true);
     try {
       const current = getState().data.settings.main;
-      await seedFromOnboarding(profile, area && current ? { ...current, modules: draft.modules } : preview.settings);
+      await seedFromOnboarding(profile, area && current ? { ...current, modules: draft.modules } : preview.settings, generate);
       if (area) { await savePrefs({}, KINDS[area]); getState().showToast(area === 'treino' ? 'Treino faz parte do seu dia.' : 'Alimentação faz parte do seu dia.'); leaveTo('/configuracoes/areas'); return; }
       await setMeta(DRAFT_KEY, null);
       getState().setOnboarded(true);
@@ -223,14 +225,17 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
       setError('Não foi possível concluir. Verifique o espaço livre e tente novamente.');
     } finally { setSaving(false); }
   };
-  const leave = async () => { if (saving) return; await getState().reset(); router.replace('/welcome'); };
+  const leave = async () => { if (saving) return; getState().setAuth(null); router.replace('/welcome'); };
 
-  const goals = macroTargets({ sex, ageYears: num(age), heightCm: num(height), weightKg: num(weight) }, draft.level, goal);
+  // Fichas e cardápio são opcionais: só entram se a pessoa ligar aqui.
+  const sheets = area ? area === 'treino' : modules.treino; const menu = (area ? area === 'dieta' : modules.dieta) && known;
+  const offer = sheets || menu ? <Row style={{ gap: 12, marginBottom: 18 }}><Txt style={{ flex: 1 }}>{sheets && menu ? 'Criar fichas de treino e cardápio inicial' : sheets ? 'Criar fichas de treino' : 'Criar cardápio inicial'}</Txt><Toggle label="Criar plano inicial" value={generate} onChange={setGenerate} /></Row> : null;
+  const goals = known && num(age)>=18 ? macroTargets({ sex, ageYears: num(age), heightCm: num(height), weightKg: num(weight) }, draft.level, goal) : {kcal:0,proteinG:0};
   const stats = ([
-    modules.treino && ['treinos por semana', String(days.length)], modules.dieta && ['kcal por dia', fmtInt(goals.kcal)], modules.dieta && ['de proteína', `${goals.proteinG} g`],
+    modules.treino && ['treinos por semana', String(days.length)], modules.dieta && known && ['kcal por dia', fmtInt(goals.kcal)], modules.dieta && known && ['de proteína', `${goals.proteinG} g`],
     modules.sono && preview.settings && ['horas de sono', fmt1(preview.settings.sleepGoalMin / 60).replace(',0', '')], modules.estudos && ['estudo', draft.studyAt],
   ] as (false | [string, string])[]).filter((x) => !!x).slice(0, 3);
-  const stage = Math.round(Math.max(112, Math.min(210, tall * 0.25)));
+  
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
@@ -242,20 +247,17 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
           </Row>
           {!index && !editing ? <Pressable accessibilityRole="button" onPress={leave} hitSlop={12}><Muted size={14}>Sair</Muted></Pressable> : null}
         </Row>
-        {/* O palco fica: só a figura troca. A pergunta sempre nasce no mesmo lugar. */}
-        {cur ? <View style={{ height: stage, marginHorizontal: 16, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.accent }}>
-          <Palco move={cur.art} art={stage - 8} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, paddingTop: 0, paddingBottom: 0 }} />
-          <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, top: 14, right: stage - 24 }}>
-            <Reveal key={at} from="escala" style={{ alignSelf: 'flex-start' }}><View style={{ backgroundColor: colors.bg, borderRadius: radius.md, borderBottomLeftRadius: 2, paddingHorizontal: 12, paddingVertical: 8 }}><Txt size={14} weight="semibold">{cur.say}</Txt></View></Reveal>
-          </View>
-          <PyreFace mood={cur.mood ?? 'normal'} play size={Math.min(84, stage * 0.46)} style={{ position: 'absolute', left: 10, bottom: 4 }} />
-        </View> : null}
         <ScrollView ref={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 20, paddingBottom: 24 }}>
           <Slide key={at} dir={dir}>
-            {cur ? <><Ask size={width < 360 ? 31 : 36}>{cur.ask}</Ask><Gap h={20} />{cur.body}</> : <>
-              <Ask>{`Pronto, *${first}!*`}</Ask><Muted style={{ marginTop: 6, marginBottom: 20 }}>Essa é a sua carteirinha. Ela muda junto com você.</Muted>
+            {cur ? <><Row style={{gap:12,marginBottom:22}}>
+                {at==='areas' || at==='nome' ? <PyreFace mood={cur.mood ?? 'normal'} play size={72}/> : <Figure move={cur.art} size={80} speed={0}/>}
+                <Txt size={16} weight="medium" color={colors.textMuted} style={{flex:1}}>{cur.say}</Txt>
+              </Row>
+              <Txt size={width<360?26:31} weight="bold" accessibilityRole="header">{cur.ask.replace(/\*/g,'')}</Txt><Gap h={22} />{cur.body}{area && index === order.length - 1 ? <View style={{ marginTop: 24 }}>{offer}</View> : null}</> : <>
+              <Txt size={30} weight="bold" accessibilityRole="header">{first}, tudo certo?</Txt><Muted style={{ marginTop: 6, marginBottom: 20 }}>Confira suas escolhas antes de salvar.</Muted>
+              {offer}
               <Carteira name={first} move={modules.treino ? figureFor({ trainingType: type, place: draft.place, priorityMuscles: muscles }) : modules.estudos ? 'ler' : 'vencer'} days={modules.treino ? days : []} stats={stats} />
-              <Row style={{ marginTop: 16, gap: 14 }}><PyreFace mood="feliz" size={92} /><Muted size={13} style={{ flex: 1 }}>{known || !physical ? '' : 'Sem peso e altura, uso valores de referência. '}Dá para mudar tudo em Configurações. São estimativas e não substituem um profissional.</Muted></Row>
+              <Row style={{ marginTop: 16, gap: 14 }}><PyreFace mood="feliz" size={92} /><Muted size={13} style={{ flex: 1 }}>{known || !physical ? '' : 'Sem as duas medidas, as metas nutricionais ficam em aberto. '}Você pode editar suas escolhas em Configurações.{physical?' As estimativas não substituem avaliação profissional.':''}</Muted></Row>
             </>}
           </Slide>
         </ScrollView>

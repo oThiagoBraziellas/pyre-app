@@ -4,7 +4,7 @@ import { hm, parseHM } from './time';
 export const MODULES: [ModuleKey, string][] = [
   ['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda'],
 ];
-export const DRAFT_KEY = 'setup.v5';
+export const draftKey = (userId: string) => 'setup.v6.' + userId;
 
 export function initialSetup(p?: Profile, settings?: Settings, name = '') {
   return {
@@ -18,17 +18,17 @@ export function initialSetup(p?: Profile, settings?: Settings, name = '') {
     goal: p?.goal ?? 'hipertrofia' as NonNullable<Profile['goal']>,
     type: p?.trainingType ?? 'musculacao' as Profile['trainingType'],
     muscles: p?.priorityMuscles ?? [],
-    days: p?.trainingDays ?? [1, 2, 5, 6] as Profile['trainingDays'],
+    days: p?.trainingDays ?? [] as Profile['trainingDays'],
     level: p?.level ?? 'moderado' as NonNullable<Profile['level']>,
     restr: p?.otherRestriction ?? (p?.avoid || p?.restrictions === 'Sem restrições' ? '' : p?.restrictions ?? ''),
     avoid: p?.avoid ?? [] as string[],
     place: p?.place ?? 'academia' as NonNullable<Profile['place']>,
     experience: p?.experience ?? 'iniciante' as NonNullable<Profile['experience']>,
-    trainAt: hm(p?.trainingTimeMin ?? 1140),
-    studyAt: hm(p?.studyTimeMin ?? 1245),
-    modules: settings?.modules ?? { treino: true, estudos: true, dieta: true, sono: true, agenda: true },
-    bed: hm(settings?.bedtimeMin ?? 1365),
-    wake: hm(settings?.wakeMin ?? 405),
+    trainAt: p?.trainingTimeMin == null ? '' : hm(p?.trainingTimeMin),
+    studyAt: p?.studyTimeMin == null ? '' : hm(p?.studyTimeMin),
+    modules: settings?.modules ?? { treino: false, estudos: false, dieta: false, sono: false, agenda: false },
+    bed: settings?.bedtimeMin == null ? '' : hm(settings?.bedtimeMin),
+    wake: settings?.wakeMin == null ? '' : hm(settings?.wakeMin),
     workStart: settings?.work ? hm(settings.work.start) : '',
     workEnd: settings?.work ? hm(settings.work.end) : '',
   };
@@ -73,7 +73,7 @@ export function routine(draft: Setup, previous?: Settings) {
   const d = {
     ...draft,
     ...(!draft.modules.agenda && { workStart: defaults.workStart, workEnd: defaults.workEnd }),
-    ...(!draft.modules.sono && { bed: defaults.bed, wake: defaults.wake }),
+    ...(!draft.modules.sono && { bed: defaults.bed || '22:45', wake: defaults.wake || '06:45' }),
   };
   const start = parseHM(d.workStart);
   const end = parseHM(d.workEnd);

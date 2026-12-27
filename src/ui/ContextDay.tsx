@@ -6,7 +6,7 @@ import { useStore } from '@/state/store';
 import { hm, longDate, addDays } from '@/state/time';
 import { Button, Gap, ListItem, Muted, Press, Row, Sheet, Txt } from './components';
 import { useDayPlan, useNow } from './hooks';
-import { colors, radius } from './theme';
+import { colors } from './theme';
 
 type Area = 'treino' | 'dieta' | 'sono' | 'estudos' | 'rotina';
 const KIND: Partial<Record<Area, string[]>> = { treino: ['treino'], dieta: ['refeicao'], estudos: ['estudo', 'revisao'] };
@@ -72,7 +72,7 @@ export function ContextDay({ area = 'rotina' }: { area?: Area }) {
   if (quiet && area === 'estudos') return null;
   if (quiet) return <><Press accessibilityRole="button" accessibilityLabel={`${note} Ver plano de hoje`} onPress={() => setOpen(true)} style={{ minHeight: 44, justifyContent: 'center', marginBottom: 10 }}><Muted size={14} num>{note}</Muted></Press>{sheet}</>;
   return <>
-    <Row style={{ gap: 12, marginBottom: 14, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: count ? colors.accent : colors.borderStrong }}>
+    <Row style={{ gap: 12, marginBottom: 14, paddingVertical: 12, borderBottomWidth: 1, borderColor: count ? colors.accent : colors.borderStrong }}>
       <View style={{ flex: 1, gap: 3 }}><Txt weight="semibold" num>{title}</Txt><Muted size={13} numberOfLines={3}>{note}</Muted></View>
       <Button title={count ? 'Ver ajuste' : left.length ? 'Ver opções' : 'Ver'} variant="outline" small onPress={() => setOpen(true)} />
     </Row>{sheet}

@@ -29,7 +29,7 @@ export default function RedefinirSenha() {
   };
 
   return (
-    <Screen>
+    <Screen style={{width:"100%",maxWidth:460,alignSelf:"center"}}>
       <View style={{ marginTop: 24, marginBottom: 40 }}><Wordmark /></View>
       {!token ? (<>
         <Txt size={24} weight="semibold">Link incompleto</Txt>
@@ -46,9 +46,9 @@ export default function RedefinirSenha() {
       </>) : (<>
         <Txt size={24} weight="semibold">Crie uma senha nova</Txt>
         <Gap h={18} />
-        <Field label="Nova senha" value={pass} onChangeText={setPass} placeholder="Nova senha (mínimo 8 caracteres)" secure autoFocus />
+        <Txt style={{marginBottom:8}}>Nova senha</Txt><Field autoComplete="new-password" label="Nova senha" value={pass} onChangeText={setPass} placeholder="Nova senha (mínimo 8 caracteres)" secure autoFocus />
         <Gap h={10} />
-        <Field label="Repita a senha" value={again} onChangeText={setAgain} placeholder="Repita a senha" secure />
+        <Txt style={{marginBottom:8}}>Confirmar senha</Txt><Field autoComplete="new-password" label="Repita a senha" value={again} onChangeText={setAgain} placeholder="Repita a senha" secure />
         {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
         <Gap h={16} />
         <Button title="Salvar senha" loading={busy} disabled={!pass || !again} onPress={submit} />

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { COLLECTIONS, type CollectionName, type Collections } from './models';
-import { loadAll, newId, writeDoc, writeDocs, getMeta, setMeta, wipe } from './db';
+import { loadAll, countPending, newId, writeDoc, writeDocs, getMeta, setMeta, wipe } from './db';
 
 type Bag = { [K in CollectionName]: Record<string, Collections[K]> };
 
@@ -49,8 +49,10 @@ export const useStore = create<State>((set, get) => ({
       const onboarded = (await getMeta('onboarded')) === '1';
       const authRaw = await getMeta('auth');
       const auth = authRaw ? JSON.parse(authRaw) : null;
-      if (auth && !(await getMeta('owner'))) await setMeta('owner', auth.userId);
-      set({ data: bag, onboarded, auth, ready: true });
+      const owner = await getMeta('owner');
+      if (auth && !owner) await setMeta('owner', auth.userId);
+      const session = owner && auth?.userId !== owner ? null : auth;
+      set({ data: bag, onboarded: !!(session && onboarded && bag.profile.me && bag.settings.main), auth:session, ready: true });
     } catch (e) {
       console.warn('Falha ao abrir o banco local', e);
       set({ ready: true });
@@ -75,11 +77,16 @@ export const useStore = create<State>((set, get) => ({
   hideToast: () => set({ toast: null }),
   setAuth: (a) => { set({ auth: a }); void setMeta('auth', a ? JSON.stringify(a) : null); if (a) void setMeta('owner', a.userId); },
   // Os dados do aparelho têm dono. Outra conta começa limpa: nunca herda nem envia os registros de quem saiu.
-  // Dados sem dono são de quem usou o app antes de a conta ser obrigatória e entram na conta dela.
   signIn: async (a) => {
     const owner = await getMeta('owner');
-    if (owner && owner !== a.userId) await get().reset();
-    get().setAuth(a);
+    if (owner !== a.userId) {
+      if (await countPending()) throw new Error('Há registros locais pendentes. Entre na conta anterior para sincronizar antes de trocar.');
+      if (owner) await get().reset();
+      else if ((await loadAll()).length) throw new Error('Há dados locais sem conta identificada. A sincronização foi interrompida.');
+    }
+    await setMeta('owner', a.userId);
+    await setMeta('auth', JSON.stringify(a));
+    set({auth:a,toast:null});
   },
   reset: async () => {
     await wipe();

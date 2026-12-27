@@ -6,7 +6,7 @@ import { colors, radius } from './theme';
 
 /** Mês inteiro: ícone = treinou ou correu, contorno = hoje, ponto = planejado. A última coluna marca quando a semana bate a meta. */
 export function MonthGrid({ today, kind, planned, selected, onSelect, goal }: {
-  today: string; kind: (d: string) => 'forca' | 'corrida' | null; goal: number; planned: (d: string) => boolean; selected?: string; onSelect?: (d: string) => void;
+  today: string; kind: (d: string) => 'forca' | 'corrida' | null; /** 0 = só escolher um dia, sem meta nem totais */ goal: number; planned: (d: string) => boolean; selected?: string; onSelect?: (d: string) => void;
 }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const first = `${month}-01`;
@@ -21,7 +21,7 @@ export function MonthGrid({ today, kind, planned, selected, onSelect, goal }: {
         <IconButton name="chevron-forward" label="Próximo mês" onPress={() => setMonth(addDays(first, 32).slice(0, 7))} />
       </Row>
       <Row><Row style={{ flex: 7 }}>{cells.slice(0, 7).map((d) => <Txt key={d} size={12} center color={colors.textDim} style={{ flex: 1 }}>{WEEK_SHORT[weekdayOf(d)][0]}</Txt>)}</Row>
-        <View style={{ flex: 1, alignItems: 'center' }}><Icon name="flame" size={16} color={colors.accent} /></View></Row>
+        {goal ? <View style={{ flex: 1, alignItems: 'center' }}><Icon name="flame" size={16} color={colors.accent} /></View> : null}</Row>
       {Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7)).map((row) => {
         const hit = goal > 0 && row.filter(kind).length >= goal;
         return <Row key={row[0]}><Row style={{ flex: 7 }}>{row.map((d) => {
@@ -39,16 +39,16 @@ export function MonthGrid({ today, kind, planned, selected, onSelect, goal }: {
             </Pressable>
           );
         })}</Row>
-          <View style={{ flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={hit ? 'Meta da semana batida' : 'Meta da semana em aberto'}>
+          {goal ? <View style={{ flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={hit ? 'Meta da semana batida' : 'Meta da semana em aberto'}>
             <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: hit ? colors.accent : colors.surface3 }}>{hit ? <Icon name="checkmark" size={16} color={colors.onPrimary} /> : null}</View>
-          </View></Row>;
+          </View> : null}</Row>;
       })}
-      <Row style={{ marginTop: 12, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.borderStrong, paddingVertical: 8, paddingHorizontal: 14, gap: 8 }}>
+      {goal ? <Row style={{ marginTop: 12, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.borderStrong, paddingVertical: 8, paddingHorizontal: 14, gap: 8 }}>
         {([['forca', 'Força', 'barbell', colors.accent, colors.onPrimary], ['corrida', 'Corrida', 'walk', colors.text, colors.onLight]] as const).map(([k, label, icon, bg, fg]) => <Row key={k} style={{ flex: 1, gap: 8 }}>
           <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={15} color={fg} /></View>
           <Muted size={14} style={{ flex: 1 }}>{label}</Muted><Txt weight="bold" num>{cells.filter((d) => d.slice(0, 7) === month && kind(d) === k).length}</Txt>
         </Row>)}
-      </Row>
+      </Row> : null}
     </View>
   );
 }

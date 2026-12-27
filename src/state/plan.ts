@@ -63,8 +63,8 @@ export function mealsFor(current: PlannedMeal[], goalKcal: number, avoid: string
   });
 }
 
-/** Grava a primeira configuração, ou os dados de uma área recém-ligada, de uma vez só. */
-export async function seedFromOnboarding(p: Profile, preferences: Pick<Settings, 'modules' | 'work' | 'bedtimeMin' | 'wakeMin' | 'sleepGoalMin'>) {
+/** Grava o cadastro, ou os dados de uma área recém-ligada, de uma vez só. Fichas e cardápio só com `generate`. */
+export async function seedFromOnboarding(p: Profile, preferences: Pick<Settings, 'modules' | 'work' | 'bedtimeMin' | 'wakeMin' | 'sleepGoalMin'>, generate = false) {
   const s = getState();
   const defaults = DEFAULT_SETTINGS(p);
   const previous = s.data.settings.main;
@@ -72,15 +72,15 @@ export async function seedFromOnboarding(p: Profile, preferences: Pick<Settings,
   const training = { start: p.trainingTimeMin, end: p.trainingTimeMin + duration };
   const settings = { ...defaults, ...previous, ...preferences, training, goals: previous?.goals.kcal ? previous.goals : defaults.goals };
   const docs: Parameters<typeof saveAll>[0] = [{ c: 'profile', item: p }, { c: 'settings', item: settings }];
-  // Reconfigurar horários não substitui fichas, refeições, pesagens ou blocos já editados.
-  if (p.goal && !Object.keys(s.data.templates).length) {
+  if (generate && settings.modules.treino && p.goal && !Object.keys(s.data.templates).length) {
     for (const t of defaultTemplates(p.trainingType, p.priorityMuscles, { place: p.place, experience: p.experience, sex: p.sex })) docs.push({ c: 'templates', item: t });
   }
+  // Cardápio que já existe acompanha as restrições novas mesmo sem gerar outro.
   const meals = Object.values(s.data.mealplan);
-  const next = settings.goals.kcal ? mealsFor(meals, settings.goals.kcal, p.avoid) : [];
-  for (const item of meals.length ? next : balanceMeals(next, settings.goals)) docs.push({ c: 'mealplan', item });
-  const date = todayISO();
-  if ((preferences.modules.treino || preferences.modules.dieta) && p.weightKg && !onePerDate(Object.values(s.data.weight)).has(date) && p.bodyKnown !== false) docs.push({ c: 'weight', item: { id: date, date, kg: p.weightKg } });
+  if (settings.modules.dieta && settings.goals.kcal && (meals.length || (generate && p.bodyKnown))) {
+    const next = mealsFor(meals, settings.goals.kcal, p.avoid);
+    for (const item of meals.length ? next : balanceMeals(next, settings.goals)) docs.push({ c: 'mealplan', item });
+  }
   await saveAll(docs);
 }
 
@@ -157,7 +157,7 @@ function withEvents(plan: DayPlan): DayPlan {
 export function ensureDayPlan(date = todayISO()): DayPlan | null {
   const plan = previewDayPlan(date);
   const s = getState();
-  if (plan && plan !== s.data.blocks[date]) s.put('blocks', plan);
+  if (plan && (plan.blocks.length || s.data.blocks[date]) && plan !== s.data.blocks[date]) s.put('blocks', plan);
   return plan;
 }
 

@@ -35,7 +35,8 @@ export default function Hoje() {
   const studies = useList('study_sessions');
   useStore((s) => s.data.meals);
   const water = useStore((s) => s.data.water[now.date]);
-  const routines = useList('routines').filter((r) => !r.paused && (r.kind === 'task' ? !r.done.length : !r.done.includes(now.date)));
+  const routines = useList('routines').filter((r) => !r.paused && (r.kind === 'task' ? !r.done.length && (r.due ?? '') <= now.date : !r.done.includes(now.date)))
+    .sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'));
   if (!profile || !settings) {
     return <Screen><Gap h={40} /><Txt>Perfil não encontrado.</Txt><Gap /><Button title="Configurar" onPress={() => router.replace('/onboarding')} /></Screen>;
   }

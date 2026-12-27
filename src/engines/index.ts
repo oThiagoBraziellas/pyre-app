@@ -30,3 +30,4 @@ export * from './brain';
 export * from './montar';
 export * from './cardio';
 export * from './desafios';
+export * from './insights';

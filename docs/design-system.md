@@ -38,3 +38,6 @@ Decisões do Thiago em 26/12/2026: identidade própria (nada de parecer cópia d
 
 ## Sugestões
 - Uma por vez, com ação, "Por quê?" e outras saídas. Desfazer sempre. Nunca nota geral de saúde.
+
+## Atualização de 27/12 • VISUAL-05
+Prevalece sobre instruções conflitantes acima. Nas cenas cotidianas usar os vetores de src/ui/figure/scenes.tsx. Reservar anatomia para movimento e treino, sem aplicar tintColor à base colorida. Palco sem anilha giratória ou toque decorativo. Formulários de acesso sem ilustração. Cards do resumo pessoal priorizam o nome, o dado e a ação. Ver docs/Visual-05.md.

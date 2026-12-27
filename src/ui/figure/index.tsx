@@ -1,34 +1,35 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { Image, View, type ImageSourcePropType, type ViewStyle } from 'react-native';
+import { Image, View, type ViewStyle } from 'react-native';
 import { exerciseByName } from '@/state/catalog';
 import { Button, Row, Txt } from '../components';
 import { Reduced, useOnScreen } from '../motion';
 import { colors } from '../theme';
 import { FRAMES, THUMBS, type MoveKey } from './frames';
-import { SCENES, type SceneKey } from './scenes';
+import { Scene, scenes, type SceneKey } from './scenes';
 
 export type ArtKey = MoveKey | SceneKey;
-const ART: Record<ArtKey, readonly ImageSourcePropType[]> = { ...FRAMES, ...SCENES };
+
 
 // Vai e volta, segurando um tempo a mais em cada ponta.
 const ORDER: Record<number, number[]> = { 1: [0], 2: [0, 0, 1, 1], 3: [0, 0, 1, 2, 2, 1] };
 
-/** Exercício ou cena do dia em desenho de linha, alternando as posições. `speed` 0 ou movimento reduzido deixam parado. */
-export function Figure({ move, size = 200, speed = 1, color = colors.text, label, style }: { move: ArtKey; size?: number; speed?: number; color?: string; label?: string; style?: ViewStyle }) {
+/** Exercício ou cena do dia em duas camadas, alternando as posições. `speed` 0 ou movimento reduzido deixam parado. */
+export function Figure({ move, size = 200, speed = 1, label, style }: { move: ArtKey; size?: number; speed?: number; color?: string; label?: string; style?: ViewStyle }) {
   const reduced = useContext(Reduced);
   const visible = useOnScreen();
   const [step, setStep] = useState(0);
-  const frames = ART[move]; const order = ORDER[frames.length];
+  const frames = move in scenes ? [] : FRAMES[move as MoveKey]; const order = ORDER[frames.length];
   useEffect(() => {
-    if (reduced || !speed || !visible) return;
+    if (reduced || !speed || !visible || frames.length < 2) return;
     const t = setInterval(() => setStep((n) => n + 1), 340 / speed);
     return () => clearInterval(t);
-  }, [reduced, speed, visible]);
-  const now = order[step % order.length];
+  }, [reduced, speed, visible, move, frames.length]);
+  const now = order?.[(reduced || !speed ? 0 : step) % order.length];
   return (
     <View style={[{ width: size, height: size }, style]} accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} aria-hidden={label ? undefined : true}>
+      {move in scenes && <Scene move={move as SceneKey} size={size} />}
       {/* todas montadas: trocar só a opacidade não pisca */}
-      {frames.map((src, i) => <Image key={i} source={src} fadeDuration={0} style={{ position: 'absolute', width: size, height: size, tintColor: color, opacity: i === now ? 1 : 0 }} />)}
+      {frames.map((src, i) => <Image key={i} source={src} fadeDuration={0} style={{ position: 'absolute', width: size, height: size, opacity: i === now ? 1 : 0 }} />)}
     </View>
   );
 }
@@ -38,10 +39,10 @@ export function ExerciseFigure({ name, ...p }: Omit<React.ComponentProps<typeof 
   return e ? <Figure move={e.key} {...p} /> : null;
 }
 
-/** Miniatura: linha branca em círculo azul. */
+/** Miniatura: estampa em fundo neutro. */
 export function MoveThumb({ move, size = 62, style }: { move?: MoveKey; size?: number; style?: ViewStyle }) {
-  return <View aria-hidden style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, style]}>
-    {move ? <Image source={THUMBS[move]} fadeDuration={0} style={{ width: size * 0.84, height: size * 0.84, tintColor: colors.onPrimary }} /> : null}
+  return <View aria-hidden style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, style]}>
+    {move ? <Image source={THUMBS[move]} fadeDuration={0} style={{ width: size * 0.84, height: size * 0.84 }} /> : null}
   </View>;
 }
 export const ExerciseThumb = ({ name, ...p }: { name: string; size?: number; style?: ViewStyle }) => <MoveThumb move={exerciseByName(name)?.key} {...p} />;
