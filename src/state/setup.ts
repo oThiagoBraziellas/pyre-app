@@ -36,7 +36,7 @@ export function initialSetup(p?: Profile, settings?: Settings, name = '') {
 
 export type Setup = ReturnType<typeof initialSetup>;
 
-const ORDER = ['nome', 'areas', 'objetivo', 'treino', 'experiencia', 'lugar', 'musculos', 'dias', 'ano', 'sexo', 'idade', 'altura', 'peso', 'meta', 'caminho', 'movimento', 'comida', 'sono', 'estudo', 'trabalho', 'fim'] as const;
+const ORDER = ['nome', 'areas', 'objetivo', 'treino', 'experiencia', 'lugar', 'musculos', 'dias', 'sexo', 'idade', 'altura', 'peso', 'meta', 'caminho', 'movimento', 'comida', 'sono', 'estudo', 'trabalho', 'fim'] as const;
 export type StepKey = (typeof ORDER)[number];
 
 /** Perguntas que valem para estas respostas, em ordem. O passo é guardado pela chave: mudar uma resposta não desloca as outras. */
@@ -46,11 +46,20 @@ export function stepsOf(d: Setup, initial: Setup, editing: boolean): StepKey[] {
   const goal = physical && !!d.height && !!d.weight && d.goal !== 'manutencao';
   const on: Partial<Record<StepKey, boolean>> = {
     nome: editing || !initial.name.trim(), // quem acabou de criar a conta já disse o nome
-    objetivo: physical, treino, experiencia: treino, lugar: treino && d.type === 'musculacao', musculos: treino && d.type === 'musculacao', dias: treino, ano: treino && d.days.length > 0,
+    objetivo: physical, treino, experiencia: treino, lugar: treino && d.type === 'musculacao', musculos: treino && d.type === 'musculacao', dias: treino,
     sexo: physical, altura: physical, peso: physical, meta: goal, caminho: goal && !!d.target && d.target !== d.weight, movimento: physical, comida: dieta, sono, estudo: estudos, trabalho: agenda,
   };
   return ORDER.filter((k) => on[k] !== false);
 }
+
+const ONLY = {
+  treino: ['objetivo', 'treino', 'experiencia', 'lugar', 'musculos', 'dias'],
+  dieta: ['objetivo', 'sexo', 'altura', 'peso', 'meta', 'movimento', 'comida'],
+} satisfies Record<string, StepKey[]>;
+export type AreaSetup = keyof typeof ONLY;
+/** Ligar uma área depois pergunta só o que ela usa e ainda falta. */
+export const stepsFor = (area: AreaSetup, d: Setup, initial: Setup, known: { goal: boolean; sex: boolean }): StepKey[] =>
+  stepsOf(d, initial, true).filter((k) => (ONLY[area] as StepKey[]).includes(k) && !(k === 'objetivo' && known.goal) && !(k === 'sexo' && known.sex));
 
 /** Rascunho salvo por cima dos valores atuais. */
 export function restoreSetup(defaults: Setup, saved: Partial<Setup>): Setup {

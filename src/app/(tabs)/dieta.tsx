@@ -1,3 +1,5 @@
+import { ContextDay } from '@/ui/ContextDay';
+import { useMealPlan } from '@/state/useMealPlan';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -34,7 +36,8 @@ const foods = (m: MealLog) => m.items.map((i) => i.food.id).sort().join();
 export default function Dieta() {
   const now = useNow();
   const settings = useStore((s) => s.data.settings.main);
-  const plan = useList('mealplan').sort((a, b) => a.timeMin - b.timeMin);
+  const todayBlocks=useStore(s=>s.data.blocks[now.date]?.blocks);
+  const plan = useMealPlan().map(m=>({...m,timeMin:todayBlocks?.find(b=>b.id==='meal-'+m.id)?.start ?? m.timeMin})).sort((a, b) => a.timeMin - b.timeMin);
   const meals = useList('meals').filter((m) => m.date === now.date);
   const allMeals = useList('meals');
   const water = useStore((s) => s.data.water[now.date]);
@@ -79,26 +82,27 @@ export default function Dieta() {
   const options = swap ? swapOptions(swap.option, swap.alternatives, 120, 3) : [];
   const applySwap = () => {
     if (!swap || !choice) return;
-    putWithUndo('mealplan', { ...swap, option: choice, alternatives: [swap.option, ...swap.alternatives.filter((a) => a.id !== choice.id)] }, `${swap.title} trocado.`);
+    putWithUndo('mealplan', { ...swap, timeMin:useStore.getState().data.mealplan[swap.id]?.timeMin ?? swap.timeMin, option: choice, alternatives: [swap.option, ...swap.alternatives.filter((a) => a.id !== choice.id)] }, `${swap.title} trocado.`);
     setSwap(null);
   };
 
-  const ideas = closeDay(RECIPES.filter((x) => allowed(x, profile?.avoid)), { kcal: g.kcal - eaten.kcal, proteinG: g.proteinG - eaten.proteinG });
+  const ideas = !meals.length ? [] : closeDay(RECIPES.filter((x) => allowed(x, profile?.avoid)), { kcal: g.kcal - eaten.kcal, proteinG: g.proteinG - eaten.proteinG });
 
   const macro = (icon: RingItem['icon'], label: string, v: number, goal: number): RingItem => ({ icon, label, value: `${Math.round(v)} g`, note: `de ${goal} g`, part: v / goal });
 
   return (
     <Screen>
-      <HubBar title="Comida" note={`${loggedDays} de 7 dias com registro`} />
+      <HubBar title="Alimentação" note={`${loggedDays} de 7 dias com registro`} />
+      <ContextDay area="dieta" />
       <Barra items={[
         { icon: 'flame', label: 'Calorias', value: fmtInt(kcalNow), note: `de ${fmtInt(g.kcal)}`, part: eaten.kcal / g.kcal },
         macro('fish', 'Proteína', eaten.proteinG, g.proteinG), macro('leaf', 'Carbo', eaten.carbsG, g.carbsG), macro('nutrition', 'Gordura', eaten.fatG, g.fatG),
       ]} />
       <Gap h={18} />
-      <Palco move={meals.length ? 'comer' : 'cozinhar'} titleSize={30} title={eaten.kcal <= g.kcal ? `Ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}
-        note={eaten.proteinG < g.proteinG ? `Faltam ${Math.round(g.proteinG - eaten.proteinG)} g de proteína` : 'Proteína do dia fechada'}
+      <Palco move={meals.length ? 'comer' : 'cozinhar'} titleSize={30} title={!meals.length ? 'Sua primeira refeição' : eaten.kcal <= g.kcal ? `Ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}
+        note={!meals.length ? 'Registre o que comeu hoje' : eaten.proteinG < g.proteinG ? `Faltam ${Math.round(g.proteinG - eaten.proteinG)} g de proteína` : 'Proteína do dia fechada'}
         bottom={<Button title="Registrar o que comi" icon="add" variant="light" style={{ marginTop: 12 }} onPress={() => router.push('/dieta/registrar')} />} />
-      {ideas.length ? <><Section title="Para fechar o dia" />
+      {ideas.length ? <><Section title="Ideias para a próxima refeição" />
         {ideas.map((o) => { const n = nutrientsOf(o.items); return <Row key={o.id} style={{ gap: 12, minHeight: 60, borderBottomWidth: 1, borderColor: colors.border }}>
           <View style={{ flex: 1 }}><Txt weight="medium">{o.title}</Txt><Muted size={13} num>{fmtInt(n.kcal)} kcal · {Math.round(n.proteinG)} g de proteína</Muted></View>
           <Button title="Comi isso" variant="ghost" small onPress={() => putWithUndo('meals', { id: newId(), date: now.date, mealId: null, title: o.title, items: o.items, at: Date.now() }, 'Refeição registrada.')} />
@@ -146,6 +150,7 @@ export default function Dieta() {
         ))}
       </> : null}
       <Section title="Seu cardápio" right={<Button title="Editar e lista" variant="ghost" small onPress={() => router.push('/dieta/plano')} />} />
+      {plan.length < 4 && !!profile?.avoid?.length && <Muted>Não encontramos sugestões para todos os horários com seus filtros. Você pode registrar uma refeição manualmente.</Muted>}
       {plan.map((m) => {
         const done = meals.some((x) => x.mealId === m.id);
         const kcal = nutrientsOf(m.option.items).kcal;
@@ -159,7 +164,7 @@ export default function Dieta() {
                 <Muted size={13} num>{m.option.title} · {fmtInt(kcal)} kcal</Muted>
               </Pressable>
               {done ? <Icon name="checkmark" color={colors.textMuted} /> : isNext ? null : (
-                <Pressable onPress={() => openSwap(m)} accessibilityRole="button" accessibilityLabel={`Trocar ${m.title}`} hitSlop={12}><Icon name="swap-horizontal" color={colors.textMuted} /></Pressable>
+                <Pressable onPress={() => openSwap(m)} accessibilityRole="button" accessibilityLabel={`Trocar ${m.title}`} style={{ width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' }}><Icon name="swap-horizontal" color={colors.textMuted} /></Pressable>
               )}
             </Row>
             {isNext ? (

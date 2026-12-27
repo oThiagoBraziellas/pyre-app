@@ -16,7 +16,7 @@ import { colors, radius } from '@/ui/theme';
 export default function Publicar() {
   const params = useLocalSearchParams<{ kind?: string; club?: string }>();
   const start = params.kind && params.kind in KINDS ? params.kind as PostKind : factsOfToday('treino').length ? 'treino' : factsOfToday('corrida').length ? 'corrida' : 'livre';
-  return <Screen><TopBar title="Publicar" onBack={() => goBack('/inicio' as never)} /><Inside><Form start={start} clubId={params.club} /></Inside></Screen>;
+  return <Screen><TopBar title="Publicar" onBack={() => goBack('/comunidade' as never)} /><Inside><Form start={start} clubId={params.club} /></Inside></Screen>;
 }
 
 function Form({ start, clubId }: { start: PostKind; clubId?: string }) {
@@ -27,7 +27,7 @@ function Form({ start, clubId }: { start: PostKind; clubId?: string }) {
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<Picked | null>(null);
   const [show, setShow] = useState(false);
-  const [to, setTo] = useState<Audience>(clubId ? 'clube' : 'todos');
+  const [to, setTo] = useState<Audience>(clubId ? 'clube' : 'seguidores');
   const [club, setClub] = useState(clubId);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -41,7 +41,7 @@ function Form({ start, clubId }: { start: PostKind; clubId?: string }) {
     try {
       await social.publish({ id: id.current, kind, text: text.trim(), facts, audience: to, ...(to === 'clube' ? { clubId: club } : null), ...(photo ? { photo: { base64: photo.base64 } } : null) });
       bump(); toast('Publicado.');
-      if (to === 'clube') router.replace(`/clube/${club}` as never); else router.replace('/inicio' as never);
+      if (to === 'clube') router.replace(`/clube/${club}` as never); else router.replace('/comunidade' as never);
     } catch (e) { setErr(why(e)); } finally { setBusy(false); }
   };
   return <>
@@ -58,6 +58,8 @@ function Form({ start, clubId }: { start: PostKind; clubId?: string }) {
     <Row style={{ flexWrap: 'wrap', gap: 8 }}><Chip label="Todos no PYRE" active={to === 'todos'} onPress={() => setTo('todos')} /><Chip label="Meus seguidores" active={to === 'seguidores'} onPress={() => setTo('seguidores')} />
       {clubs.map((c) => <Chip key={c.id} label={c.name} active={to === 'clube' && club === c.id} onPress={() => { setTo('clube'); setClub(c.id); }} />)}</Row>
     {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 12 }}>{err}</Txt> : null}
-    <Gap h={22} /><Button title="Publicar" loading={busy} disabled={!ready} onPress={send} />
+    <Gap h={14} />
+    <Muted accessibilityLiveRegion="polite">{to === 'todos' ? 'Visível para todos no Pyre' : to === 'seguidores' ? 'Visível para seus seguidores' : 'Visível no clube selecionado'}{facts.length ? ' · inclui seus números de hoje' : ''}</Muted>
+    <Gap h={12} /><Button title="Publicar" loading={busy} disabled={!ready} onPress={send} />
   </>;
 }

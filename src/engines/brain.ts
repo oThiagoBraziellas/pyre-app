@@ -4,11 +4,18 @@
  * Número de relógio (fase do sono, variação do batimento) não entra em regra nenhuma, de propósito.
  * Os limiares são decisões de produto, reunidos em `P`; o porquê de cada um está em docs/cerebro.md.
  */
+import { overlapsNight } from './flow';
 import { earlierBed } from './coach';
 import { freeWindows } from './freeWindows';
 import { fmtDur, fmtHM } from './util/format';
 import { addDaysIso, isoToDayNum, weekdayOf } from './util/date';
 import type { Block, Interval, Weekday } from './types';
+
+function busyNight(i: BrainInput, bed = i.bedMin, wake = i.wakeMin) {
+  const events = i.blocks.filter(b => b.kind === 'evento' && b.status !== 'pulado')
+    .map(b => ({fromMin:b.start,toMin:b.start+b.durationMin}));
+  return overlapsNight(bed, wake, events, i.tomorrowBusy ?? []);
+}
 
 export const P = {
   shortNight: 90, minSession: 20, wind: 45, pauseDays: 14, overload: 1.4, tiredMuscle: 0.6, restedMuscle: 0.85,
@@ -38,11 +45,12 @@ export interface Lift { name: string; scores: number[]; days: number }
 export interface BrainInput {
   date: string; minute: number;
   on: { treino: boolean; dieta: boolean; sono: boolean; agenda: boolean };
-  bedMin: number; wakeMin: number; sleepGoalMin: number; work: Interval | null; trainingDays: Weekday[];
+  bedMin: number; wakeMin: number; sleepGoalMin: number; work: Interval | Interval[] | null; trainingDays: Weekday[];
   feelings: Feeling[];
   nights: { date: string; minutes: number; watch: boolean }[];
   blocks: Block[];
   tomorrow: { title: string; start: number }[];
+  tomorrowBusy?: {fromMin:number;toMin:number}[];
   upcoming: { title: string; date: string }[];
   /** ficha pendente de hoje; `null` sem treino hoje */
   plan: { title: string; minutes: number; /** durações reais da mesma ficha */ past: number[]; start: number; adapted: boolean; sheet: string } | null;
@@ -90,7 +98,7 @@ export function roomFor(i: BrainInput): { minutes: number; until: string; at: nu
   const bed = (i.bedMin > i.wakeMin ? i.bedMin : i.bedMin + 1440) - P.wind;
   const busy = [
     ...i.blocks.filter((b) => b.fixed && b.status !== 'pulado' && b.status !== 'feito').map((b) => ({ title: b.title, start: b.start, end: b.start + b.durationMin })),
-    ...(i.work ? [{ title: 'trabalho ou aula', ...i.work }] : []),
+    ...[i.work ?? []].flat().map((w) => ({ title: 'trabalho ou aula', ...w })),
   ].filter((b) => b.end > at).sort((a, b) => a.start - b.start)[0];
   const end = busy && busy.start < bed ? busy.start : bed;
   return { at, minutes: Math.max(0, end - at), until: busy && busy.start < bed ? busy.title : 'a hora de desacelerar' };
@@ -145,20 +153,20 @@ const rules: Record<string, Rule> = {
     const room = roomFor(i);
     if (!i.plan || !room) return null;
     const said = feelingOf(i)?.minutes;
-    const minutes = said ?? room.minutes;
+    const minutes = room.minutes === 0 ? 0 : (said ?? room.minutes);
     const usual = usualMinutes(i.plan);
     if (minutes >= usual.minutes) return null;
     const busy = i.blocks.filter((b) => b.status !== 'pulado' && b.kind !== 'treino' && b.status !== 'feito').map((b) => ({ start: b.start, end: b.start + b.durationMin }));
     const bed = (i.bedMin > i.wakeMin ? i.bedMin : 1440) - P.wind;
-    const other = said === undefined ? freeWindows({ bedtimeMin: bed, wakeMin: i.wakeMin, work: i.work ?? undefined }, busy, i.minute + 10)
+    const other = said === undefined || !room.minutes ? freeWindows({ bedtimeMin: bed, wakeMin: i.wakeMin, work: i.work ?? undefined }, busy, i.minute + 10)
       .map((w) => Math.ceil(w.start / 5) * 5 >= w.end ? null : { start: Math.ceil(w.start / 5) * 5, end: w.end })
-      .find((w) => w && w.end - w.start >= usual.minutes && w.start !== i.plan!.start) : undefined;
+      .find((w) => w && w.end - w.start >= usual.minutes && (said === undefined || said >= usual.minutes) && w.start !== i.plan!.start) : undefined;
     const short = floor5(minutes);
     return {
       mode: 'sugerir', priority: 2, pillar: 'rotina', title: minutes >= P.minSession ? `Cabem ${short} minutos` : 'O treino não cabe agora',
-      note: said !== undefined ? 'O principal da ficha cabe nesse tempo.' : `Às ${fmtHM(room.at)} sobram ${plural(room.minutes, 'minuto', 'minutos')} até ${room.until}.`,
+      note: !room.minutes ? `O horário das ${fmtHM(room.at)} coincide com ${room.until}.` : said !== undefined ? (minutes >= P.minSession ? 'O principal da ficha cabe nesse tempo.' : 'Há pouco tempo para esta ficha.') : `Às ${fmtHM(room.at)} sobram ${plural(room.minutes, 'minuto', 'minutos')} até ${room.until}.`,
       why: [
-        said !== undefined ? { text: `Você disse que tem ${said} min.`, from: 'informado' } : { text: `Livre das ${fmtHM(room.at)} às ${fmtHM(room.at + room.minutes)}.`, from: 'registrado' },
+        said !== undefined ? { text: `Você disse que tem ${said} min.`, from: 'informado' } : { text: room.minutes ? `Livre das ${fmtHM(room.at)} às ${fmtHM(room.at + room.minutes)}.` : `Horário ocupado às ${fmtHM(room.at)}.`, from: 'registrado' },
         { text: usual.real ? `Esta ficha costuma levar ${usual.minutes} min com você.` : `Esta ficha leva cerca de ${usual.minutes} min.`, from: usual.real ? 'registrado' : 'estimado' },
       ],
       benefit: 'Você mantém a semana sem correr nem dormir mais tarde.', unknown: 'O tempo de ida e volta não entra na conta.',
@@ -254,7 +262,7 @@ const rules: Record<string, Rule> = {
     if (!i.on.sono || i.minute < 18 * 60) return null;
     const first = i.tomorrow.length ? Math.min(...i.tomorrow.map((e) => e.start)) : null;
     const e = earlierBed({ firstMin: first, bedMin: i.bedMin, wakeMin: i.wakeMin, goalMin: i.sleepGoalMin });
-    return !e ? null : {
+    return !e || busyNight(i, e.bed, e.wake) ? null : {
       mode: 'sugerir', priority: 2, pillar: 'sono', title: `Cama às ${fmtHM(e.bed)} hoje`, note: `Amanhã começa às ${fmtHM(first!)}.`,
       why: [{ text: `Primeiro compromisso às ${fmtHM(first!)}.`, from: 'registrado' }, { text: `Sua meta é dormir ${fmtDur(i.sleepGoalMin)}.`, from: 'informado' }], benefit: 'Protege a noite antes de um dia que começa cedo.',
       unknown: 'Conta uma hora para se arrumar e sair.', options: [{ label: 'Ver a noite', act: { type: 'abrir', route: '/sono' } }, { label: 'Já sei', act: { type: 'manter' } }],
@@ -263,7 +271,7 @@ const rules: Record<string, Rule> = {
   noites: (i) => {
     const week = i.nights.filter((n) => { const d = ago(i.date, n.date); return d >= 0 && d < 7; });
     const short = week.filter((n) => isShort(n.minutes, i.sleepGoalMin)).length;
-    return !i.on.sono || i.minute < 18 * 60 || week.length < 4 || short < 3 ? null : {
+    return !i.on.sono || i.minute < 18 * 60 || week.length < 4 || short < 3 || busyNight(i) ? null : {
       mode: 'sugerir', priority: 2, pillar: 'sono', title: `Hoje, luz baixa às ${fmtHM((i.bedMin - P.wind + 1440) % 1440)}`, note: `${short} noites curtas nesta semana.`,
       why: [{ text: `${short} de ${week.length} noites ficaram mais de 1h30 abaixo da sua meta.`, from: week.some((n) => n.watch) ? 'estimado' : 'informado' }], benefit: 'Uma noite inteira ajuda mais que cortar o treino de amanhã.',
       unknown: `${7 - week.length ? `Faltam ${plural(7 - week.length, 'noite', 'noites')} na conta.` : 'Sua necessidade real de sono pode ser outra.'}`,

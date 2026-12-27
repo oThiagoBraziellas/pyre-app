@@ -31,9 +31,8 @@ export function Sugestao({ proposal: p, date }: { proposal: Proposal; date: stri
   const toast = useStore((s) => s.showToast);
   const choose = (o: Option | null) => {
     setWhy(false);
-    const undo = decide(p, o, date);
-    if (o?.act.type === 'abrir') { router.push(o.act.route); return; }
-    toast(o ? DONE[o.act.type] : 'Certo. Não falo disso nesta semana.', undo);
+    void decide(p, o, date, !o ? 'Certo. Esta sugestão não volta nesta semana.' : DONE[o.act.type] || 'Escolha anotada.');
+    if (o?.act.type === 'abrir') router.push(o.act.route);
   };
   const ask = p.mode === 'perguntar';
   const list = ask || more ? p.options : p.options.slice(0, 1);
@@ -56,10 +55,10 @@ export function Sugestao({ proposal: p, date }: { proposal: Proposal; date: stri
       {rest > 0 ? <Button title="Outras saídas" variant="ghost" small onPress={() => setMore(true)} /> : null}
     </Row>
     <Sheet visible={why} onClose={() => setWhy(false)}>
-      <Txt size={26} weight="display">Por que sugeri isso</Txt>
+      <Txt size={26} weight="display">Por que esta sugestão</Txt>
       <Gap h={16} /><Facts items={[...p.why, ...(p.unknown ? [{ text: p.unknown, from: 'desconhecido' as const }] : [])]} />
       <Gap h={16} /><Muted size={13}>O que você ganha</Muted><Txt>{p.benefit}</Txt>
-      <Gap h={18} /><Button title="Ver como o Pyre te lê" variant="outline" onPress={() => { setWhy(false); router.push('/cerebro'); }} />
+      <Gap h={18} /><Button title="Como o plano foi ajustado" variant="outline" onPress={() => { setWhy(false); router.push('/cerebro'); }} />
     </Sheet>
   </View></Reveal>;
 }

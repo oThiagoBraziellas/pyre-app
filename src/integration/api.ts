@@ -52,10 +52,9 @@ export const fn = {
   mealVision: (imageBase64: string, mime: string) =>
     api<{ items: { id?: string; name: string; grams: number }[]; remainingToday: number }>('/fn/meal-vision', { body: { imageBase64, mime }, timeoutMs: 45000 }),
   icalProxy: (url: string) => api<{ ics: string }>('/fn/ical-proxy', { body: { url } }),
-  tokenIssue: (scope: 'widget-now' | 'sleep-intake') => api<{ token: string; url: string }>('/fn/token-issue', { body: { scope } }),
+  tokenIssue: (scope: 'widget-now' | 'sleep-intake') => api<{ id: string; token: string; url: string }>('/fn/token-issue', { body: { scope } }),
+  tokenRevoke: (id: string) => api<{ ok: boolean }>(`/fn/token-issue/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   pushKey: () => api<{ publicKey: string }>('/fn/push-key', { auth: false }),
-  sendPush: (title: string, body: string, subscription?: unknown) =>
-    api<{ sent: boolean; remainingToday: number }>('/fn/send-push', { body: { title, body, subscription } }),
   health: () => api<{ ok: boolean; db: boolean }>('/health', { auth: false }),
   assistant: (message: string, context: string, history: { role: 'user' | 'assistant'; text: string }[]) =>
     api<{ reply: string; remainingToday: number }>('/fn/assistant', { body: { message, context, history }, timeoutMs: 30000 }),

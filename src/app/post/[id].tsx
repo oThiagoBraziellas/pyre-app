@@ -16,7 +16,7 @@ export default function Publicacao() {
   const post = useRemote(() => social.post(id).then((r) => r.post), id, inside);
   const pages = usePages((before) => social.comments(id, before).then((r) => ({ items: r.comments, next: r.next })), id, inside);
   const [bad, setBad] = useState<Comment | null>(null);
-  const back = () => goBack('/inicio' as never);
+  const back = () => goBack('/comunidade' as never);
   const send = async (text: string, key: string) => {
     const { comment } = await social.comment(id, key, text);
     pages.edit((l) => [comment, ...l.filter((x) => x.id !== comment.id)]);

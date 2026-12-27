@@ -13,8 +13,8 @@ export function Timeline({ blocks, nowMin, currentId, isNow, onOpen }: {
     const current = currentId === b.id && isNow;
     const done = b.status === 'feito';
     const over = done || b.status === 'pulado';
-    const status = done ? 'Concluído' : b.status === 'pulado' ? 'Ignorado' : b.status === 'em_andamento' ? 'Em andamento'
-      : current ? 'Agora' : b.start + b.durationMin <= nowMin ? 'Atrasado' : currentId === b.id ? 'Próximo' : b.fixed ? 'Horário fixo' : null;
+    const status = done ? 'Concluído' : b.status === 'pulado' ? 'Pulado' : b.status === 'em_andamento' ? 'Em andamento'
+      : current ? 'Agora' : b.start + b.durationMin <= nowMin ? 'Passou do horário' : currentId === b.id ? 'Próximo' : b.fixed ? 'Horário fixo' : null;
     return (
       <Pressable key={b.id} onPress={() => onOpen(b)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', opacity: pressed ? 0.7 : 1 })}>
         <Txt size={14} num color={current ? colors.accentSoft : colors.textMuted} style={{ width: 48, paddingTop: 1 }}>{hm(b.start)}</Txt>

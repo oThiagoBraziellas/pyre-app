@@ -10,6 +10,7 @@ export function LineChart({ values, height = 150, startLabel, endLabel, yLabels 
 }) {
   const [w, setW] = useState(300);
   const pad = { l: yLabels ? 40 : 8, r: 20, t: 30, b: 12 };
+  const description = [startLabel, endLabel, values.length ? values.join(', ') : 'Sem registros'].filter(Boolean).join(' · ');
   if (values.length < 2) values = [values[0] ?? 0, values[0] ?? 0];
   const min = Math.min(...values); const max = Math.max(...values);
   const span = max - min || 1;
@@ -21,7 +22,7 @@ export function LineChart({ values, height = 150, startLabel, endLabel, yLabels 
   }
   const last = pts[pts.length - 1];
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={description} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height }}>
       <Svg width={w} height={height}>
         {[0, 0.5, 1].map((f) => (
           <Line key={f} x1={pad.l} x2={w - pad.r} y1={pad.t + f * (height - pad.t - pad.b)} y2={pad.t + f * (height - pad.t - pad.b)} stroke={colors.border} strokeWidth={1} />
@@ -40,13 +41,14 @@ export function LineChart({ values, height = 150, startLabel, endLabel, yLabels 
 
 export function BarChart({ bars, goal, height = 220 }: { bars: { label: string; value: number; top: string }[]; goal?: number; height?: number }) {
   const [w, setW] = useState(300);
+  const description = bars.map(b => b.label + ' ' + (b.top === '–' ? 'sem registro' : b.top)).join(', ');
   const grow = useCount(1, 700);
   const max = Math.max((goal ?? 0) * 1.15, ...bars.map((b) => b.value), 1);
   const top = 28; const bottom = 26; const plotH = height - top - bottom;
   const bw = (w / bars.length) * 0.5; const gap = (w / bars.length) * 0.5;
   const gy = top + plotH * (1 - (goal ?? 0) / max);
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={description} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height }}>
       <Svg width={w} height={height}>
         {bars.map((b, i) => {
           const h = b.value ? Math.max(4, (b.value / max) * plotH) * grow : 0;

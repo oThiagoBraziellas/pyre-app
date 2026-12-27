@@ -1,3 +1,5 @@
+import { sheetOf } from '@/engines/routine';
+import { ContextDay } from '@/ui/ContextDay';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
@@ -55,7 +57,7 @@ export default function Treino() {
   // Hoje vale o que está no plano: treino movido, trocado ou descanso combinado.
   const blocks = (day === now.date ? plan?.blocks : undefined)?.filter((b) => b.kind === 'treino');
   const pending = blocks?.find((b) => b.status !== 'pulado');
-  const template = templates.find((t) => pending?.id === `train-${t.id}`) ?? usual.template;
+  const template = templates.find((t) => !!pending && sheetOf(pending.id) === t.id) ?? usual.template;
   const isTrainingDay = blocks?.length ? !!pending : usual.isTrainingDay;
   const variant = day === now.date ? plan?.variant : undefined;
   const shown = template && versionOf(template, variant);
@@ -79,7 +81,8 @@ export default function Treino() {
       {!done.length && !runs.length ? <Note style={{ marginTop: 14 }}>Conclua o primeiro treino para carregar as anilhas.</Note> : null}
       <Gap h={20} />
       <Columns main={<>
-        {proposal && proposal.pillar === 'treino' ? <Sugestao proposal={proposal} date={now.date} /> : null}
+        {day===now.date && <ContextDay area="treino" />}
+        {proposal && proposal.key!=='cansaco' && proposal.pillar === 'treino' ? <Sugestao proposal={proposal} date={now.date} /> : null}
         {open.map((s) => (
           <Card key={s.id} style={{ marginBottom: 12 }} onPress={() => router.push(`/treino/sessao/${s.templateId}`)}>
             <Muted num>{s.sets.filter((x) => x.done).length} de {s.sets.length} séries feitas</Muted>

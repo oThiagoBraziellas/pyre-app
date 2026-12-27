@@ -3,8 +3,8 @@ import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { colors, radius } from './theme';
 import { breakpoints, sizes } from './tokens';
-import { Icon, IconButton, Row, Txt, Wordmark, type IconName } from './components';
-import { section, visible } from './navigation/destinations';
+import { Icon, IconButton, Row, Txt, Wordmark } from './components';
+import { rail, section } from './navigation/destinations';
 import { useStore } from '@/state/store';
 
 // Campo dentro de caixa (testID composer): o foco aparece na caixa inteira.
@@ -22,23 +22,17 @@ input,textarea{caret-color:${colors.accent}}
 :has(>[data-testid=linha]:focus-visible){border-bottom-color:${colors.accent}!important}
 :has(>[data-testid=composer]:focus-visible){outline:2px solid ${colors.textMuted}}`;
 
-const extra: readonly { key: string; title: string; icon: IconName }[] = [
-  { key: 'hoje', title: 'Seu dia', icon: 'today-outline' },
-  { key: 'evolucao', title: 'Evolução', icon: 'stats-chart-outline' },
-  { key: 'conversas', title: 'Conversas', icon: 'chatbubble-outline' },
-  { key: 'assistente', title: 'Assistente', icon: 'help-buoy-outline' },
-];
-
 export function WebShell({ children }: { children: React.ReactNode }) {
   const route = usePathname().split('/')[1];
   const { width } = useWindowDimensions();
   const [compact, setCompact] = useState(false);
   const inside = useStore(s => !!s.auth && s.onboarded);
   const modules = useStore(s => s.data.settings.main?.modules);
-  const links: { key: string; title: string; icon: IconName }[] = [...visible(modules), ...extra];
+  const links = rail(modules);
+  const current = section(route, links.map((l) => l.key));
   const entry = !inside || ['welcome','onboarding','login','redefinir-senha'].includes(route);
   const desktop = !entry && width >= breakpoints.desktop;
-  const wide = ['hoje','treino','dieta','evolucao','planejamento','agenda'].includes(route);
+  const wide = ['hoje','treino','dieta','evolucao','planejamento','agenda','sono','estudos'].includes(route);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const style = document.createElement('style');
@@ -64,12 +58,12 @@ export function WebShell({ children }: { children: React.ReactNode }) {
           <IconButton label={compact ? 'Expandir menu' : 'Recolher menu'} name="menu" onPress={() => setCompact(!compact)} />
         </Row>
         {links.map(({ key, title, icon }) => {
-          const active = (extra.some((x) => x.key === route) ? route : section(route)) === key;
+          const active = current === key;
           return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" aria-selected={active}
             onPress={() => router.navigate(('/' + key) as never)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 44,
               borderRadius: radius.md, backgroundColor: active ? colors.accent : pressed ? colors.surface : 'transparent',
-              marginTop: key === 'hoje' ? 20 : 0 })}>
+              marginTop: key === 'planejamento' || key === 'perfil' ? 14 : 0 })}>
             <Icon name={icon} size={sizes.icon} color={active ? colors.text : colors.textMuted} />
             {!compact && <Txt weight="medium" color={active ? colors.text : colors.textMuted}>{title}</Txt>}
           </Pressable>;

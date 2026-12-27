@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { WEEK_SHORT, weekdayOf } from '@/state/time';
+import { longDate, WEEK_SHORT, weekdayOf } from '@/state/time';
 import { Icon, Row, Txt } from './components';
 import { colors, radius } from './theme';
 
@@ -15,7 +15,7 @@ export function WeekStrip({ days, today, selected, onSelect, planned, done }: {
         const on = d === selected;
         const fg = on ? colors.onLight : d === today ? colors.accentSoft : colors.text;
         return (
-          <Pressable key={d} disabled={!onSelect} onPress={() => onSelect?.(d)} accessibilityRole={onSelect ? 'button' : undefined} aria-selected={on}
+          <Pressable key={d} accessibilityLabel={[longDate(d), d===today && 'hoje', done?.(d) ? 'concluído' : planned?.(d) && 'planejado'].filter(Boolean).join(', ')} disabled={!onSelect} onPress={() => onSelect?.(d)} accessibilityRole={onSelect ? 'button' : undefined} aria-selected={on}
             style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.md, backgroundColor: on ? colors.text : 'transparent' }}>
             <Txt size={12} color={on ? colors.onLight : colors.textMuted}>{WEEK_SHORT[weekdayOf(d)]}</Txt>
             <Txt size={16} weight="semibold" num color={fg}>{Number(d.slice(8))}</Txt>

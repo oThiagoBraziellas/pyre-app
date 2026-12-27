@@ -36,7 +36,7 @@ export default function RedefinirSenha() {
         <Gap h={10} />
         <Muted>Abra o link exatamente como chegou no e-mail ou peça outro.</Muted>
         <Gap h={20} />
-        <Button title="Pedir outro link" onPress={() => router.replace({ pathname: '/login', params: { mode: 'login' } })} />
+        <Button title="Pedir outro link" onPress={() => router.replace({ pathname: '/login', params: { mode: 'esqueci' } })} />
       </>) : done ? (<>
         <Txt size={24} weight="semibold">Senha trocada</Txt>
         <Gap h={10} />
@@ -52,6 +52,7 @@ export default function RedefinirSenha() {
         {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
         <Gap h={16} />
         <Button title="Salvar senha" loading={busy} disabled={!pass || !again} onPress={submit} />
+        {err ? <Button title="Pedir outro link" variant="ghost" style={{ marginTop: 8 }} onPress={() => router.replace({ pathname: '/login', params: { mode: 'esqueci' } })} /> : null}
       </>)}
     </Screen>
   );

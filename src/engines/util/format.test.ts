@@ -4,7 +4,7 @@ import { addDaysIso, dayNumToIso, isoToDayNum, weekdayOf } from './date';
 
 test.each([[2350, '2.350'], [0, '0'], [999, '999'], [1234567, '1.234.567'], [-2350, '-2.350'], [12.6, '13']])('fmtInt(%p)', (n, s) => expect(fmtInt(n)).toBe(s));
 test.each([[1170, '19:30'], [0, '00:00'], [1439, '23:59'], [1440, '00:00'], [-30, '23:30'], [65, '01:05']])('fmtHM(%p)', (n, s) => expect(fmtHM(n)).toBe(s));
-test.each([[438, '7h 18m'], [40, '40m'], [120, '2h 00m'], [425, '7h 05m'], [-5, '0m']])('fmtDur(%p)', (n, s) => expect(fmtDur(n)).toBe(s));
+test.each([[438, '7h 18m'], [40, '40 min'], [120, '2h'], [425, '7h 05m'], [-5, '0 min']])('fmtDur(%p)', (n, s) => expect(fmtDur(n)).toBe(s));
 test.each([[70, '70,0 kg'], [62.55, '62,6 kg'], [1250.4, '1.250,4 kg'], [-1.5, '-1,5 kg']])('fmtKg(%p)', (n, s) => expect(fmtKg(n)).toBe(s));
 
 test('pushCap', () => {

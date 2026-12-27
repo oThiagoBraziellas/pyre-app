@@ -7,7 +7,7 @@ import { applyProposal } from '@/integration/localAssistant';
 import { dayContext } from '@/integration/aiContext';
 import { fn } from '@/integration/api';
 import { getState, useStore } from '@/state/store';
-import type { DayPlan } from '@/state/models';
+import type { DayPlan, ModuleKey } from '@/state/models';
 import { nowMin, todayISO } from '@/state/time';
 import { Bar, Button, Card, Field, Icon, IconButton, Muted, Row, Screen, Sheet, Txt } from '@/ui/components';
 import { useDayPlan, useNow } from '@/ui/hooks';
@@ -16,15 +16,17 @@ import { Reveal } from '@/ui/motion';
 import { BarSpace } from '@/ui/layout/bar';
 import { colors, font, radius } from '@/ui/theme';
 
-const examples = [
-  'Como foi minha evolução nos últimos 30 dias?',
-  'Hoje só tenho 40 minutos para treinar.',
-  'Comi dois ovos, um pão francês e tomei café.',
-  'Tenho uma prova de cálculo na sexta-feira.',
-  'Dormi mal e estou muito cansado.',
-  'Reorganize meu dia porque surgiu uma reunião às 15h.',
+/** Só exemplos das áreas ligadas. */
+const examples: [string, ModuleKey?][] = [
+  ['Como foi minha evolução nos últimos 30 dias?'],
+  ['Hoje só tenho 40 minutos para treinar.', 'treino'],
+  ['Comi dois ovos, um pão francês e tomei café.', 'dieta'],
+  ['Tenho uma prova de cálculo na sexta-feira.', 'estudos'],
+  ['Dormi mal e estou com cansaço.', 'sono'],
+  ['Surgiu uma reunião hoje às 15h. O que muda?', 'agenda'],
 ];
 
+const NAMES: Record<Access, string> = { Analista: 'Só consultar', Copiloto: 'Registrar com confirmação', Autônomo: 'Água sem confirmar' };
 const levels: Record<Access, string> = {
   Analista: 'Consulta e explica os registros. Sem alterações.',
   Copiloto: 'Só grava após você conferir e confirmar cada proposta.',
@@ -42,6 +44,7 @@ function Conversation() {
   const bar = useContext(BarSpace);
   const { date } = useNow();
   useDayPlan(date);
+  const modules = useStore(s => s.data.settings.main?.modules);
   const [access, setAccess] = useState<Access>('Analista');
   const [preferences, setPreferences] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -105,8 +108,8 @@ function Conversation() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', maxWidth: 740, alignSelf: 'center' }}>
         <Row style={{ paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
           <PyreFace size={52} mood={turns[turns.length - 1]?.thinking ? 'pensando' : input ? 'escuta' : 'feliz'} />
-          <View style={{ flex: 1 }}><Txt size={18} weight="semibold">Pyre</Txt><Muted size={13}>{access}</Muted></View>
-          <IconButton name="options-outline" label="Autonomia e privacidade" onPress={saving ? undefined : () => setPreferences(true)} />
+          <View style={{ flex: 1 }}><Txt size={18} weight="semibold">Pyre</Txt><Muted size={13}>{NAMES[access]}</Muted></View>
+          <IconButton name="options-outline" label="Permissões do assistente" onPress={saving ? undefined : () => setPreferences(true)} />
         </Row>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => { if (latest) scroll.current?.scrollToEnd({ animated: false }); }}
@@ -117,7 +120,7 @@ function Conversation() {
               <Txt weight="semibold" size={20}>O que mudou no seu dia?</Txt>
               <Muted size={14}>Registros e horários são feitos no aparelho. Outras perguntas vão ao assistente online com um resumo do dia, sem nome nem e-mail.</Muted>
             </View>
-            {examples.map(example => (
+            {examples.filter(([, area]) => !area || modules?.[area]).map(([example]) => (
               <Pressable key={example} accessibilityRole="button" accessibilityLabel={example} onPress={() => setInput(example)}
                 style={({ pressed }) => ({ paddingVertical: 14, borderTopWidth: 1, borderColor: colors.border, opacity: pressed ? 0.65 : 1 })}>
                 <Row style={{ gap: 10 }}><Txt style={{ flex: 1 }}>{example}</Txt><Icon name="arrow-up-outline" size={18} color={colors.textMuted} /></Row>
@@ -151,7 +154,7 @@ function Conversation() {
               ))}
               {portions.length > 0 && <Txt weight="semibold" num>{valid ? `TACO · ${totals.kcal} kcal · ${totals.proteinG} g de proteína` : 'Informe de 1 a 5.000 g por alimento.'}</Txt>}
               {access === 'Analista'
-                ? <Button title="Revisar permissões" onPress={() => setPreferences(true)} />
+                ? <Button title="Permitir registros" onPress={() => setPreferences(true)} />
                 : <Button title="Confirmar registro" loading={saving} disabled={!valid} onPress={() => commit(pending.kind === 'meal' ? { kind: 'meal', items: portions } : pending, latest, true)} />}
               <Button variant="outline" disabled={saving} title="Descartar" onPress={() => finish('Proposta descartada.')} />
             </View>
@@ -170,15 +173,15 @@ function Conversation() {
       </KeyboardAvoidingView>
       <Sheet visible={preferences} onClose={() => setPreferences(false)}>
         <ScrollView contentContainerStyle={{ gap: 14 }}>
-          <Row><Txt size={20} weight="semibold" style={{ flex: 1 }}>Autonomia</Txt><IconButton label="Fechar painel" name="close" onPress={() => setPreferences(false)} /></Row>
+          <Row><Txt size={20} weight="semibold" style={{ flex: 1 }}>O que o assistente pode fazer</Txt><IconButton label="Fechar painel" name="close" onPress={() => setPreferences(false)} /></Row>
           {(Object.keys(levels) as Access[]).map(level => (
             <Pressable key={level} accessibilityRole="radio" aria-selected={access === level}
               onPress={() => { setAccess(level); setPreferences(false); }} style={{ gap: 6, paddingVertical: 8 }}>
-              <Row style={{ gap: 12 }}><Icon name={level === access ? 'radio-button-on' : 'radio-button-off'} /><Txt weight="semibold">{level}</Txt></Row>
+              <Row style={{ gap: 12 }}><Icon name={level === access ? 'radio-button-on' : 'radio-button-off'} /><Txt weight="semibold">{NAMES[level]}</Txt></Row>
               <Muted>{levels[level]}</Muted>
             </Pressable>
           ))}
-          <Muted size={14}>Até 20 pedidos ficam nesta sessão. Apenas os registros salvos entram na sincronização da conta. Ao reabrir o app, o modo volta a Analista.</Muted>
+          <Muted size={14}>Até 20 pedidos ficam nesta sessão. Apenas os registros salvos entram na sincronização da conta. Ao reabrir o app, volta para “Só consultar”.</Muted>
           <Button variant="outline" title="Limpar conversa" onPress={() => { setTurns([]); setInput(''); setGrams([]); setError(''); setPreferences(false); }} />
         </ScrollView>
       </Sheet>

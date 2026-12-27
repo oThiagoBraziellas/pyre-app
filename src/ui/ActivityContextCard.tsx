@@ -1,3 +1,5 @@
+import { sheetOf } from '@/engines/routine';
+import { compatibleMeals } from '@/state/taco';
 import React from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
@@ -64,7 +66,7 @@ export function ActivityContextCard({ block, activity, now }: { block: Block | n
   let open = block ? () => openBlock(block) : () => router.push('/agenda');
 
   if (kind === 'treino' && block) {
-    const id = block.id.replace(/^train-/, '');
+    const id = sheetOf(block.id);
     const session = Object.values(data.sessions).find(s => s.templateId === id && s.date === now.date && !s.endedAt);
     action = session ? 'Retomar treino' : 'Abrir treino';
     if (session?.sets.length) {
@@ -101,14 +103,14 @@ export function ActivityContextCard({ block, activity, now }: { block: Block | n
     action = 'Abrir estudos';
     open = () => router.push('/estudos');
   } else if (kind === 'refeicao' && block) {
-    const meal = data.mealplan[block.id.replace(/^meal-/, '')];
+    const meal = compatibleMeals(Object.values(data.mealplan), data.profile.me?.avoid).find(m => m.id === block.id.replace(/^meal-/, ''));
     if (meal) {
       value = fmtInt(nutrientsOf(meal.option.items).kcal) + ' kcal';
       detail = 'Planejado · ' + meal.option.title;
     }
     action = 'Registrar refeição';
   } else if (context === 'Compras' && settings?.modules.dieta) {
-    const items = Object.values(data.mealplan).flatMap(m => m.option.items.map(i => i.food.id));
+    const items = compatibleMeals(Object.values(data.mealplan), data.profile.me?.avoid).flatMap(m => m.option.items.map(i => i.food.id));
     value = new Set(items).size + ' itens';
     detail = 'Ingredientes do plano semanal';
     action = 'Ver lista';

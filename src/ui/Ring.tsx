@@ -1,8 +1,8 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { Animated, Platform, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
-import { Icon, Muted, Press, Row, Txt, type IconName } from './components';
+import { Bar, Icon, Muted, Press, Row, Txt, type IconName } from './components';
 import { Reduced, useTween } from './motion';
 import { colors } from './theme';
 
@@ -59,6 +59,22 @@ function Anilha({ item, height, delay }: { item: RingItem; height: number; delay
 
 /** Resumo do dia ou da semana: cada meta é uma anilha carregada na barra. */
 export function Barra({ items }: { items: RingItem[] }) {
+  const {width, fontScale} = useWindowDimensions();
+  if (items.length > 4 || width < 360 || fontScale > 1.18) {
+    return <View style={{gap:4, backgroundColor:colors.surface,borderRadius:16,padding:12}}>
+      {items.map(x => <Press key={x.label} disabled={!x.to} accessibilityRole={x.to ? 'button' : undefined}
+        accessibilityLabel={[x.label,x.value,x.note].filter(Boolean).join(', ')}
+        onPress={x.to ? () => router.push(x.to as never) : undefined} style={{minHeight:46, justifyContent:'center',gap:6}}>
+        <Row style={{gap:8,flexWrap:'wrap'}}>
+          <Icon name={x.icon} color={colors.accentSoft} size={17}/>
+          <Txt weight="medium" style={{flexGrow:1}}>{x.label}</Txt>
+          <Txt num weight="semibold">{x.value}</Txt>
+          {x.note && <Muted num size={12}>{x.note}</Muted>}
+        </Row>
+        <Bar value={x.part} height={4} />
+      </Press>)}
+    </View>;
+  }
   const left = Math.ceil(items.length / 2); const TALL = 104;
   const done = items.filter((x) => x.part >= 1).length;
   const size = (i: number) => { const fromCenter = i < left ? left - 1 - i : i - left; return TALL - fromCenter * 24; };

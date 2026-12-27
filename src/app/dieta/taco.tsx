@@ -1,3 +1,4 @@
+import { useMealPlan } from '@/state/useMealPlan';
 import React, { useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -21,7 +22,7 @@ export default function Taco() {
   const [grams, setGrams] = useState(100);
   const meals = useList('meals');
   const favs = useStore((s) => s.data.favorites);
-  const plan = useList('mealplan');
+  const plan = useMealPlan();
   const put = useStore((s) => s.put);
   const remove = useStore((s) => s.remove);
 

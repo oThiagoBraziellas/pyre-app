@@ -3,6 +3,7 @@ import { normalize } from './localSearch';
 import { parseMeal } from './mealParser';
 import { freeWindows } from './freeWindows';
 import { replan } from './replan';
+import { sheetOf, workOn } from './routine';
 import { sleepStats } from './sleepStats';
 import { addDaysIso, weekdayOf } from './util/date';
 import { fmtDur, fmtHM } from './util/format';
@@ -19,7 +20,7 @@ export type Proposal =
 export type Answer = {
   text: string;
   proposal?: Proposal;
-  route?: '/treino' | '/sono' | '/agenda' | '/estudos' | '/progresso' | '/dieta/registrar' | '/replan' | '/perfil';
+  route?: '/treino' | '/sono' | '/agenda' | '/estudos' | '/progresso' | '/dieta/registrar' | '/replan' | '/configuracoes/areas';
   label?: string;
   bars?: { label: string; value: number }[];
   /** true quando as regras locais não entenderam o pedido e a pergunta pode ir ao assistente online. */
@@ -75,9 +76,9 @@ export function answer(input: string, context: Context): Answer {
   if (!settings) return { text: 'Complete a configuração inicial para consultar seu dia.' };
   const q = normalize(input);
   const modules = settings.modules;
-  const disabled: Answer = { text: 'Esse módulo está desligado. Ative-o no perfil para usar os registros.', route: '/perfil', label: 'Ver módulos' };
+  const disabled: Answer = { text: 'Esse módulo está desligado. Ligue em Áreas e metas para usar os registros.', route: '/configuracoes/areas', label: 'Abrir Áreas e metas' };
   const blocks = data.blocks[date]?.blocks;
-  const windows = { wakeMin: settings.wakeMin, bedtimeMin: settings.bedtimeMin, training: settings.training, work: settings.work ?? undefined };
+  const windows = { wakeMin: settings.wakeMin, bedtimeMin: settings.bedtimeMin, training: settings.training, work: workOn(settings, date) };
   const water = q.match(/^(?:bebi|tomei|registre) (\d{1,4})\s*ml (?:de )?agua[.!]?$/);
   if (water) {
     if (!modules.dieta) return disabled;
@@ -136,7 +137,7 @@ export function answer(input: string, context: Context): Answer {
   if (/\b(treino|treinar|academia)\b/.test(q)) {
     if (!modules.treino) return disabled;
     const block = blocks.find(b => b.kind === 'treino' && b.status === 'pendente');
-    const workout = block && data.templates[block.id.replace(/^train-/, '')];
+    const workout = block && data.templates[sheetOf(block.id)];
     if (!workout) return { text: 'Não há ficha de treino pendente para hoje. Confira sua rotação.', route: '/treino', label: 'Ver treinos' };
     const limit = Number(q.match(/\b(\d+)\s*min/)?.[1] ?? workout.estMin);
     const selected = workout.exercises.slice();

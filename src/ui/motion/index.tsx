@@ -11,6 +11,13 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   const preference = useStore((s) => s.data.settings.main?.reduceMotion);
   const [reduced, setReduced] = useState(initial);
   useEffect(() => {
+    if (!native && typeof window !== 'undefined' && window.matchMedia) {
+      const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const update = () => setReduced(query.matches);
+      update();
+      query.addEventListener('change', update);
+      return () => query.removeEventListener('change', update);
+    }
     let live = true;
     AccessibilityInfo.isReduceMotionEnabled().then(v => { if (live) setReduced(v); }).catch(() => {});
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
@@ -37,14 +44,21 @@ export function Reveal({ children, i = 0, from = 'baixo', style }: { children: R
   const t = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   useFocusEffect(useCallback(() => {
     if (reduced) { t.setValue(1); return; }
-    const a = Animated.spring(t, { toValue: 1, delay: i * 55, speed: 16, bounciness: 7, useNativeDriver: native });
+    const a = Animated.spring(t, { toValue: 1, delay: Math.min(i, 4) * 36, speed: 21, bounciness: 3, useNativeDriver: native });
     a.start();
     return () => { a.stop(); t.setValue(0); };
   }, [reduced, t, i]));
-  const move = from === 'escala' ? { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) }
-    : from === 'direita' ? { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [90, 0] }) }
-    : { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [34, 0] }) };
+  const move = from === 'escala' ? { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }
+    : from === 'direita' ? { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }
+    : { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) };
   return <Animated.View style={[style, { opacity: t.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }), transform: [move] }]}>{children}</Animated.View>;
+}
+
+/** Falso quando outra tela está na frente. */
+export function useOnScreen() {
+  const [on, setOn] = useState(true);
+  useFocusEffect(useCallback(() => { setOn(true); return () => setOn(false); }, []));
+  return on;
 }
 
 /** Vai e volta de 0 a 1 enquanto a tela está aberta. Parado para quem reduz movimento. */
@@ -67,7 +81,7 @@ export function useCount(target: number, duration = 800) {
   const [n, setN] = useState(reduced ? target : 0);
   const from = useRef(n);
   useEffect(() => {
-    if (reduced) { setN(target); return; }
+    if (reduced || duration <= 0 || from.current === target) { from.current = target; setN(target); return; }
     const start = Date.now(); const a = from.current; let frame = 0;
     const tick = () => {
       const p = Math.min(1, (Date.now() - start) / duration);

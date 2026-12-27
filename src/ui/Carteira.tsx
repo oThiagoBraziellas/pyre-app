@@ -13,7 +13,7 @@ export const figureFor = (p: Pick<Profile, 'trainingType' | 'place'> & { priorit
   p.trainingType === 'corrida' ? 'corrida' : p.trainingType === 'esportes' ? 'salto-caixa' : BY_MUSCLE[p.priorityMuscles?.[0] ?? ''] ?? (p.place === 'casa' ? 'flexao' : 'agachamento');
 
 /** Carteirinha de atleta: a identidade da pessoa no app. Inclina com o dedo ou o mouse. */
-export function Carteira({ name, move, days, stats, onPress }: { name: string; move: ArtKey; days: number[]; stats: [string, string][]; onPress?: () => void }) {
+export function Carteira({ name, move, days, stats, onPress, tag }: { name: string; tag?: string; move: ArtKey; days: number[]; stats: [string, string][]; onPress?: () => void }) {
   const reduced = useContext(Reduced);
   const tilt = useRef(new Animated.ValueXY()).current;
   const enter = useRef(new Animated.Value(reduced ? 1 : 0)).current;
@@ -33,7 +33,7 @@ export function Carteira({ name, move, days, stats, onPress }: { name: string; m
   return <View ref={box} {...(reduced ? null : pan.panHandlers)} {...(hover as object)}>
     <Animated.View accessible accessibilityLabel={`Carteirinha de ${name}. ${stats.map((x) => x.join(': ')).join('. ')}`} onTouchEnd={onPress} style={{ backgroundColor: colors.accent, borderRadius: radius.sheet, padding: 18, overflow: 'hidden', opacity: enter,
       transform: [{ perspective: 900 }, { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }, { rotateZ: enter.interpolate({ inputRange: [0, 1], outputRange: ['-9deg', '0deg'] }) }, { rotateY: deg(tilt.x, 11) }, { rotateX: deg(tilt.y, -9) }] }}>
-      <Row style={{ justifyContent: 'space-between' }}><Wordmark /><Txt size={13} weight="bold" color={colors.onPrimary}>Atleta</Txt></Row>
+      <Row style={{ justifyContent: 'space-between' }}><Wordmark />{tag ? <Txt size={13} weight="bold" color={colors.onPrimary}>{tag}</Txt> : null}</Row>
       <Row style={{ alignItems: 'flex-end', minHeight: 156 }}>
         <Txt size={name.length > 9 ? 36 : 52} weight="display" color={colors.onPrimary} style={{ flex: 1 }} numberOfLines={2}>{name}</Txt>
         <Animated.View style={{ transform: [{ translateX: Animated.multiply(tilt.x, 12) }, { translateY: Animated.multiply(tilt.y, 8) }] }}><Figure move={move} size={156} speed={0.7} color={colors.onPrimary} /></Animated.View>

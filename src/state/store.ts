@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { COLLECTIONS, type CollectionName, type Collections } from './models';
-import { loadAll, newId, writeDoc, getMeta, setMeta, wipe } from './db';
+import { loadAll, newId, writeDoc, writeDocs, getMeta, setMeta, wipe } from './db';
 
 type Bag = { [K in CollectionName]: Record<string, Collections[K]> };
 
@@ -12,7 +12,7 @@ interface State {
   data: Bag;
   toast: Toast | null;
   auth: { token: string; email: string; userId: string; name?: string; refreshedAt?: number } | null;
-  syncState: { at: number | null; pending: number; error: string | null };
+  syncState: { at: number | null; pending: number; error: string | null; /** falta internet, não é falha do serviço */ offline?: boolean };
   init: () => Promise<void>;
   put: <K extends CollectionName>(c: K, item: Collections[K] & { id: string }) => Promise<void>;
   remove: <K extends CollectionName>(c: K, id: string) => void;
@@ -22,10 +22,13 @@ interface State {
   setAuth: (a: State['auth']) => void;
   signIn: (a: NonNullable<State['auth']>) => Promise<void>;
   reset: () => Promise<void>;
+  /** Apaga a cópia deste aparelho e mantém a sessão. Quem chama garante que tudo já foi enviado. */
+  clearLocal: () => Promise<void>;
   setSync: (s: Partial<State['syncState']>) => void;
   hydrateRemote: (docs: { collection: string; id: string; data: unknown; deleted: boolean }[]) => void;
 }
 
+const NOT_SAVED = 'Não deu para salvar neste aparelho. Confira o espaço livre e tente de novo.';
 const emptyBag = () => Object.fromEntries(COLLECTIONS.map((c) => [c, {}])) as Bag;
 
 export const useStore = create<State>((set, get) => ({
@@ -56,7 +59,8 @@ export const useStore = create<State>((set, get) => ({
 
   put: (c, item) => {
     set((s) => ({ data: { ...s.data, [c]: { ...s.data[c], [item.id]: item } } }));
-    return writeDoc(c, item.id, item);
+    // O registro continua na tela: perder o que a pessoa acabou de anotar seria pior que avisar.
+    return writeDoc(c, item.id, item).catch(() => get().showToast(NOT_SAVED));
   },
   remove: (c, id) => {
     set((s) => {
@@ -64,7 +68,7 @@ export const useStore = create<State>((set, get) => ({
       delete next[id];
       return { data: { ...s.data, [c]: next } };
     });
-    void writeDoc(c, id, null, true);
+    void writeDoc(c, id, null, true).catch(() => get().showToast(NOT_SAVED));
   },
   setOnboarded: (v) => { set({ onboarded: v }); void setMeta('onboarded', v ? '1' : '0'); },
   showToast: (text, undo) => set({ toast: { id: newId(), text, undo } }),
@@ -80,6 +84,12 @@ export const useStore = create<State>((set, get) => ({
   reset: async () => {
     await wipe();
     set({ auth: null, onboarded: false, data: emptyBag(), syncState: { at: null, pending: 0, error: null } });
+  },
+  clearLocal: async () => {
+    const { auth } = get();
+    await wipe();
+    set({ data: emptyBag(), syncState: { at: null, pending: 0, error: null } });
+    get().setAuth(auth); get().setOnboarded(true);
   },
   setSync: (p) => set((s) => ({ syncState: { ...s.syncState, ...p } })),
   hydrateRemote: (docs) => set((s) => {
@@ -108,7 +118,46 @@ export function putWithUndo<K extends CollectionName>(c: K, item: Collections[K]
   const before = s.data[c][item.id] as (Collections[K] & { id: string }) | undefined;
   s.put(c, item);
   s.showToast(text, () => {
-    if (before) useStore.getState().put(c, before);
-    else useStore.getState().remove(c, item.id);
+    const now = useStore.getState();
+    // Desfazer não apaga uma edição feita depois.
+    if (now.data[c][item.id] !== item) return now.showToast('Este registro já mudou. Nada foi desfeito.');
+    if (before) now.put(c, before);
+    else now.remove(c, item.id);
   });
+}
+
+export type Doc = { [K in CollectionName]: { c: K; item: Collections[K] & { id: string } } }[CollectionName];
+type Drop = { c: CollectionName; id: string; drop: true };
+const idOf = (d: Doc | Drop) => 'drop' in d ? d.id : d.item.id;
+const valueOf = (d: Doc | Drop) => 'drop' in d ? undefined : d.item;
+/** Grava um conjunto de mudanças por inteiro. Se falhar, a tela volta ao que está salvo e o erro sobe para o formulário. */
+export async function saveAll(docs: (Doc | Drop)[]) {
+  const set = (list: { c: CollectionName; id: string; value: unknown }[]) => useStore.setState((s) => {
+    const data = { ...s.data } as Record<string, Record<string, unknown>>;
+    for (const { c, id, value } of list) { data[c] = { ...data[c], [id]: value }; if (value === undefined) delete data[c][id]; }
+    return { data: data as Bag };
+  });
+  const { data, auth } = useStore.getState();
+  const before = docs.map((d) => ({ c: d.c, id: idOf(d), value: data[d.c][idOf(d)] as unknown }));
+  set(docs.map((d) => ({ c: d.c, id: idOf(d), value: valueOf(d) })));
+  try { await writeDocs(docs.map((d) => ({ collection: d.c, id: idOf(d), data: valueOf(d) ?? null, deleted: 'drop' in d }))); }
+  catch (e) {
+    const now = useStore.getState();
+    if (now.auth?.userId === auth?.userId) set(before.filter((b, i) => now.data[b.c][b.id] === valueOf(docs[i])));
+    throw e;
+  }
+}
+
+/** Aplica junto e oferece desfazer. Uma edição feita depois nunca é sobrescrita. */
+export async function applyWithUndo(docs: (Doc | Drop)[], text: string): Promise<boolean> {
+  const { data } = useStore.getState();
+  const back = docs.map((d) => { const old = data[d.c][idOf(d)]; return (old ? { c: d.c, item: old } : { c: d.c, id: idOf(d), drop: true }) as Doc | Drop; });
+  const toast = useStore.getState().showToast;
+  try { await saveAll(docs); } catch { toast(NOT_SAVED); return false; }
+  toast(text, () => {
+    const now = useStore.getState().data;
+    if (docs.some((d) => now[d.c][idOf(d)] !== valueOf(d))) return toast('O plano mudou depois do ajuste. Nada foi desfeito.');
+    void saveAll(back).catch(() => toast(NOT_SAVED));
+  });
+  return true;
 }

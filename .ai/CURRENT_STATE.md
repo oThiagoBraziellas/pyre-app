@@ -73,3 +73,12 @@ TypeScript, 170 testes e build:web passaram em cópia Linux. Chrome com toque em
 
 ### WEB-01 · segunda conferência
 Field unificado em todos os usos de TextInput. Chrome móvel confirmou ausência de contorno, borda e sombra ao focar cadastro, busca e Assistente. Em 320, 368, 390 e 430 px, o campo se reposicionou ao simular teclado e o envio abriu os módulos. Seis transformações distintas na piscada. Progresso, foco, envio e respostas usam transições com redução de movimento. A validação física do Safari e do modo instalado segue pendente.
+
+## ROTINA-01 · 27/12/2026
+Agenda, Hoje e prévia de amanhã integradas. TypeScript sem erros, 40 suítes e 278 testes aprovados, exportação web concluída. Sem deploy. Próximo passo: validar com conta de teste e aparelho físico, incluindo desfazer e sincronização entre aparelhos. Guia em docs/rotina-por-escala.md.
+
+## REVISAO-02 · 27/12/2026
+Relatório em docs/Pyre-Revisao.html. Tipagem e exportação web concluídas. Jest 41 suítes / 287 testes. Navegação com perfil sintético em cópia separada e entradas públicas na exportação sem conta. Próximos passos: validar a API e as permissões com contas de homologação, dispositivos físicos, acessibilidade assistida e revisão especializada de conteúdo. Sem deploy.
+
+## CONTEXT-03 · 27/12/2026
+Contexto diário comum a seis telas, prévia e desfazer. Guia em docs/Plano-Integrado.md. TypeScript sem erros, 302 testes em 42 suítes, exportação web concluída. Em cópia isolada, Chromium abriu a prévia nas seis telas e passou pelo ajuste e desfazer em Treino. Restam dispositivos reais, notificações recorrentes e sincronização entre aparelhos. Sem deploy.

@@ -170,5 +170,23 @@
     "resultado": "170 testes. Evidência por item em CURRENT_STATE.md.",
     "bloqueios": [],
     "proximaAcao": "QA-02 e poses sem representação validada."
+  },
+  {
+    "id": "RELEASE-04",
+    "nome": "Acabamento e validação do Pyre",
+    "objetivo": "Executar .ai/RELEASE-04.md em lotes sem deploy",
+    "responsavel": "Claude",
+    "prioridade": "P0",
+    "dependencias": [],
+    "arquivos": [
+      "src/**",
+      "docs/RELEASE-04.md"
+    ],
+    "aceite": "Critérios de .ai/RELEASE-04.md e evidências por plataforma",
+    "estado": "READY",
+    "testes": "TypeScript, Jest, build web e jornadas",
+    "resultado": "",
+    "bloqueios": [],
+    "proximaAcao": "Perfil e configurações"
   }
 ]

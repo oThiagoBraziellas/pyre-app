@@ -21,11 +21,12 @@ export function Icon({ name, size = 20, color = colors.text }: { name: IconName;
 }
 
 // ——— Tipografia ———
+const systemContrast = Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-contrast: more)').matches;
 type TxtProps = TextProps & {
   size?: number; weight?: keyof typeof font; color?: string; num?: boolean; center?: boolean; style?: TextStyle | TextStyle[];
 };
 export function Txt({ size = 15, weight = 'regular', color = colors.text, num, center, style, ...rest }: TxtProps) {
-  const contrast = useStore((s) => s.data.settings.main?.highContrast) && (color === colors.textMuted || color === colors.textDim);
+  const contrast = (useStore((s) => s.data.settings.main?.highContrast) || systemContrast) && (color === colors.textMuted || color === colors.textDim);
   return (
     <Text
       {...rest}
@@ -112,7 +113,7 @@ export function TopBar({ title, note, onBack, left, right, scene }: { title?: st
 
 export function ProgressTop({ value }: { value: number }) {
   return (
-    <View style={{ height: 2, backgroundColor: colors.border, overflow: 'hidden' }}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Progresso" accessibilityValue={{min:0,max:100,now:Math.round(100*Math.max(0, Math.min(1,value || 0)))}} style={{ height: 2, backgroundColor: colors.border, overflow: 'hidden' }}>
       <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: 2, backgroundColor: colors.accent }} />
     </View>
   );
@@ -178,7 +179,7 @@ export function IconButton({ name, onPress, label, color, dot, size }: { name: I
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
   return (
     <Pressable disabled={!onPress} onPress={onPress} hitSlop={5} accessibilityRole={onPress ? 'button' : undefined} aria-selected={!!active}
-      style={{ backgroundColor: active ? colors.accent : colors.surface3, borderRadius: radius.sm, paddingHorizontal: 14, height: 34, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ backgroundColor: active ? colors.accent : colors.surface3, borderRadius: radius.sm, paddingHorizontal: 14, minHeight: 36, paddingVertical: 6, maxWidth: '100%', alignItems: 'center', justifyContent: 'center' }}>
       <Txt size={13} weight="medium" color={active ? colors.onPrimary : colors.textMuted} num>{label}</Txt>
     </Pressable>
   );
@@ -199,7 +200,7 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
 export function Bar({ value, color = colors.accent, height = 6 }: { value: number; color?: string; height?: number }) {
   const progress = useTween(Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
   return (
-    <View style={{ height, backgroundColor: colors.surface3, borderRadius: height, overflow: 'hidden' }}>
+    <View accessible accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(100*Math.max(0, Math.min(1,value || 0)))}} style={{ height, backgroundColor: colors.surface3, borderRadius: height, overflow: 'hidden' }}>
       <Animated.View style={{ height, width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), backgroundColor: color, borderRadius: height }} />
     </View>
   );

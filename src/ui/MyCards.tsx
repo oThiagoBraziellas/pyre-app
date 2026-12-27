@@ -1,17 +1,16 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { bests, nowBlock } from '@/engines';
+import { bests } from '@/engines';
 import { onePerDate, weightsByDate } from '@/engines/health';
 import type { ModuleKey } from '@/state/models';
 import { exerciseByName } from '@/state/catalog';
 import { consumedOn, templateForDay } from '@/state/plan';
 import { useList, useStore } from '@/state/store';
 import { dur, fmt1, hm, weekOf, weekdayOf } from '@/state/time';
-import { Button, Card, Gap, Icon, IconButton, Muted, Press, Row, Section, Sheet, Toggle, Txt } from './components';
+import { Button, Card, Gap, IconButton, Muted, Press, Row, Section, Sheet, Toggle, Txt } from './components';
 import { Figure, type ArtKey } from './figure';
-import { useDayPlan, useNow, useSleepState } from './hooks';
-import { Palco } from './Palco';
+import { useNow, useSleepState } from './hooks';
 import { useTraining } from './training';
 import { colors } from './theme';
 
@@ -48,10 +47,10 @@ function useMine(): Mine[] {
     { id: 'sequencia', name: 'Sequência', module: 'treino', art: 'vencer', value: `${t.perWeek[0]} de ${t.goal}`, note: t.streak.weeks ? `${t.streak.weeks} ${t.streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : 'treinos nesta semana', to: '/evolucao' },
     { id: 'corrida', name: 'Corrida', module: 'treino', art: 'corrida', value: km ? `${fmt1(km)} km` : 'Correr', note: km ? 'corridos na semana' : 'Livre ou com meta', to: '/corrida' },
     { id: 'recorde', name: 'Recorde', module: 'treino', art: exerciseByName(record?.[0] ?? '')?.key ?? 'terra', value: record ? `${fmt1(record[1].weightKg)} kg` : 'Sua marca', note: record ? record[0] : 'Aparece no primeiro treino com carga', to: '/evolucao' },
-    { id: 'peso', name: 'Peso', art: 'balanca', value: kg ? `${fmt1(kg)} kg` : 'Pesar', note: Math.abs(left) >= 0.1 ? `${left < 0 ? 'faltam' : 'ganhar'} ${fmt1(Math.abs(left))} kg` : kg ? 'no último registro' : 'Uma vez por semana', to: '/progresso' },
+    { id: 'peso', name: 'Peso', module: settings.modules.treino ? 'treino' : 'dieta', art: 'balanca', value: kg ? `${fmt1(kg)} kg` : 'Pesar', note: Math.abs(left) >= 0.1 ? `${left < 0 ? 'faltam' : 'ganhar'} ${fmt1(Math.abs(left))} kg` : kg ? 'no último registro' : 'Uma vez por semana', to: '/progresso' },
   ];
-  // Sem escolha da pessoa, quem treina corrida vê corrida antes; os outros veem o recorde.
-  const order = settings.cards ?? (me.trainingType === 'corrida' ? ['treino', 'corrida', 'proteina', 'agua', 'sono', 'estudo', 'sequencia'] : ['treino', 'proteina', 'agua', 'sono', 'estudo', 'sequencia', 'recorde']);
+  // Sem escolha da pessoa, mostra o que a barra de metas acima ainda não mostra.
+  const order = settings.cards ?? (me.trainingType === 'corrida' ? ['corrida', 'sequencia', 'peso'] : ['sequencia', 'recorde', 'peso']);
   const usable = all.filter((c) => !c.module || settings.modules[c.module]);
   return [...order.flatMap((id) => usable.filter((c) => c.id === id)), ...usable.filter((c) => !order.includes(c.id)).map((c) => ({ ...c, id: `-${c.id}` }))];
 }
@@ -60,7 +59,7 @@ export function MyCards() {
   const mine = useMine();
   const settings = useStore((s) => s.data.settings.main);
   const [edit, setEdit] = useState(false);
-  if (!settings) return null;
+  if (!settings || !mine.length) return null;
   const chosen = mine.filter((c) => c.id[0] !== '-'); const off = mine.filter((c) => c.id[0] === '-').map((c) => ({ ...c, id: c.id.slice(1) }));
   // Cartão de módulo desligado continua guardado, para voltar no lugar quando o módulo voltar.
   const known = new Set(mine.map((c) => c.id.replace('-', '')));
@@ -86,22 +85,4 @@ export function MyCards() {
       <Gap h={14} /><Button title="Pronto" onPress={() => setEdit(false)} />
     </Sheet>
   </View>;
-}
-
-/** O próximo bloco do dia, menor que em Hoje. Abre o dia inteiro. */
-export function DayCard() {
-  const now = useNow();
-  const me = useStore((s) => s.data.profile.me);
-  const blocks = useDayPlan(now.date)?.blocks ?? [];
-  const { block, state } = nowBlock(blocks, now.min, 1440);
-  if (!me) return null;
-  const done = blocks.filter((b) => b.status === 'feito').length;
-  const first = block?.kind === 'treino' ? exerciseByName(templateForDay(now.date, me).template?.exercises[0]?.name ?? '')?.key : undefined;
-  const title = block ? block.title.replace(/^Treino \w · /, '').replace(' — ', ' · ') : 'Nada mais por hoje';
-  return <Press accessibilityRole="button" accessibilityLabel={`Seu dia. ${title}. Abrir`} onPress={() => router.push('/hoje')}>
-    <Palco still move={block ? first ?? BLOCK_ART[block.kind] ?? 'agenda' : 'folga'} art={124} titleSize={32} title={title}
-      note={[block ? state === 'agora' ? `Agora, até ${hm(block.start + block.durationMin)}` : `Às ${hm(block.start)}` : null, blocks.length ? `${done} de ${blocks.length} feitos` : null].filter(Boolean).join(' · ')}>
-      <Row style={{ minHeight: 34, gap: 4 }}><Txt size={14} weight="bold" color={colors.onPrimary}>Seu dia</Txt><Icon name="chevron-forward" size={16} /></Row>
-    </Palco>
-  </Press>;
 }

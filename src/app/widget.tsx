@@ -1,127 +1,23 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import React from 'react';
 import { router } from 'expo-router';
-import { goBack } from '@/ui/nav';
-import { pushCap } from '@/engines';
-import { apiConfigured, fn } from '@/integration/api';
+import { widgetPreview } from '@/engines/activityContext';
 import { useStore } from '@/state/store';
-import { hm } from '@/state/time';
-import { Button, Gap, Icon, LogoP, Muted, Row, Screen, Sheet, TopBar, Txt } from '@/ui/components';
-import { useDayPlan, useNow, useSleepState } from '@/ui/hooks';
-import { colors, radius } from '@/ui/theme';
 import { ActivityContextCard } from '@/ui/ActivityContextCard';
-import { activityGroups, widgetPreview, type Activity } from '@/engines/activityContext';
+import { Button, Gap, Muted, Screen, TopBar, Txt } from '@/ui/components';
+import { useDayPlan, useNow } from '@/ui/hooks';
+import { goBack } from '@/ui/nav';
 
-const WEEK = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-
-// Prévia das superfícies externas: widget (widget-now) e notificações (send-push).
+/** O que o widget mostra agora. O link que o alimenta fica em Conexões. */
 export default function Widget() {
-  const now = useNow(10000);
+  const now = useNow();
   const plan = useDayPlan(now.date);
-  const sleep = useSleepState();
-  const settings = useStore((s) => s.data.settings.main);
-  const auth = useStore((s) => s.auth);
-  const toast = useStore((s) => s.showToast);
-  const [sent, setSent] = useState(0);
-  const [sending, setSending] = useState(false);
-  const [selection, setSelection] = useState<Activity>();
-  const [choosing, setChoosing] = useState(false);
-  const strengthTraining = useStore(s => s.data.profile.me?.trainingType === 'musculacao');
-  const { block: b, activity } = widgetPreview(plan?.blocks ?? [], now.min, selection, strengthTraining);
-  const choose = (next?: Activity) => {
-    setSelection(next);
-    setChoosing(false);
-  };
-  const d = new Date(now.ms);
-  const load = b?.kind === 'treino' && plan?.variant ? (plan.variant.kind === 'curta' ? 'versão curta' : 'versão leve') : '';
-  const body = b ? [b.title, hm(b.start), b.durationMin + ' min', load].filter(Boolean).join(' · ') : '';
-  const cap = pushCap(sent, settings?.pushCap ?? 4);
-
-  const sendTest = async () => {
-    if (!b) return;
-    if (!cap.allowed) { toast('Teto diário de notificações atingido.'); return; }
-    if (sending) return;
-    setSending(true);
-    let pushed = false;
-    let local = false;
-    try {
-      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-        await Notification.requestPermission();
-      }
-    } catch { /* A permissão local não impede o teste das inscrições da conta. */ }
-    if (apiConfigured() && auth && useStore.getState().auth === auth) {
-      try { pushed = (await fn.sendPush('PYRE', body)).sent; } catch { /* Tentar apenas neste aparelho. */ }
-    }
-    if (!pushed && useStore.getState().auth === auth) {
-      try {
-        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-          new Notification('PYRE', { body });
-          local = true;
-        }
-      } catch { /* O navegador pode exigir envio pela assinatura push. */ }
-    }
-    setSending(false);
-    if (pushed || local) {
-      setSent(count => count + 1);
-      toast(pushed ? 'Notificação de teste enviada.' : 'Teste exibido apenas neste aparelho.');
-    } else {
-      toast('Não foi possível enviar. Confira as permissões de notificação.');
-    }
-  };
-
-  const Note = ({ title, time, body }: { title: string; time: string; body: string }) => (
-    <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 12 }}>
-      <View style={{ width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><LogoP size={24} /></View>
-      <View style={{ flex: 1 }}>
-        <Row><Txt weight="semibold" style={{ flex: 1 }}>PYRE</Txt><Muted size={13}>{time}</Muted></Row>
-        <Muted size={13}>{title}</Muted>
-        <Txt size={15} style={{ marginTop: 4 }}>{body}</Txt>
-      </View>
-    </View>
-  );
-
-  return (
-    <Screen>
-      <TopBar scene="celular" title="Widget e notificações" onBack={() => goBack('/perfil')} />
-      <Txt center size={18}>{WEEK[d.getDay()]}, {d.getDate()} de {MONTHS[d.getMonth()]}</Txt>
-      <Txt center size={84} weight="regular" num style={{ lineHeight: 96 }}>{hm(now.min)}</Txt>
-      <Gap />
-      <Pressable accessibilityRole="button" accessibilityLabel="Escolher atividade da prévia" onPress={() => setChoosing(true)}>
-        <Row style={{ minHeight: 48, gap: 8 }}>
-          <Muted style={{ flex: 1 }}>Prévia</Muted>
-          <Txt weight="medium">{selection ?? 'Automática'}</Txt>
-          <Icon name="chevron-down" size={18} />
-        </Row>
-      </Pressable>
-      {b || activity ? <ActivityContextCard block={b} activity={activity} now={now} /> : <>
-        <Txt size={20} weight="bold">Sem bloco nas próximas 2 h</Txt>
-        <Gap />
-        <Button title="Abrir agenda" variant="outline" small onPress={() => router.push('/agenda')} />
-      </>}
-      <Sheet visible={choosing} onClose={() => setChoosing(false)}>
-        <Txt size={20} weight="bold">Prévia por atividade</Txt>
-        <Muted size={13}>Só muda esta prévia. A agenda e os alertas continuam iguais.</Muted>
-        <Gap />
-        <Button title="Automática" small onPress={() => choose()} />
-        <ScrollView>
-          {Object.entries(activityGroups).map(([group, names]) => <View key={group}>
-            <Gap h={20} /><Muted size={13}>{group}</Muted>
-            {names.map(name => <Pressable key={name} accessibilityRole="button" aria-selected={selection === name} onPress={() => choose(name)}>
-              <Row style={{ minHeight: 48, borderBottomWidth: 1, borderColor: colors.border }}>
-                <Txt style={{ flex: 1 }}>{name}</Txt>
-                {selection === name && <Icon name="checkmark" />}
-              </Row>
-            </Pressable>)}
-          </View>)}
-        </ScrollView>
-      </Sheet>
-      <Gap h={24} />
-      {b && <Note title={activity ?? 'Agenda'} time={hm(b.start)} body={body} />}
-      <Gap h={10} />
-      <Gap h={20} />
-      <Button title={`Enviar notificação de teste (${cap.remaining} restantes)`} variant="outline" small onPress={sendTest} loading={sending} disabled={!b || !cap.allowed} />
-      <Muted size={12} center style={{ marginTop: 10 }}>{selection ? 'A prévia usa os registros de hoje. O teste exige um bloco atual ou futuro.' : 'O widget mostra o bloco atual ou o próximo em até 2 horas.'}</Muted>
-    </Screen>
-  );
+  const strength = useStore((s) => s.data.profile.me?.trainingType === 'musculacao');
+  const { block, activity } = widgetPreview(plan?.blocks ?? [], now.min, undefined, strength);
+  return <Screen>
+    <TopBar title="Prévia do widget" onBack={() => goBack('/conexoes')} />
+    {block || activity ? <ActivityContextCard block={block} activity={activity} now={now} /> : <>
+      <Txt size={20} weight="semibold">Nada nas próximas 2 horas</Txt><Gap />
+      <Button title="Abrir agenda" variant="outline" small onPress={() => router.push('/agenda')} /></>}
+    <Muted size={13} style={{ marginTop: 14 }}>O widget mostra a atividade de agora ou a próxima em até 2 horas.</Muted>
+  </Screen>;
 }

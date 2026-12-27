@@ -1,3 +1,5 @@
+import { useMealPlan } from '@/state/useMealPlan';
+import { balanceMeals } from '@/engines/mealBalance';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -13,7 +15,7 @@ import { colors } from '@/ui/theme';
 
 // Plano semanal (o mesmo cardápio diário, ajustável por troca) e lista de compras derivada para 7 dias.
 export default function Plano() {
-  const plan = useList('mealplan').sort((a, b) => a.timeMin - b.timeMin);
+  const plan = useMealPlan().sort((a, b) => a.timeMin - b.timeMin);
   const goals = useStore((s) => s.data.settings.main?.goals);
   const [edit, setEdit] = useState<PlannedMeal | null>(null);
   const [time, setTime] = useState('08:00');
@@ -29,6 +31,25 @@ export default function Plano() {
     setEdit(null);
   };
   const total = nutrientsOf(plan.flatMap((m) => m.option.items));
+  const [preview, setPreview] = useState(false);
+  const suggested = React.useMemo(() => goals ? balanceMeals(plan, goals) : plan, [goals, plan]);
+  const changes = suggested.filter((m, i) => m.option.id !== plan[i].option.id);
+  const after = nutrientsOf(suggested.flatMap(m => m.option.items));
+  const apply = () => {
+    const s = useStore.getState();
+    const day = s.data.blocks[todayISO()];
+    const before = changes.map(m => s.data.mealplan[m.id]);
+    changes.forEach(m => s.put('mealplan', m));
+    if (day) s.put('blocks', {...day, blocks:day.blocks.map(b => {
+      const meal = changes.find(m => 'meal-' + m.id === b.id);
+      return meal && b.status === 'pendente' ? {...b, subtitle:nutrientsOf(meal.option.items).kcal + ' kcal'} : b;
+    })});
+    s.showToast('Cardápio atualizado. Registros anteriores mantidos.', () => {
+      before.forEach(m => s.put('mealplan',m));
+      if (day) s.put('blocks', day);
+    });
+    setPreview(false);
+  };
   const shopping = new Map<string, { name: string; grams: number }>();
   for (const m of plan) for (const it of m.option.items) {
     const cur = shopping.get(it.food.id) ?? { name: it.food.name, grams: 0 };
@@ -43,7 +64,23 @@ export default function Plano() {
         <Txt size={20} weight="semibold" num>{fmtInt(total.kcal)} kcal <Muted num>/ meta {fmtInt(goals?.kcal ?? 0)}</Muted></Txt>
         <Muted num size={13}>{Math.round(total.proteinG)}g P · {Math.round(total.carbsG)}g C · {Math.round(total.fatG)}g G</Muted>
       </Card>
+      {!!changes.length && <Button title="Comparar combinações" small variant="outline" style={{marginTop:12}} onPress={()=>setPreview(true)} />}
+      <Sheet visible={preview} onClose={()=>setPreview(false)}>
+        <Txt size={22} weight="semibold">Trocas no cardápio diário</Txt>
+        <Muted style={{marginVertical:10}}>A combinação aproxima o conjunto das quatro metas. Uma medida isolada pode se afastar. Os horários e o diário permanecem iguais.</Muted>
+        {(['kcal','proteinG','carbsG','fatG'] as const).map((k,i)=><Row key={k} style={{paddingVertical:5}}>
+          <Txt style={{flex:1}}>{['Calorias','Proteína (g)','Carbo (g)','Gordura (g)'][i]}</Txt>
+          <Txt num>{Math.round(total[k])} → {Math.round(after[k])} · meta {Math.round(goals?.[k] ?? 0)}</Txt>
+        </Row>)}
+        {changes.map(m => <View key={m.id} style={{marginTop:12}}>
+          <Txt weight="semibold">{m.title}</Txt>
+          <Muted>{plan.find(x=>x.id===m.id)?.option.title} → {m.option.title}</Muted>
+        </View>)}
+        <Gap /><Button title="Aplicar trocas" disabled={!changes.length} onPress={apply} />
+        <Button title="Manter como está" variant="ghost" onPress={()=>setPreview(false)} />
+      </Sheet>
       <Gap />
+      <Muted size={13}>Os filtros consideram os ingredientes cadastrados. Em caso de alergia, confira também rótulos e preparo.</Muted>
       {plan.map((m) => (
         <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={`Editar ${m.title}`} onPress={() => open(m)} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.border }}>
           <Row><Txt weight="semibold" num style={{ width: 56 }}>{hm(m.timeMin)}</Txt><Txt weight="semibold" style={{ flex: 1 }}>{m.title}</Txt><Muted num>{fmtInt(nutrientsOf(m.option.items).kcal)} kcal</Muted><Icon name="chevron-forward" size={16} color={colors.textDim} /></Row>

@@ -18,7 +18,7 @@ export function fmtDur(min: number): string {
   const t = Math.max(0, Math.round(min));
   const h = Math.floor(t / 60);
   const m = t % 60;
-  return h === 0 ? `${m}m` : `${h}h ${String(m).padStart(2, '0')}m`;
+  return h === 0 ? `${m} min` : m ? `${h}h ${String(m).padStart(2, '0')}m` : `${h}h`;
 }
 
 /** Peso com 1 casa e vírgula: 70 → '70,0 kg'. */

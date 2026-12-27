@@ -48,7 +48,7 @@ export async function applyProposal(proposal: Proposal, level: Access, confirmed
     const blocks = [...plan.blocks, { ...block, id: newId() }].sort((a, b) => a.start - b.start);
     return save('blocks', { ...plan, blocks }, 'Estudo incluído em Hoje.');
   }
-  if (!modules.dieta) throw Error('Ative a alimentação no perfil.');
+  if (!modules.dieta) throw Error('Ligue Alimentação em Áreas e metas.');
   if (proposal.kind === 'water') {
     const ml = proposal.ml;
     if (!Number.isInteger(ml) || ml < 1 || ml > 2000) throw Error('Confira a quantidade de água.');

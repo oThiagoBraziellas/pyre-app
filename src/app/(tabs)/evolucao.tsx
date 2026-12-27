@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { bests } from '@/engines';
 import { onePerDate, weightsByDate } from '@/engines/health';
+import { savePrefs } from '@/state/prefs';
 import { useList, useStore } from '@/state/store';
 import { addDays, dur, fmt1, fmtInt, weekOf } from '@/state/time';
 import { Hub, LinkRow } from '@/ui/layout/Hub';
@@ -13,6 +14,7 @@ import { ExerciseThumb } from '@/ui/figure';
 import { Constancia } from '@/ui/Constancia';
 import { Tally } from '@/ui/Marca';
 import { Palco } from '@/ui/Palco';
+import { SwitchRow } from '@/ui/settings';
 import { colors } from '@/ui/theme';
 
 const PERIODS = [[7, '7 dias'], [30, '30 dias'], [90, '3 meses'], [365, '1 ano']] as const;
@@ -66,7 +68,7 @@ export default function Evolucao() {
 
   return <Hub title="Evolução" main={<>
     {on?.treino ? <>
-      <Palco move={year ? 'vencer' : 'terra'} title={year ? `${year} ${year === 1 ? 'treino' : 'treinos'} em ${date.slice(0, 4)}` : 'O primeiro é o mais difícil'} note={streak.weeks ? `${streak.weeks} ${streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : undefined}
+      <Palco move={year ? 'vencer' : 'terra'} title={year ? `${year} ${year === 1 ? 'treino' : 'treinos'} em ${date.slice(0, 4)}` : 'Nenhum treino neste ano'} note={streak.weeks ? `${streak.weeks} ${streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : undefined}
         bottom={year ? <View style={{ marginTop: 14 }}><Tally n={year} width={290} size={22} color={colors.onPrimary} /></View> : null} />
       <Muted size={14} style={{ marginVertical: 12 }}>{streak.forgiven ? 'Uma semana parada foi perdoada e a sequência continua.' : `Meta: ${goal} dias por semana. Uma falha a cada quatro semanas não quebra a sequência.`}</Muted>
       {bars.some((x) => x.value) ? <Card><BarChart bars={bars} goal={goal} height={210} /></Card> : null}
@@ -87,6 +89,7 @@ export default function Evolucao() {
         <Txt weight="semibold" style={{ flex: 1 }}>{name}</Txt><Txt size={20} num>{fmt1(b.weightKg)} kg<Muted size={13}> × {b.reps}</Muted></Txt></Row>)}</> : null}
     {tracking ? <><Gap h={24} /><Constancia date={date} entries={[done.map((s) => s.date), studies.map((s) => s.date), habits]} /></> : null}
     <Section title="Detalhes" />
+    <SwitchRow label="Sequências e pontos" note="Mostra sua constância por área nesta tela" value={!!tracking} onChange={(enabled) => savePrefs({ settings: { constancia: { ...useStore.getState().data.settings.main?.constancia, enabled } } })} />
     <LinkRow title="Peso" note={weight ? `${fmt1(weight.kg)} kg no último registro` : 'Registrar o primeiro peso'} icon="trending-up-outline" to="/progresso" />
     <LinkRow title="Desafios" note="Metas com prazo, contadas sozinhas" icon="flag-outline" to="/desafios" />
     <LinkRow title="Medidas" note="Cintura, braço, coxa e outras" icon="body-outline" to="/medidas" />

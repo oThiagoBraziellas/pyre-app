@@ -4,7 +4,7 @@
  * 2. Pendentes que começam em ≥ agora e não colidem com o que já está ocupado (fixos, feitos,
  *    em andamento, trabalho e pendentes mantidos antes, por ordem de início) ficam.
  * 3. Os demais pendentes são realocados por prioridade desc, depois início original, depois id,
- *    no primeiro espaço livre ≥ agora (arredondado a 5 min), com `bufferMin` de folga entre
+ *    no espaço livre mais perto do original, ou no primeiro ≥ agora se o horário já passou (5 em 5 min), com `bufferMin` de folga entre
  *    blocos, dentro de [acordar, deitar). Treino tenta primeiro a janela de treino.
  * 4. O que não cabe vai para `overflow` e permanece com o horário original na lista.
  * `moves` só lista blocos cujo início mudou. `blocks` sai ordenado por início e id.
@@ -26,9 +26,13 @@ function place(dur: number, free: Interval[], from: number, within?: Interval): 
   return null;
 }
 
+/** Quem ainda está no futuro vai para o lugar livre mais perto do horário original. */
+const near = (dur: number, free: Interval[], want: number): number | null =>
+  free.map((f) => { const s = ceil5(Math.max(f.start, Math.min(want, f.end - dur))); return s + dur <= f.end ? s : ceil5(f.start) + dur <= f.end ? ceil5(f.start) : null; })
+    .filter((s) => s !== null).sort((a, b) => Math.abs(a - want) - Math.abs(b - want) || a - b)[0] ?? null;
+
 export function replan(blocks: Block[], windows: ProtectedWindows, nowMin: number, bufferMin = 10): ReplanResult {
-  const occupied: Interval[] = [];
-  if (windows.work) occupied.push(windows.work);
+  const occupied: Interval[] = [windows.work ?? []].flat();
   const result = new Map<string, Block>();
   const pending: Block[] = [];
   for (const b of blocks) {
@@ -54,7 +58,7 @@ export function replan(blocks: Block[], windows: ProtectedWindows, nowMin: numbe
     const free = freeWindows({ ...windows, work: undefined }, padded, nowMin);
     let s: number | null = null;
     if (b.kind === 'treino' && windows.training) s = place(b.durationMin, free, nowMin, windows.training);
-    if (s === null) s = place(b.durationMin, free, nowMin);
+    if (s === null) s = b.start >= nowMin ? near(b.durationMin, free, b.start) : place(b.durationMin, free, nowMin);
     if (s === null) {
       overflow.push({ blockId: b.id, title: b.title });
       result.set(b.id, b);

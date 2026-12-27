@@ -45,7 +45,7 @@ export interface Block {
   status: 'pendente' | 'feito' | 'em_andamento' | 'pulado';
   priority: number; // maior = mais importante
 }
-export interface ProtectedWindows { work?: Interval; training?: Interval; bedtimeMin: number; wakeMin: number }
+export interface ProtectedWindows { work?: Interval | Interval[]; training?: Interval; bedtimeMin: number; wakeMin: number }
 export interface ReplanMove { blockId: string; title: string; before: number; after: number }
 export interface ReplanResult { moves: ReplanMove[]; overflow: { blockId: string; title: string }[]; blocks: Block[] }
 

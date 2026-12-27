@@ -6,7 +6,6 @@ import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmt1, todayISO } from '@/state/time';
 import { LineChart } from '@/ui/charts';
 import { Button, Card, Field, Gap, Muted, Row, Screen, Sheet, TopBar, Txt } from '@/ui/components';
-import { PyreEmpty } from '@/ui/mascot';
 import { goBack } from '@/ui/nav';
 import { colors } from '@/ui/theme';
 
@@ -26,7 +25,7 @@ export default function Medidas() {
   return (
     <Screen footer={<Button title="Anotar medidas" icon="add" onPress={start} />}>
       <TopBar scene="balanca" title="Medidas" note="Em centímetros, sempre no mesmo ponto do corpo" onBack={() => goBack('/evolucao')} />
-      {!list.length ? <PyreEmpty move="balanca">A fita métrica mostra mudanças que a balança não vê. Uma vez por mês já basta.</PyreEmpty> : PARTS.map(([k, label]) => {
+      {!list.length ? <Muted style={{ marginTop: 18 }}>Nenhuma medida ainda. Uma vez por mês já mostra a mudança.</Muted> : PARTS.map(([k, label]) => {
         const points = list.flatMap((m) => m.cm[k] !== undefined ? [m.cm[k]!] : []);
         if (!points.length) return null;
         const last = points[points.length - 1]; const diff = last - points[0];

@@ -31,7 +31,7 @@ export default function Login() {
   const params = useLocalSearchParams<{ mode?: string }>();
   const kept = useStore((s) => s.data.profile.me);
   const { signIn, setAuth, setOnboarded, showToast: toast } = useStore.getState();
-  const [mode, setMode] = useState<Mode>(params.mode === 'criar' ? 'criar' : 'entrar');
+  const [mode, setMode] = useState<Mode>(params.mode === 'criar' || params.mode === 'esqueci' ? params.mode : 'entrar');
   const [name, setName] = useState(kept?.name ?? '');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
@@ -46,7 +46,7 @@ export default function Login() {
   const submit = async () => {
     if (busy || !apiConfigured()) return;
     const e = email.trim().toLowerCase();
-    if (mode === 'criar' && !name.trim()) return setErr('Como a gente te chama?');
+    if (mode === 'criar' && !name.trim()) return setErr('Informe seu nome.');
     if (!EMAIL_RE.test(e)) return setErr('Confira o endereço de e-mail.');
     if (mode === 'esqueci') {
       setErr(null); setBusy(true);
@@ -65,18 +65,18 @@ export default function Login() {
       const sync = await syncNow();
       const ready = !!useStore.getState().data.profile.me;
       // Sem baixar os dados da conta, começar do zero apagaria o que já existe nela.
-      if (!sync.ok && !ready && mode === 'entrar') { setAuth(null); return setErr('Entrei, mas não consegui baixar seus dados. Confira a internet e tente de novo.'); }
+      if (!sync.ok && !ready && mode === 'entrar') { setAuth(null); return setErr('Não deu para baixar os dados da sua conta. Confira a internet e tente de novo.'); }
       if (!sync.ok) toast(sync.message);
       if (ready) setOnboarded(true);
-      router.replace(ready ? '/inicio' : '/onboarding');
+      router.replace(ready ? '/hoje' : '/onboarding');
     } catch (x) {
       const m = x instanceof ApiError && x.code === 'rede' ? 'Sem conexão. Para entrar é preciso internet.' : x instanceof Error ? x.message : 'Falha ao entrar.';
       setErr(m);
     } finally { setBusy(false); }
   };
 
-  const title = mode === 'esqueci' ? 'Esqueceu a senha?' : mode === 'criar' ? 'Faça sua carteirinha' : 'Bem-vindo de volta';
-  const sub = mode === 'esqueci' ? 'A gente manda um link para criar outra.' : mode === 'criar' ? 'Leva um minuto. Depois o app é todo seu.' : 'Passe o cartão e entre.';
+  const title = mode === 'esqueci' ? 'Esqueceu a senha?' : mode === 'criar' ? 'Criar conta' : 'Entrar';
+  const sub = mode === 'esqueci' ? 'Enviamos um link para criar outra.' : mode === 'criar' ? 'Para guardar seu plano e seus registros.' : 'Use o e-mail e a senha da sua conta.';
 
   return (
     <Screen>
@@ -92,7 +92,7 @@ export default function Login() {
         <Gap h={18} />
         <Button title="Voltar para entrar" variant="outline" onPress={() => go('entrar')} />
       </>) : (<>
-        {mode === 'criar' ? <><Field label="Seu nome" value={name} onChangeText={setName} placeholder="Como te chamamos?" autoFocus words /><Gap h={10} /></> : null}
+        {mode === 'criar' ? <><Field label="Seu nome" value={name} onChangeText={setName} placeholder="Seu nome" autoFocus words /><Gap h={10} /></> : null}
         <Field label="E-mail" value={email} onChangeText={setEmail} placeholder="E-mail" keyboardType="email-address" autoFocus={mode !== 'criar'} onSubmit={mode === 'esqueci' ? submit : undefined} />
         {mode !== 'esqueci' && (<>
           <Gap h={10} />

@@ -24,22 +24,21 @@ export default function CorridaResumo() {
   const m = run.metrics;
   return (
     <Screen style={{ width: '100%', maxWidth: 720, alignSelf: 'center' }}>
-      <TopBar scene="corrida" title="Corrida" note={longDate(run.date)} onBack={() => goBack('/treino')} right={
+      <TopBar scene="corrida" title="Corrida" note={run.manual ? `${longDate(run.date)} · anotada por você` : longDate(run.date)} onBack={() => goBack('/treino')} right={
         <IconButton name="trash-outline" label="Excluir corrida" onPress={() => { remove('runs', id); toast('Corrida excluída.', () => put('runs', run)); goBack('/treino'); }} />} />
       {run.points.length > 1 ? <Reveal><View style={{ height: 330, borderRadius: radius.sheet, overflow: 'hidden' }}><RouteMap points={run.points} /></View></Reveal> : null}
       <Row style={{ minHeight: 150, gap: 8, marginTop: 8 }}>
         <View style={{ flex: 1 }}><Txt size={72} num>{km(shown)}</Txt><Muted size={18} num>{run.goalKm ? `de ${run.goalKm} km` : 'km'}</Muted></View>
         <PyreHero mood="feliz" size={140} />
       </Row>
-      <Button title="Tempo provável em outras distâncias" variant="ghost" small onPress={() => router.push('/treino/ritmos')} />
+      <Button title="Tempo provável em outras distâncias" variant="ghost" small style={{ marginBottom: 12 }} onPress={() => router.push('/treino/ritmos')} />
       <Metric label="Tempo em movimento" value={mmss(m.activeSec)} />
       <Metric label="Ritmo médio" value={paceLabel(m.paceSec)} unit="/km" />
-      <Metric label="Subida" value={String(m.climbM)} unit="m" />
+      {run.manual ? null : <Metric label="Subida" value={String(m.climbM)} unit="m" />}
       <Metric label="Gasto estimado" value={`~${m.kcal}`} unit="kcal" />
       {run.date === todayISO() ? <Button title="Publicar" icon="camera" variant="ghost" style={{ marginTop: 18 }} onPress={() => router.push('/publicar?kind=corrida' as never)} /> : null}
-      <Section title="Ritmo por quilômetro" />
-      <SplitBars splits={m.splits} />
-      <Muted size={13} style={{ marginTop: 18 }}>O gasto é uma estimativa pelo seu peso e não entra na conta da comida. O trajeto fica só na sua conta.</Muted>
+      {run.manual ? null : <><Section title="Ritmo por quilômetro" /><SplitBars splits={m.splits} /></>}
+      <Muted size={13} style={{ marginTop: 18 }}>O gasto é uma estimativa pelo seu peso e não entra na conta da alimentação.{run.manual ? '' : ' O trajeto fica só na sua conta.'}</Muted>
     </Screen>
   );
 }
