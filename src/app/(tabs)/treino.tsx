@@ -14,15 +14,15 @@ import { Note } from '@/ui/Marca';
 import { Palco } from '@/ui/Palco';
 import { useDayPlan, useNow } from '@/ui/hooks';
 import { Columns } from '@/ui/layout/Columns';
-import { HubBar } from '@/ui/layout/Hub';
+import { Actions, Grid, HubBar } from '@/ui/layout/Hub';
 import { MonthGrid } from '@/ui/MonthGrid';
 import { streakLabel, useTraining } from '@/ui/training';
 import { useRun } from '@/run/tracker';
-import { amount, exerciseByName, EXERCISES } from '@/state/catalog';
+import { amount, exerciseByName } from '@/state/catalog';
 import { MuscleMap } from '@/ui/MuscleMap';
 import { ExerciseThumb, ThumbStack } from '@/ui/figure';
 import { PyreEmpty } from '@/ui/mascot';
-import { Barra } from '@/ui/Ring';
+import { Aneis } from '@/ui/Ring';
 import { Reveal, useCount } from '@/ui/motion';
 import { colors, radius } from '@/ui/theme';
 
@@ -72,13 +72,13 @@ export default function Treino() {
   return (
     <Screen>
       <HubBar title="Treino" note={streak.weeks ? streakLabel(streak) : `${goal} dias por semana no plano`} />
-      <Barra items={[
+      <Aneis items={[
         { icon: 'calendar', label: 'Treinos', value: `${perWeek[0]}`, note: `de ${goal}`, part: perWeek[0] / goal },
         { icon: 'layers', label: 'Séries', value: `${sets}`, note: target.sets ? `de ${target.sets}` : undefined, part: sets / target.sets },
-        { icon: 'barbell', label: 'Carga', value: `${fmtInt(volume)} kg`, note: target.kg ? `de ${fmtInt(target.kg)}` : undefined, part: volume / target.kg },
-        { icon: 'time', label: 'Tempo', value: `${fmtInt(shownMin)} min`, note: target.min ? `de ${target.min}` : undefined, part: minutes / target.min },
+        { icon: 'barbell', label: 'Carga', value: fmtInt(volume), note: target.kg ? `de ${fmtInt(target.kg)} kg` : 'kg', part: volume / target.kg },
+        { icon: 'time', label: 'Tempo', value: fmtInt(shownMin), note: target.min ? `de ${target.min} min` : 'min', part: minutes / target.min },
       ]} />
-      {!done.length && !runs.length ? <Note style={{ marginTop: 14 }}>Conclua o primeiro treino para carregar as anilhas.</Note> : null}
+      {!done.length && !runs.length ? <Note style={{ marginTop: 14 }}>Conclua o primeiro treino para fechar os anéis.</Note> : null}
       <Gap h={20} />
       <Columns main={<>
         {day===now.date && <ContextDay area="treino" />}
@@ -89,7 +89,7 @@ export default function Treino() {
             <Txt size={22} weight="semibold">Retomar {templates.find((t) => t.id === s.templateId)?.title ?? s.title ?? 'treino'}</Txt>
           </Card>
         ))}
-        {!templates.length && !open.length ? <PyreEmpty move="terra" action="Escolher um programa" onAction={() => router.push('/treino/programas')}>Você ainda não tem fichas. Escolha um programa pronto ou monte a sua em Nova.</PyreEmpty> : null}
+        {!templates.length && !open.length ? <PyreEmpty move="terra" action="Escolher um programa" onAction={() => router.push('/treino/programas')}>Você ainda não tem fichas. Escolha um programa pronto ou monte a sua em Nova ficha.</PyreEmpty> : null}
         {shown && isTrainingDay && !open.some((s) => s.templateId === shown.id) ? (
           <Reveal><Palco move={exerciseByName(shown.exercises[0]?.name ?? '')?.key ?? 'agachamento'} title={shown.title} titleSize={38} art={176}
             note={`${day === now.date ? 'Hoje' : longDate(day)} · ${shown.exercises.reduce((n, e) => n + e.sets.length, 0)} séries · ~${shown.estMin} min`}
@@ -111,21 +111,17 @@ export default function Treino() {
         {variant && !doneToday && isTrainingDay ? <ListItem title={variant.kind === 'curta' ? `Versão de ${shown?.estMin} min` : 'Versão mais leve'} subtitle="Toque para voltar à ficha completa"
           onPress={() => plan && putWithUndo('blocks', { ...plan, variant: undefined, blocks: plan.blocks.map((b) => b.id === pending?.id && template ? { ...b, ...trainBlock(template) } : b) }, 'Ficha completa de volta.')} /> : null}
         <Gap h={12} />
-        <Section title="Minhas fichas" right={<Button title="Nova" icon="add" variant="ghost" small onPress={() => router.push('/treino/ficha/novo')} />} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 }}>{templates.map((t) => (
-          <View key={t.id} style={{ flexGrow: 1, flexBasis: '45%' }}><Press accessibilityRole="button" accessibilityLabel={`Abrir ficha ${t.title}`} onPress={() => router.push(`/treino/ficha/${t.id}`)}><Card style={{ minHeight: 150, padding: 14, justifyContent: 'space-between' }}>
-            <ThumbStack max={3} names={t.exercises.map((e) => e.name)} size={44} />
-            <View style={{ marginTop: 10 }}><Txt size={23} weight="display" numberOfLines={2}>{t.title}</Txt><Muted size={13} num>{t.exercises.length} exercícios · ~{t.estMin} min</Muted></View>
-          </Card></Press></View>
-        ))}</View>
-        <Gap h={12} />
-        <ListItem left={<Icon name="flash" />} title="Treino de agora" subtitle="Em casa ou na academia, no tempo que você tem" onPress={() => router.push('/treino/montar')} />
-        <ListItem left={<Icon name="navigate" />} title={running ? 'Voltar para a corrida' : 'Correr'} subtitle="Distância, ritmo e trajeto por GPS" onPress={() => router.push('/corrida')} />
-        <ListItem left={<Icon name="timer-outline" />} title="Intervalado" subtitle="Tabata e tempos do seu jeito" onPress={() => router.push('/treino/intervalo')} />
-        <ListItem left={<Icon name="trending-up" />} title="Passo a passo" subtitle="Flexão, barra e parada de mão do zero" onPress={() => router.push('/treino/passos')} />
-        <ListItem left={<Icon name="heart-outline" />} title="Ritmos e batimentos" subtitle="Tempo provável de prova e zonas" onPress={() => router.push('/treino/ritmos')} />
-        <ListItem left={<Icon name="albums-outline" />} title="Programas" subtitle="Fichas prontas para usar" onPress={() => router.push('/treino/programas')} />
-        <ListItem left={<Icon name="search" />} title="Exercícios" subtitle={`${EXERCISES.length} com desenho e passo a passo`} onPress={() => router.push('/treino/biblioteca')} />
+        <Actions items={[['Nova ficha', 'add', '/treino/ficha/novo'], ['Treino de agora', 'flash', '/treino/montar'], ['Exercícios', 'search', '/treino/biblioteca']]} />
+        <Section title="Minhas fichas" />
+        <Grid>{templates.map((t) => (
+          <Press key={t.id} accessibilityRole="button" accessibilityLabel={`Abrir ficha ${t.title}`} onPress={() => router.push(`/treino/ficha/${t.id}`)}><Card style={{ minHeight: 150, padding: 14, justifyContent: 'space-between' }}>
+            <ThumbStack max={3} names={t.exercises.map((e) => e.name)} size={46} />
+            <View style={{ marginTop: 10 }}><Txt size={18} weight="bold" numberOfLines={2}>{t.title}</Txt><Muted size={13} num>{t.exercises.length} exercícios · ~{t.estMin} min</Muted></View>
+          </Card></Press>
+        ))}</Grid>
+        <Section title="Mais treinos" />
+        <Actions items={[[running ? 'Voltar para a corrida' : 'Correr', 'navigate', '/corrida'], ['Intervalado', 'timer', '/treino/intervalo'], ['Programas', 'albums-outline', '/treino/programas'],
+          ['Passo a passo', 'trending-up', '/treino/passos'], ['Ritmos e batimentos', 'heart', '/treino/ritmos']]} />
 
         <Section title="Recuperação" />
         <Card><MuscleMap heat={fresh} />

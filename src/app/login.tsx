@@ -4,7 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ApiError, apiConfigured, auth } from '@/integration/api';
 import { syncNow } from '@/integration/sync';
 import { useStore } from '@/state/store';
-import { Button, Field, Gap, Icon, Muted, Screen, IconButton, Wordmark, Row, Txt } from '@/ui/components';
+import { Button, Field, Gap, Icon, Muted, Row, Txt } from '@/ui/components';
+import { Entrada } from '@/ui/Cartaz';
 import { colors } from '@/ui/theme';
 
 type Mode = 'entrar' | 'criar' | 'esqueci';
@@ -79,17 +80,14 @@ export default function Login() {
 
   const title = sent ? 'Confira seu e-mail' : mode === 'esqueci' ? 'Recuperar senha' : mode === 'criar' ? 'Criar conta' : 'Entrar';
   return (
-    <Screen style={{flexGrow:1, width:'100%', maxWidth:460, alignSelf:'center', paddingTop:16}}>
-      <Row style={{justifyContent:'space-between',marginLeft:-10}}>
-      <IconButton name="chevron-back" label="Voltar" onPress={() => {
-        if (busy) return;
-        if (mode === 'esqueci') return go('entrar');
-        if (router.canGoBack()) router.back(); else router.replace('/welcome');
-      }} /><Wordmark /></Row>
-      <Gap h={mode==='criar'?22:48}/>
-      <Txt size={42} weight="bold" accessibilityRole="header" style={{letterSpacing:-1.6}}>{title}</Txt>
+    <Entrada onBack={() => {
+      if (busy) return;
+      if (mode === 'esqueci') return go('entrar');
+      if (router.canGoBack()) router.back(); else router.replace('/welcome');
+    }}>
+      <Txt size={32} weight="bold" accessibilityRole="header">{title}</Txt>
       {mode==='esqueci' && !sent ? <Muted style={{marginTop:10}}>Enviaremos um link para você escolher uma nova senha.</Muted> : null}
-      <Gap h={26}/>
+      <Gap h={20}/>
       {!apiConfigured() ? (
         <Muted>O acesso à conta está indisponível nesta versão.</Muted>
       ) : sent ? (<>
@@ -115,13 +113,13 @@ export default function Login() {
         </>)}
         {err ? <Txt accessibilityRole="alert" color={colors.danger} style={{ marginTop: 10 }}>{err}</Txt> : null}
         <Gap h={26} />
-        <Button title={mode === 'entrar' ? 'Entrar na conta' : mode === 'criar' ? 'Criar conta' : 'Enviar link'} onPress={submit} loading={busy}
+        <Button variant="light" title={mode === 'entrar' ? 'Entrar na conta' : mode === 'criar' ? 'Criar conta' : 'Enviar link'} onPress={submit} loading={busy}
           disabled={busy} />
         <Gap h={14} />
 
         {mode === 'entrar' && <Button title="Ainda não tenho conta" variant="outline" small onPress={() => go('criar')} plain />}
         {mode === 'criar' && <Button title="Já tenho conta" variant="outline" small onPress={() => go('entrar')} plain />}
       </>)}
-    </Screen>
+    </Entrada>
   );
 }

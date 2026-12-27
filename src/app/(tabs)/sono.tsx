@@ -69,9 +69,9 @@ export default function Sono() {
   return (
     <Screen>
       <HubBar title="Sono" note={st.night ? `${dur(st.night.minutes)} na última noite` : undefined} />
-      <ContextDay area="sono" />
       <Palco move="dormir" title={conflict ? 'Horários em conflito' : early ? `Hoje, deite às ${hm(early.bed)}` : `Deitar às ${hm(settings.bedtimeMin)}`} note={conflict ? 'Confira sua agenda antes de planejar o sono' : `Acordar às ${hm(early?.wake ?? settings.wakeMin)}`} art={176} />
       <Gap h={14} />
+      <ContextDay area="sono" />
       <Reveal><Card style={{ overflow: 'hidden', padding: 22 }}>
       {st.night ? <>
         <Txt size={48} num>{dur(st.night.minutes)}</Txt>

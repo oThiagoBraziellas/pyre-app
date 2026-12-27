@@ -61,16 +61,16 @@ export function Choices<T extends string | number>({ items, value, onChange }: {
   const tap = useTapFeedback();
   return <View accessibilityRole="radiogroup" style={{ gap: 8 }}>{items.map(([id, label]) => { const on = id === value; return (
     <Press key={String(id)} accessibilityRole="radio" aria-checked={on} onPress={() => { tap(); onChange(id); }}
-      style={{ minHeight: 50, paddingHorizontal: 16, borderRadius: radius.md, justifyContent: 'center', backgroundColor: on ? colors.accent : colors.surface3 }}>
-      <Txt size={16} weight="semibold" num>{label}</Txt></Press>); })}</View>;
+      style={{ minHeight: 50, paddingHorizontal: 16, borderRadius: radius.md, justifyContent: 'center', backgroundColor: on ? colors.text : colors.surface3 }}>
+      <Txt size={16} weight="semibold" num color={on ? colors.bg : colors.text}>{label}</Txt></Press>); })}</View>;
 }
 export function Picks<T extends string | number>({ items, value, onChange, max }: { items: readonly (readonly [T, string, string?])[]; value: readonly T[]; onChange: (v: T[]) => void; max?: number }) {
   const tap = useTapFeedback();
   return <Row style={{ gap: 8, flexWrap: 'wrap' }}>{items.map(([id, label, name]) => { const on = value.includes(id); return (
     <Press key={String(id)} accessibilityRole="checkbox" accessibilityLabel={name ?? label} aria-checked={on} aria-disabled={!on && !!max && value.length >= max}
       onPress={() => { if (!on && max && value.length >= max) return; tap(); onChange(on ? value.filter((x) => x !== id) : [...value, id]); }}
-      style={{ minHeight: 46, minWidth: 46, paddingHorizontal: 12, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.accent : colors.surface3 }}>
-      <Txt size={15} weight="semibold">{label}</Txt></Press>); })}</Row>;
+      style={{ minHeight: 46, minWidth: 46, paddingHorizontal: 12, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.text : colors.surface3 }}>
+      <Txt size={15} weight="semibold" color={on ? colors.bg : colors.text}>{label}</Txt></Press>); })}</Row>;
 }
 
 /** Só aparece quando há algo parado de verdade. Funciona fora de Configurações. */

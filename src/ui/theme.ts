@@ -2,10 +2,10 @@
 // Preto, branco e um azul só. Nada de brilho nem degradê.
 export const colors = {
   bg: '#000000',
-  surface: '#11141B',
-  surface2: '#171B24',
-  surface3: '#222225',
-  border: '#242A36',
+  surface: '#151517',
+  surface2: '#1C1C1F',
+  surface3: '#29292D',
+  border: '#26262A',
   borderStrong: '#3C3C42',
   glass: 'rgba(15,15,17,0.92)', // painel sobre o mapa (na web fica mais translúcido, com desfoque)
   accent: '#155CEF', // ação principal, agora e progresso; texto em cima usa onPrimary
@@ -18,7 +18,7 @@ export const colors = {
   onLight: '#000000', // sobre o branco
 } as const;
 
-export const radius = { sm: 8, md: 12, lg: 16, sheet: 22, pill: 999 } as const;
+export const radius = { sm: 8, md: 12, lg: 16, card: 20, sheet: 24, pill: 999 } as const;
 
 export const font = {
   regular: 'Figtree_400Regular',

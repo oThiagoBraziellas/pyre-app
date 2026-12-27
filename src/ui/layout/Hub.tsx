@@ -1,9 +1,10 @@
 import React from 'react';
 import { router } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
-import { Icon, IconButton, ListItem, Muted, Row, Screen, Txt, type IconName } from '../components';
-import { colors } from '../theme';
+import { Card, Icon, IconButton, ListItem, Muted, Press, Row, Screen, Txt, type IconName } from '../components';
+import { colors, radius } from '../theme';
 import { Reveal } from '../motion';
+import { Figure, type ArtKey } from '../figure';
 import { Columns } from './Columns';
 import { useSocial } from '../social/state';
 import { QuickMenu } from '../QuickMenu';
@@ -31,4 +32,24 @@ export function Hub({ title, main, detail }: { title: string; main: React.ReactN
 
 export function LinkRow({ icon, title, note, to }: { icon: IconName; title: string; note?: string; to: string }) {
   return <ListItem left={<Icon name={icon} color={colors.textMuted} />} title={title} subtitle={note} onPress={() => router.push(to as never)} />;
+}
+
+/** Duas colunas; sozinho na linha, o cartão não estica. */
+export const Grid = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+  {React.Children.toArray(children).map((c, i) => <View key={i} style={{ flexGrow: 1, flexBasis: '45%', maxWidth: '49%' }}>{c}</View>)}
+</View>;
+
+/** Cartão com um adesivo em cima e o dado embaixo. */
+export function StickerCard({ art, over, title, note, to }: { art: ArtKey | React.ReactElement; over?: string; title: string; note?: string; to: string }) {
+  return <Card style={{ minHeight: 178, padding: 14, gap: 10, justifyContent: 'space-between' }} onPress={() => router.push(to as never)}>
+    {typeof art === 'string' ? <Figure move={art} size={88} speed={0} /> : art}
+    <View>{over ? <Muted size={13} weight="medium">{over}</Muted> : null}<Txt size={title.length > 13 ? 16 : 19} weight="bold">{title}</Txt>{note ? <Muted size={13} num>{note}</Muted> : null}</View>
+  </Card>;
+}
+
+/** Ações curtas da área, três por linha. */
+export function Actions({ items }: { items: (readonly [string, IconName, string])[] }) {
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{items.map(([title, icon, to]) => <Press key={title} box={{ flexGrow: 1, flexBasis: '30%' }} accessibilityRole="button" onPress={() => router.push(to as never)}
+    style={{ flexGrow: 1, minHeight: 78, borderRadius: radius.card, backgroundColor: colors.surface, padding: 8, gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+    <Icon name={icon} size={22} /><Txt size={13} weight="semibold" center>{title}</Txt></Press>)}</View>;
 }

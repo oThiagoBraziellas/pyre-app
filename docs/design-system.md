@@ -41,3 +41,13 @@ Decisões do Thiago em 26/12/2026: identidade própria (nada de parecer cópia d
 
 ## Atualização de 27/12 • VISUAL-05
 Prevalece sobre instruções conflitantes acima. Nas cenas cotidianas usar os vetores de src/ui/figure/scenes.tsx. Reservar anatomia para movimento e treino, sem aplicar tintColor à base colorida. Palco sem anilha giratória ou toque decorativo. Formulários de acesso sem ilustração. Cards do resumo pessoal priorizam o nome, o dado e a ação. Ver docs/Visual-05.md.
+
+## Cartaz (27/12, escolha do Thiago)
+Prevalece sobre tudo acima, inclusive a VISUAL-05.
+- Entrada (`src/ui/Cartaz.tsx`): boas-vindas, login e nova senha abrem com o pôster azul "SEU RITMO". Treino, prato, livro e lua aparecem juntos: o PYRE não é só treino.
+- Desenhos: corpo branco, contorno preto e sombra azul-clara, sem círculo em volta. Vale para os exercícios (`scripts/print-art.cjs`) e para os objetos (`scenes.tsx`).
+- Ícones cheios em `src/ui/icons.ts`, traçados do Phosphor (MIT). Comandos (voltar, mais, fechar) em traço grosso.
+- Anéis ligados (`Aneis`, em `Ring.tsx`) no topo das abas, no lugar da barra de anilhas. Com letra grande do sistema viram lista.
+- Atalhos em blocos (`Actions`), fichas e áreas em grade de duas colunas (`Grid`, `StickerCard`). Cartão sem borda.
+- Escolha marcada fica branca com texto preto. Azul é da ação principal e do cartão do momento.
+- Barra inferior só com ícones e nome acessível.

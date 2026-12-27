@@ -137,14 +137,14 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
 
   const choice = <T extends string>(items: [T, string, ArtKey][], value: T, save: (v: T) => Partial<Setup>) => <View accessibilityRole="radiogroup" style={{ gap: 9 }}>{items.map(([id, label, art], i) => { const on = id === value && answered; return (
     <Reveal key={id} i={i} from="direita"><Press accessibilityRole="radio" aria-checked={on} onPress={() => { tap(); advance(save(id), 420); }}
-      style={{ minHeight: items.length > 4 ? 70 : 82, paddingLeft: 18, paddingRight: 8, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: on ? colors.accent : colors.surface2 }}>
-      <Txt size={18} weight="semibold" style={{ flex: 1 }}>{label}</Txt>{on ? <Tick color={colors.onPrimary} /> : null}
+      style={{ minHeight: items.length > 4 ? 70 : 82, paddingLeft: 18, paddingRight: 8, borderRadius: radius.card, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: on ? colors.text : colors.surface }}>
+      <Txt size={17} weight="semibold" color={on ? colors.onLight : colors.text} style={{ flex: 1 }}>{label}</Txt>{on ? <Tick color={colors.onLight} /> : null}
       {art === 'cardio' ? null : <Figure speed={on ? 1.8 : 0} move={art} size={items.length > 4 ? 60 : 72} />}
     </Press></Reveal>); })}</View>;
-  const many = (items: string[], value: string[], onChange: (v: string[]) => void, label = (s: string) => s) => <Row style={{ gap: 9, flexWrap: 'wrap' }}>{items.map((k, i) => { const on = value.includes(k); return (
+  const many = (items: string[], value: string[], onChange: (v: string[]) => void, label = (s: string) => s) => <Row style={{ gap: 9, flexWrap: 'wrap', justifyContent: 'center' }}>{items.map((k, i) => { const on = value.includes(k); return (
     <Reveal key={k} i={i} from="escala"><Press accessibilityRole="checkbox" accessibilityLabel={label(k)} aria-checked={on} onPress={() => { tap(); onChange(on ? value.filter((x) => x !== k) : [...value, k]); }}
-      style={{ minHeight: 50, paddingHorizontal: 16, borderRadius: radius.md, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: on ? colors.accent : colors.surface2 }}>
-      <Icon name={on ? 'checkmark' : 'add'} size={18} color={on ? colors.onPrimary : colors.textMuted} /><Txt size={16} weight="semibold">{label(k)}</Txt></Press></Reveal>); })}</Row>;
+      style={{ minHeight: 50, paddingHorizontal: 16, borderRadius: radius.pill, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: on ? colors.text : colors.surface }}>
+      <Icon name={on ? 'checkmark' : 'add'} size={18} color={on ? colors.onLight : colors.textMuted} /><Txt size={16} weight="semibold" color={on ? colors.onLight : colors.text}>{label(k)}</Txt></Press></Reveal>); })}</Row>;
 
   const steps: Record<Exclude<StepKey, 'fim'>, Step> = {
     nome: { say: 'Oi! Eu sou o Pyre.', ask: 'Como eu te *chamo?*', art: 'entrar', error: name.trim() ? '' : 'Escreva seu nome.',
@@ -160,8 +160,8 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
     dias: { say: 'Entram no seu plano.', ask: 'Quais dias você *treina?*', art: 'agenda', go: 'Continuar', error: days.length ? (validTime(draft.trainAt) ? '' : 'Informe o horário no formato 19:00.') : 'Escolha pelo menos um dia.',
       body: <><Row style={{ gap: 6 }}>{DAYS.map(([d, label], i) => { const on = days.includes(d); return (
         <Reveal key={d} i={i} style={{ flex: 1 }}><Press accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={on} onPress={() => { tap(); set({ days: on ? days.filter((x) => x !== d) : [...days, d] }); }}
-          style={{ height: 84, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: on ? colors.accent : colors.surface2 }}>
-          <Txt size={14} weight="bold">{label}</Txt><Icon name={on ? 'barbell' : 'ellipse-outline'} size={18} color={on ? colors.onPrimary : colors.textDim} /></Press></Reveal>); })}</Row>
+          style={{ height: 84, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: on ? colors.text : colors.surface }}>
+          <Txt size={14} weight="bold" color={on ? colors.onLight : colors.text}>{label}</Txt><Icon name={on ? 'barbell' : 'ellipse-outline'} size={18} color={on ? colors.onLight : colors.textDim} /></Press></Reveal>); })}</Row>
         <Gap />{timeField('Começo às', draft.trainAt, (v) => set({ trainAt: v }))}</> },
     sexo: { say: 'Usado só na estimativa de energia.', ask: 'Qual sexo entra na *fórmula?*', art: 'cardio', mood: 'pensando', pick: true, body: choice(SEX, sex, (v) => ({ sex: v })) },
     idade: { say: 'Usada na estimativa de energia.', ask: 'Quantos anos você *tem?*', art: 'folga', error: inRange(age, 18, 100) && Number.isInteger(num(age)) ? '' : 'O PYRE é para maiores de 18 anos. Informe a idade em anos completos.',
@@ -185,7 +185,7 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
     estudo: { say: 'Reserva 50 minutos no seu dia.', ask: 'Que horas você *estuda?*', art: 'ler', error: validTime(draft.studyAt) ? '' : 'Informe o horário no formato 20:45.', body: timeField('Começo às', draft.studyAt, (v) => set({ studyAt: v })) },
     trabalho: { say: 'Nada é marcado em cima.', ask: 'Tem trabalho ou aula em *horário fixo?*', art: 'trabalhar', error: preview.error ?? '',
       body: <View style={{ gap: 10 }}><Row accessibilityRole="radiogroup" style={{ gap: 10 }}>{([[false, 'Não tenho'], [true, 'Tenho']] as const).map(([yes, label]) => { const on = !!draft.workStart === yes; return <Press key={label} box={{ flex: 1 }} accessibilityRole="radio" aria-checked={on} onPress={() => { tap(); set(yes ? { workStart: draft.workStart || '09:00', workEnd: draft.workEnd || '18:00' } : { workStart: '', workEnd: '' }); }}
-        style={{ minHeight: 60, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.accent : colors.surface2 }}><Txt size={17} weight="semibold">{label}</Txt></Press>; })}</Row>
+        style={{ minHeight: 60, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.text : colors.surface }}><Txt size={17} weight="semibold" color={on ? colors.onLight : colors.text}>{label}</Txt></Press>; })}</Row>
         {draft.workStart ? <><Reveal><Hora label="Começa às" value={draft.workStart} onChange={(v) => set({ workStart: v })} /></Reveal><Reveal i={1}><Hora label="Termina às" value={draft.workEnd} onChange={(v) => set({ workEnd: v })} /></Reveal></> : null}</View> },
   };
   const cur = at === 'fim' ? undefined : steps[at];
@@ -243,17 +243,17 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
         <Row style={{ paddingLeft: 8, paddingRight: 22, minHeight: 52, gap: 8 }}>
           {index > 0 || editing ? <IconButton label="Voltar" name="chevron-back" onPress={back} /> : <View style={{ width: 14 }} />}
           <Row accessible accessibilityRole="progressbar" accessibilityLabel={`Pergunta ${Math.min(index + 1, bars.length)} de ${bars.length}`} style={{ flex: 1, gap: 3 }}>
-            {bars.map((k, i) => <View key={k} style={{ flex: 1, height: i === index ? 14 : 8, borderRadius: 2, backgroundColor: i < index ? colors.accent : i === index ? colors.text : colors.surface3 }} />)}
+            {bars.map((k, i) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= index ? colors.text : colors.surface3 }} />)}
           </Row>
           {!index && !editing ? <Pressable accessibilityRole="button" onPress={leave} hitSlop={12}><Muted size={14}>Sair</Muted></Pressable> : null}
         </Row>
         <ScrollView ref={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 20, paddingBottom: 24 }}>
           <Slide key={at} dir={dir}>
-            {cur ? <><Row style={{gap:12,marginBottom:22}}>
-                {at==='areas' || at==='nome' ? <PyreFace mood={cur.mood ?? 'normal'} play size={72}/> : <Figure move={cur.art} size={80} speed={0}/>}
-                <Txt size={16} weight="medium" color={colors.textMuted} style={{flex:1}}>{cur.say}</Txt>
-              </Row>
-              <Txt size={width<360?26:31} weight="bold" accessibilityRole="header">{cur.ask.replace(/\*/g,'')}</Txt><Gap h={22} />{cur.body}{area && index === order.length - 1 ? <View style={{ marginTop: 24 }}>{offer}</View> : null}</> : <>
+            {cur ? <><View style={{ alignItems: 'center', gap: 6 }}>
+                {at === 'areas' || at === 'nome' ? <PyreFace mood={cur.mood ?? 'normal'} play size={104} /> : <Figure move={cur.art} size={124} speed={0.6} />}
+                <Muted size={15} center style={{ marginTop: 6 }}>{cur.say}</Muted>
+                <Txt size={width < 360 ? 25 : 29} weight="bold" center accessibilityRole="header">{cur.ask.replace(/\*/g, '')}</Txt>
+              </View><Gap h={22} />{cur.body}{area && index === order.length - 1 ? <View style={{ marginTop: 24 }}>{offer}</View> : null}</> : <>
               <Txt size={30} weight="bold" accessibilityRole="header">{first}, tudo certo?</Txt><Muted style={{ marginTop: 6, marginBottom: 20 }}>Confira suas escolhas antes de salvar.</Muted>
               {offer}
               <Carteira name={first} move={modules.treino ? figureFor({ trainingType: type, place: draft.place, priorityMuscles: muscles }) : modules.estudos ? 'ler' : 'vencer'} days={modules.treino ? days : []} stats={stats} />
@@ -263,7 +263,7 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
         </ScrollView>
         <View style={{ paddingHorizontal: 22, paddingTop: 10, paddingBottom: 14, gap: 4 }}>
           {error ? <Txt accessibilityRole="alert" size={14} color={colors.danger} style={{ marginBottom: 8 }}>{error}</Txt> : null}
-          {cur?.pick ? null : <Button testID="seguir" title={cur ? cur.go ?? 'Continuar' : 'Entrar no PYRE'} loading={saving} onPress={next} />}
+          {cur?.pick ? null : <Button testID="seguir" variant="light" title={cur ? cur.go ?? 'Continuar' : 'Entrar no PYRE'} loading={saving} onPress={next} />}
           {cur?.skip ? <Button title="Prefiro não dizer" variant="outline" small plain onPress={() => advance(cur.skip!())} /> : null}
         </View>
       </KeyboardAvoidingView>

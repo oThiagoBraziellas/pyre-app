@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
 import { bests } from '@/engines';
 import { onePerDate, weightsByDate } from '@/engines/health';
 import type { ModuleKey } from '@/state/models';
@@ -8,8 +7,9 @@ import { exerciseByName } from '@/state/catalog';
 import { consumedOn, templateForDay } from '@/state/plan';
 import { useList, useStore } from '@/state/store';
 import { dur, fmt1, hm, weekOf, weekdayOf } from '@/state/time';
-import { Icon, Button, Card, Gap, IconButton, Muted, Row, Section, Sheet, Toggle, Txt } from './components';
-import { Figure, type ArtKey } from './figure';
+import { Button, Gap, IconButton, Muted, Row, Section, Sheet, Toggle, Txt } from './components';
+import type { ArtKey } from './figure';
+import { Grid, StickerCard } from './layout/Hub';
 import { useNow, useSleepState } from './hooks';
 import { useTraining } from './training';
 import { colors } from './theme';
@@ -68,19 +68,7 @@ export function MyCards() {
   const up = (i: number) => { const n = [...ids]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; save(n); };
   return <View>
     <Section title="Resumo" right={<Button title="Personalizar" variant="ghost" small onPress={() => setEdit(true)} />} />
-    {chosen.length ? <View style={{gap:10,marginTop:6}}>
-      {chosen.map(c=><Card key={c.id} onPress={()=>router.push(c.to as never)} style={{padding:14}}>
-        <Row style={{gap:14}}>
-          <Figure move={c.art} size={68} speed={0}/>
-          <View style={{flex:1,gap:2}}>
-            <Txt size={14} weight="semibold" color={colors.accentSoft}>{c.name}</Txt>
-            <Txt weight="bold" size={c.value.length>16?19:24}>{c.value}</Txt>
-            <Muted size={13}>{c.note}</Muted>
-          </View>
-          <Icon name="chevron-forward" size={16} color={colors.textMuted}/>
-        </Row>
-      </Card>)}
-    </View> : <Muted>Escolha o que quer acompanhar.</Muted>}
+    {chosen.length ? <Grid>{chosen.map((c) => <StickerCard key={c.id} art={c.art} over={c.name} title={c.value} note={c.note} to={c.to} />)}</Grid> : <Muted>Escolha o que quer acompanhar.</Muted>}
     <Sheet visible={edit} onClose={() => setEdit(false)}>
       <Txt size={19} weight="semibold">Resumo</Txt><Muted size={14}>Escolha o que aparece e ajuste a ordem.</Muted><Gap h={8} />
       <ScrollView style={{ flexShrink: 1 }}>{[...chosen, ...off].map((c, i) => { const on = i < chosen.length; return <Row key={c.id} style={{ gap: 8, minHeight: 56, borderBottomWidth: 1, borderColor: colors.border }}>

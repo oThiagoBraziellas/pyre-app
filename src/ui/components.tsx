@@ -8,16 +8,17 @@ import {
   TextStyle, View, ViewProps, ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Svg, { Path } from 'react-native-svg';
+import { icons } from './icons';
 import { Image } from 'react-native';
 import { colors, digits, font, radius, tabular } from './theme';
 import { Palco } from './Palco';
 import { BarSpace } from './layout/bar';
 import type { ArtKey } from './figure';
 
-export type IconName = React.ComponentProps<typeof Ionicons>['name'];
+export type IconName = keyof typeof icons;
 export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: string }) {
-  return <Ionicons name={name} size={size} color={color} aria-hidden />;
+  return <Svg width={size} height={size} viewBox="0 0 256 256" aria-hidden><Path d={icons[name]} fill={color} /></Svg>;
 }
 
 // ——— Tipografia ———
@@ -40,8 +41,8 @@ export const Muted = (p: TxtProps) => <Txt color={colors.textMuted} {...p} />;
 // Título de grupo dentro da tela; `right` recebe a ação do grupo.
 export function Section({ title, right }: { title: string; right?: React.ReactNode }) {
   return (
-    <Row style={{ minHeight: sizes.hit, marginTop: 26, gap: 12 }}>
-      <Txt size={20} weight="bold" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
+    <Row style={{ minHeight: sizes.hit, marginTop: 22, marginBottom: 6, gap: 12 }}>
+      <Txt size={16} weight="semibold" color={colors.textMuted} accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
       {right}
     </Row>
   );
@@ -152,8 +153,8 @@ export function Button({ title, onPress, variant = 'primary', icon, iconRight, s
         onPress?.();
       }}
       style={{
-        backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: radius.md,
-        minHeight: small ? sizes.hit : 54, paddingHorizontal: small ? 14 : 20, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: radius.pill,
+        minHeight: small ? sizes.hit : 54, paddingHorizontal: small ? 16 : 22, alignItems: 'center', justifyContent: 'center',
         flexDirection: 'row', gap: 8, opacity: disabled ? opacity.disabled : 1,
       }}
     >
@@ -179,8 +180,8 @@ export function IconButton({ name, onPress, label, color, dot, size }: { name: I
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
   return (
     <Pressable disabled={!onPress} onPress={onPress} hitSlop={5} accessibilityRole={onPress ? 'button' : undefined} aria-selected={!!active}
-      style={{ backgroundColor: active ? colors.accent : colors.surface3, borderRadius: radius.sm, paddingHorizontal: 14, minHeight: 36, paddingVertical: 6, maxWidth: '100%', alignItems: 'center', justifyContent: 'center' }}>
-      <Txt size={13} weight="medium" color={active ? colors.onPrimary : colors.textMuted} num>{label}</Txt>
+      style={{ backgroundColor: active ? colors.text : colors.surface3, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 36, paddingVertical: 6, maxWidth: '100%', alignItems: 'center', justifyContent: 'center' }}>
+      <Txt size={13} weight="medium" color={active ? colors.onLight : colors.textMuted} num>{label}</Txt>
     </Pressable>
   );
 }
@@ -217,7 +218,7 @@ export function Field({ value, onChangeText, placeholder, keyboardType, secure, 
       accessibilityLabel={label ?? placeholder} value={value} onChangeText={onChangeText} placeholder={placeholder}
       placeholderTextColor={colors.textDim} keyboardType={keyboardType} secureTextEntry={secure && !shown} onSubmitEditing={onSubmit} multiline={multiline} maxLength={maxLength}
       autoFocus={autoFocus} autoCapitalize={words ? 'words' : 'none'}
-      style={{ backgroundColor: colors.surface, borderColor: focus?colors.accentSoft:colors.borderStrong, borderWidth: 1, borderRadius: radius.md, color: colors.text,
+      style={{ backgroundColor: colors.surface2, borderColor: focus?colors.accentSoft:colors.borderStrong, borderWidth: 1, borderRadius: radius.lg, color: colors.text,
         fontFamily: font.regular, fontSize: 16, paddingLeft: 16, paddingRight: secure ? 52 : 16, paddingVertical: 14, minHeight: multiline ? 110 : 50, textAlignVertical: multiline ? 'top' : 'center',
 }}
     />
@@ -257,7 +258,7 @@ export function ListItem({ title, subtitle, right, onPress, left }: {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: colors.border },
+  card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: 16 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border },
   round: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, borderTopColor: colors.border, borderTopWidth: 1, backgroundColor: colors.bg },

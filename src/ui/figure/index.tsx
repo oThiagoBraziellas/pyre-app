@@ -39,20 +39,19 @@ export function ExerciseFigure({ name, ...p }: Omit<React.ComponentProps<typeof 
   return e ? <Figure move={e.key} {...p} /> : null;
 }
 
-/** Miniatura: estampa em fundo neutro. */
+/** Miniatura: adesivo solto, sem moldura. */
 export function MoveThumb({ move, size = 62, style }: { move?: MoveKey; size?: number; style?: ViewStyle }) {
-  return <View aria-hidden style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, style]}>
-    {move ? <Image source={THUMBS[move]} fadeDuration={0} style={{ width: size * 0.84, height: size * 0.84 }} /> : null}
+  return <View aria-hidden style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}>
+    {move ? <Image source={THUMBS[move]} fadeDuration={0} style={{ width: size, height: size }} /> : null}
   </View>;
 }
 export const ExerciseThumb = ({ name, ...p }: { name: string; size?: number; style?: ViewStyle }) => <MoveThumb move={exerciseByName(name)?.key} {...p} />;
 
 /** Miniaturas empilhadas, com o que sobra em número. */
 export function ThumbStack({ names, size = 40, max = 3 }: { names: string[]; size?: number; max?: number }) {
-  const ring: ViewStyle = { borderWidth: 2, borderColor: colors.surface };
   return <Row>
-    {names.slice(0, max).map((n, i) => <ExerciseThumb key={n + i} name={n} size={size} style={{ ...ring, marginLeft: i ? -size * 0.3 : 0 }} />)}
-    {names.length > max ? <View style={{ ...ring, width: size, height: size, borderRadius: size / 2, marginLeft: -size * 0.3, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Txt size={12} weight="semibold">+{names.length - max}</Txt></View> : null}
+    {names.slice(0, max).map((n, i) => <ExerciseThumb key={n + i} name={n} size={size} style={{ marginLeft: i ? -size * 0.24 : 0 }} />)}
+    {names.length > max ? <View style={{ minWidth: 28, height: 28, paddingHorizontal: 5, borderRadius: 14, marginLeft: -size * 0.16, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}><Txt size={12} weight="bold" color={colors.onLight}>+{names.length - max}</Txt></View> : null}
   </Row>;
 }
 
