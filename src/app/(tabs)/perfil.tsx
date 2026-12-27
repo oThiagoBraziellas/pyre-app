@@ -4,7 +4,7 @@ import { useStore } from '@/state/store';
 import { dur, fmtInt, todayISO } from '@/state/time';
 import { Carteira, figureFor } from '@/ui/Carteira';
 import { Gap, Screen, Txt } from '@/ui/components';
-import { LinkRow } from '@/ui/layout/Hub';
+import { Actions, LinkRow } from '@/ui/layout/Hub';
 import { SyncNotice } from '@/ui/settings';
 import { useSocial } from '@/ui/social/state';
 import { useTraining } from '@/ui/training';
@@ -30,9 +30,7 @@ export default function Perfil() {
     <SyncNotice />
     <Carteira name={profile.name.split(' ')[0]} move={on.treino ? figureFor(profile) : on.estudos ? 'ler' : 'caminhada'} days={on.treino ? profile.trainingDays : []} stats={stats} />
     <Gap h={14} />
-    <LinkRow icon="create-outline" title="Editar perfil" to="/editar-perfil" />
-    <LinkRow icon="stats-chart-outline" title="Evolução" to="/evolucao" />
+    <Actions items={[['Editar perfil', 'create-outline', '/editar-perfil'], ['Evolução', 'stats-chart', '/evolucao'], ['Configurações', 'settings', '/configuracoes']]} />
     {social ? <LinkRow icon="people-outline" title="Perfil na comunidade" note={`@${social.handle}`} to={`/pessoa/${social.handle}`} /> : null}
-    <LinkRow icon="settings-outline" title="Configurações" to="/configuracoes" />
   </Screen>;
 }

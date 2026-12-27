@@ -13,7 +13,7 @@ import { HubBar, LinkRow } from '@/ui/layout/Hub';
 import { Timeline } from '@/ui/Timeline';
 import { exerciseByName } from '@/state/catalog';
 import { BLOCK_ART, MyCards } from '@/ui/MyCards';
-import { Barra, type RingItem } from '@/ui/Ring';
+import { Aneis, type RingItem } from '@/ui/Ring';
 import { WeekStrip } from '@/ui/WeekStrip';
 import { Button, Gap, Row, Screen, Section, Txt } from '@/ui/components';
 import { openBlock, setBlockStatus, useDayPlan, useNow, useSleepState } from '@/ui/hooks';
@@ -58,11 +58,11 @@ export default function Hoje() {
   const studied = studies.filter((x) => x.date === now.date).reduce((a, x) => a + x.minutes, 0);
   const slept = sleep?.night?.minutes ?? 0;
   const rings = ([
-    on.treino && { icon: 'barbell', label: 'Treinos', to: '/treino', value: `${training.perWeek[0]}`, note: `de ${training.goal} na semana`, part: fraction(training.perWeek[0],training.goal) },
+    on.treino && { icon: 'barbell', label: 'Treinos', to: '/treino', value: `${training.perWeek[0]}`, note: `de ${training.goal}`, part: fraction(training.perWeek[0],training.goal) },
     on.dieta && { icon: 'restaurant', label: 'Calorias', to: '/dieta', value: fmtInt(eaten.kcal), note: g.kcal ? `de ${fmtInt(g.kcal)}` : 'Sem meta', part: fraction(eaten.kcal,g.kcal) },
     on.dieta && { icon: 'water', label: 'Água', to: '/dieta', value: `${fmt1(ml / 1000)} L`, note: g.waterMl ? `de ${fmt1(g.waterMl / 1000)} L` : 'Sem meta', part: fraction(ml,g.waterMl) },
     on.sono && { icon: 'moon', label: 'Sono', to: '/sono', value: slept ? dur(slept) : '–', note: `de ${dur(settings.sleepGoalMin)}`, part: fraction(slept,settings.sleepGoalMin) },
-    on.estudos && { icon: 'book', label: 'Estudos', to: '/estudos', value: `${studied} min`, note: studyPlan ? `de ${studyPlan} min` : 'hoje', part: studyPlan ? studied / studyPlan : 0 },
+    on.estudos && { icon: 'book', label: 'Estudos', to: '/estudos', value: `${studied}`, note: studyPlan ? `de ${studyPlan} min` : 'min hoje', part: studyPlan ? studied / studyPlan : 0 },
   ] as (RingItem | false)[]).filter((x) => !!x);
 
   const START: Partial<Record<string, string>> = { treino: 'Começar treino', estudo: 'Começar estudo', revisao: 'Revisar cartões', refeicao: 'Registrar refeição', evento: 'Abrir agenda' };
@@ -74,9 +74,10 @@ export default function Hoje() {
   return (
     <Screen>
       <HubBar title="Hoje" note={longDate(now.date)} />
+      {rings.length ? <><Aneis items={rings} /><Gap h={20} /></> : null}
       <Columns main={<>
         {urgent ? <Sugestao proposal={proposal} date={now.date} /> : null}
-        {cur ? <Palco move={first?.key ?? BLOCK_ART[cur.kind] ?? 'agenda'} title={curTitle} titleSize={34} art={132}
+        {cur ? <Palco move={first?.key ?? BLOCK_ART[cur.kind] ?? 'agenda'} title={curTitle} titleSize={34}
           note={[isNow ? `Agora, até ${hm(cur.start + cur.durationMin)}` : hm(cur.start), `${cur.durationMin} min`, cur.fixed && 'horário fixo'].filter(Boolean).join(' · ')}
           bottom={<>
             {isNow ? <View accessibilityRole="progressbar" accessibilityLabel="Tempo do bloco" aria-valuenow={elapsed} style={{ height: 6, borderRadius: 3, marginTop: 12, backgroundColor: 'rgba(0,0,0,0.3)' }}><View style={{ height: 6, borderRadius: 3, width: `${elapsed}%`, backgroundColor: colors.onPrimary }} /></View> : null}
@@ -84,7 +85,7 @@ export default function Hoje() {
               <Button title={cur.status === 'em_andamento' ? 'Continuar' : START[cur.kind] ?? 'Começar'} variant="light" flex onPress={start} />
               {cur.kind === 'evento' ? null : <Button title="Já fiz" variant="dark" onPress={() => setBlockStatus(now.date, cur.id, 'feito', `${curTitle}: concluído.`)} />}
             </Row></>} />
-          : <Palco move="folga" title={blocks.length ? 'Nada mais por hoje' : 'Dia livre'} note={late ? 'Alguns horários passaram. Remarque abaixo.' : blocks.length ? undefined : 'Nenhum horário marcado.'} art={120}
+          : <Palco move="folga" title={blocks.length ? 'Nada mais por hoje' : 'Dia livre'} note={late ? 'Alguns horários passaram. Remarque abaixo.' : blocks.length ? undefined : 'Nenhum horário marcado.'}
             bottom={blocks.length ? undefined : <Button title={on.agenda ? 'Marcar um compromisso' : 'Adicionar uma tarefa'} variant="light" style={{ marginTop: 12 }} onPress={() => router.push(on.agenda ? '/agenda' : '/planejamento')} />} />}
         <Gap h={14} />
         <ContextDay />
@@ -97,7 +98,6 @@ export default function Hoje() {
         <LinkRow title="Tarefas e hábitos" note={routines.length ? `${routines[0].title}${routines.length > 1 ? ` e mais ${routines.length - 1}` : ''}` : 'Nada pendente'} icon="checkbox-outline" to="/planejamento" />
         {on.agenda && proposal?.key !== 'tempo' && <View style={{ marginTop: 16 }}><DayWindow blocks={blocks} settings={settings} now={now.min} date={now.date} /></View>}
       </>} detail={<>
-        {rings.length > 0 && <><Section title="Suas metas" /><Barra items={rings} /></>}
         {on.treino ? <><Section title="Semana" /><WeekStrip days={week} today={now.date} planned={(d) => profile.trainingDays.includes(weekdayOf(d))} done={(d) => training.days.has(d)} /></> : null}
         <MyCards />
       </>} />

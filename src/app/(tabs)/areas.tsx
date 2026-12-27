@@ -4,9 +4,11 @@ import { useList, useStore } from '@/state/store';
 import { dur, fmtInt, hm } from '@/state/time';
 import { Screen, Section, Txt } from '@/ui/components';
 import { useDayPlan, useNow, useSleepState } from '@/ui/hooks';
-import { LinkRow } from '@/ui/layout/Hub';
+import { Grid, LinkRow, StickerCard } from '@/ui/layout/Hub';
 import { activeAreas } from '@/ui/navigation/destinations';
 import { useSocial } from '@/ui/social/state';
+
+const ART = { treino: 'desenvolvimento-barra', dieta: 'comer', estudos: 'ler', sono: 'dormir' } as const;
 
 /** Tudo o que não cabe na barra, com o estado de hoje. */
 export default function Areas() {
@@ -28,7 +30,7 @@ export default function Areas() {
   };
   return <Screen>
     <Txt size={34} weight="display" accessibilityRole="header" style={{ marginTop: 12, marginBottom: 8 }}>Áreas</Txt>
-    {activeAreas(settings.modules).map((a) => <LinkRow key={a.key} icon={a.icon} title={a.title} note={note[a.key]} to={`/${a.key}`} />)}
+    <Grid>{activeAreas(settings.modules).map((a) => <StickerCard key={a.key} art={ART[a.key]} title={a.title} note={note[a.key]} to={`/${a.key}`} />)}</Grid>
     <Section title="Organização" />
     {settings.modules.agenda ? <LinkRow icon="calendar-outline" title="Agenda" note={event ? `${event.title} às ${hm(event.start)}` : 'Nada marcado para hoje'} to="/agenda" /> : null}
     <LinkRow icon="checkbox-outline" title="Tarefas e hábitos" note={tasks ? `${tasks} para hoje` : 'Nada pendente'} to="/planejamento" />

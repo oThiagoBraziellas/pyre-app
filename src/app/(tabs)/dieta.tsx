@@ -15,10 +15,10 @@ import { addDays, fmtInt, hm, weekOf } from '@/state/time';
 import { Button, Card, Field, IconButton, Gap, Icon, Muted, Row, Screen, Section, Sheet, Txt } from '@/ui/components';
 import { Ator, Palco } from '@/ui/Palco';
 import { setBlockStatus, useNow } from '@/ui/hooks';
-import { HubBar } from '@/ui/layout/Hub';
+import { Actions, HubBar } from '@/ui/layout/Hub';
 import { PyreSays } from '@/ui/mascot';
 import { Reveal, useCount } from '@/ui/motion';
-import { Barra, type RingItem } from '@/ui/Ring';
+import { Aneis, type RingItem } from '@/ui/Ring';
 import { colors } from '@/ui/theme';
 
 const sign = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n))}${unit}`;
@@ -93,12 +93,14 @@ export default function Dieta() {
   return (
     <Screen>
       <HubBar title="Alimentação" note={`${loggedDays} de 7 dias com registro`} />
-      <ContextDay area="dieta" />
-      {g.kcal>0 && g.proteinG>0 && g.carbsG>0 && g.fatG>0 ? <Barra items={[
+      {g.kcal>0 && g.proteinG>0 && g.carbsG>0 && g.fatG>0 ? <Aneis items={[
         { icon: 'flame', label: 'Calorias', value: fmtInt(kcalNow), note: `de ${fmtInt(g.kcal)}`, part: eaten.kcal / g.kcal },
         macro('fish', 'Proteína', eaten.proteinG, g.proteinG), macro('leaf', 'Carbo', eaten.carbsG, g.carbsG), macro('nutrition', 'Gordura', eaten.fatG, g.fatG),
       ]} /> : <Muted>Sem metas definidas. Você pode registrar alimentos normalmente.</Muted>}
       <Gap h={18} />
+      <Actions items={[['Receitas', 'restaurant', '/dieta/receitas'], ['Código', 'barcode', '/dieta/codigo'], ['Alimentos', 'search', '/dieta/taco']]} />
+      <Gap />
+      <ContextDay area="dieta" />
       <Palco move={meals.length ? 'comer' : 'cozinhar'} titleSize={30} title={!meals.length ? 'Sua primeira refeição' : !g.kcal ? `${fmtInt(kcalNow)} kcal registradas` : eaten.kcal <= g.kcal ? `Ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}
         note={!meals.length ? 'Registre o que comeu hoje' : !g.proteinG ? 'Diário de hoje' : eaten.proteinG < g.proteinG ? `Faltam ${Math.round(g.proteinG - eaten.proteinG)} g de proteína` : 'Proteína do dia fechada'}
         bottom={<Button title="Registrar o que comi" icon="add" variant="light" style={{ marginTop: 12 }} onPress={() => router.push('/dieta/registrar')} />} />
@@ -119,11 +121,6 @@ export default function Dieta() {
         </Row>
       </Card></Reveal>
       <Gap />
-      <Row style={{ gap: 12, alignItems: 'stretch' }}>
-        {([['Receitas', 'restaurant', '/dieta/receitas'], ['Código', 'barcode', '/dieta/codigo'], ['Alimentos', 'search', '/dieta/taco']] as const).map(([title, icon, to]) => (
-          <Card key={title} style={{ flex: 1, padding: 14, alignItems: 'center' }} onPress={() => router.push(to)}><Icon name={icon} size={22} /><Txt size={14} weight="semibold" center style={{ marginTop: 6 }}>{title}</Txt></Card>
-        ))}
-      </Row>
       {check && Math.abs(check.kcal - g.kcal) >= 50 ? <Card style={{ marginTop: 12 }}>
         <Row style={{ gap: 14 }}><View style={{ flex: 1 }}><Txt size={18} weight="bold">Hora de rever sua meta</Txt>
           <Muted size={14} num style={{ marginTop: 4 }}>Pelos {check.days} dias anotados, seu corpo gasta perto de {fmtInt(check.spentKcal)} kcal. O peso mudou {check.kgPerWeek > 0 ? '+' : check.kgPerWeek < 0 ? '−' : ''}{Math.abs(check.kgPerWeek).toLocaleString('pt-BR')} kg por semana.</Muted></View></Row>

@@ -31,6 +31,7 @@ export function WebShell({ children }: { children: React.ReactNode }) {
   const links = rail(modules);
   const current = section(route, links.map((l) => l.key));
   const entry = !inside || ['welcome','onboarding','login','redefinir-senha'].includes(route);
+  const poster = ['welcome', 'login', 'redefinir-senha'].includes(route); // pôster vai de ponta a ponta
   const desktop = !entry && width >= breakpoints.desktop;
   const wide = ['hoje','treino','dieta','evolucao','planejamento','agenda','sono','estudos'].includes(route);
   useEffect(() => {
@@ -70,7 +71,7 @@ export function WebShell({ children }: { children: React.ReactNode }) {
         })}
       </View>}
       <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-        <View style={{ flex: 1, width: '100%', maxWidth: entry ? 480 : wide ? 1080 : route === 'corrida' ? undefined : 720 }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: poster ? undefined : entry ? 480 : wide ? 1080 : route === 'corrida' ? undefined : 720 }}>
           {children}
         </View>
       </View>

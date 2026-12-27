@@ -2,7 +2,7 @@ import React from 'react';
 import Svg, { Path, G } from 'react-native-svg';
 
 // Três chapas de cor por cena. O mesmo desenho funciona no cartão e no palco.
-const ink = '#0C2149';
+const ink = '#05070C';
 export const scenes = {
   ler: ['M9 32 49 40 91 20V74L51 91 9 81Z','M49 40Q34 22 14 24V73Q36 71 49 84Q63 65 86 65V14Q61 17 49 40Z','M49 40V83M22 39L40 45M22 50L40 56M22 61L33 64M59 43L78 32M59 54L78 43M59 65L69 59'],
   comer: ['M8 45Q12 86 49 86Q86 86 92 45Z','M12 45Q14 20 39 26Q52 8 68 27Q85 25 89 45Z','M10 46H90M18 61Q44 75 82 61M33 45Q41 21 56 45M61 41 85 9M72 41 94 16'],
@@ -24,8 +24,8 @@ export type SceneKey = keyof typeof scenes;
 export function Scene({move,size}:{move:SceneKey;size:number}){
   const [base,front,detail]=scenes[move];
   return <Svg width={size} height={size} viewBox="0 0 100 100">
-    <G stroke={ink} strokeWidth={3.2} strokeLinejoin="round" strokeLinecap="round" transform="rotate(-9 50 50)">
-      <Path d={base} fill="#79A7FF"/><Path d={front} fill="#E1EDFF"/><Path d={detail} fill="none"/>
+    <G stroke={ink} strokeWidth={3.6} strokeLinejoin="round" strokeLinecap="round" transform="rotate(-9 50 50)">
+      <Path d={base} fill="#6EA0FF"/><Path d={front} fill="#FFFFFF"/><Path d={detail} fill="none"/>
     </G>
   </Svg>
 }
