@@ -30,7 +30,7 @@ export function Avatar({ person, size = 44, uri }: { person: Pick<Person, 'name'
   const src = uri ?? (person.avatar ? mediaUrl(person.avatar) : null);
   const shape = { width: size, height: size, borderRadius: size / 2 };
   return src ? <Image source={src} style={{ ...shape, backgroundColor: colors.surface3 }} contentFit="cover" accessibilityLabel={`Foto de ${person.name}`} />
-    : <View aria-hidden style={{ ...shape, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Txt size={size * 0.44} weight="display">{person.name.trim().slice(0, 1).toUpperCase()}</Txt></View>;
+    : <View aria-hidden style={{ ...shape, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Txt size={size * 0.44} weight="bold">{person.name.trim().slice(0, 1).toUpperCase()}</Txt></View>;
 }
 export const openPerson = (p: Person) => router.push(`/pessoa/${p.handle}` as never);
 
@@ -40,7 +40,7 @@ export const Retry = ({ error, onRetry }: { error: string; onRetry: () => void }
 /** Números de verdade que a pessoa escolheu mostrar. */
 export function Facts({ facts, color = colors.text }: { facts: Fact[]; color?: string }) {
   if (!facts.length) return null;
-  return <Row style={{ flexWrap: 'wrap', columnGap: 22, rowGap: 8 }}>{facts.map((f) => <View key={f.label} style={{ flexShrink: 1 }}><Txt size={24} weight="display" num color={color}>{f.value}</Txt><Txt size={12} weight="medium" color={color === colors.text ? colors.textMuted : color}>{f.label}</Txt></View>)}</Row>;
+  return <Row style={{ flexWrap: 'wrap', columnGap: 22, rowGap: 8 }}>{facts.map((f) => <View key={f.label} style={{ flexShrink: 1 }}><Txt size={24} weight="bold" num color={color}>{f.value}</Txt><Txt size={12} weight="medium" color={color === colors.text ? colors.textMuted : color}>{f.label}</Txt></View>)}</Row>;
 }
 
 const REASONS = ['Ofensa ou assédio', 'Nudez ou violência', 'Conselho perigoso', 'Propaganda ou golpe'];
@@ -63,7 +63,7 @@ export function SafetySheet({ visible, onClose, target, id, person, onHidden }: 
   </Sheet>;
 }
 
-/** Publicação. Sem foto, vira um cartão azul com a figura do que foi feito. */
+/** Publicação. Sem foto, mostra os números do que foi feito. */
 export function PostCard({ post, onChange, onRemove, open = true }: { post: Post; onChange: (p: Post) => void; onRemove: () => void; open?: boolean }) {
   const toast = useStore((s) => s.showToast);
   const [menu, setMenu] = useState(false);
@@ -106,7 +106,7 @@ export function ClubCard({ club, onPress }: { club: Club; onPress?: () => void }
   return <Press accessibilityRole="button" accessibilityLabel={`Clube ${club.name}`} onPress={onPress ?? (() => router.push(`/clube/${club.id}` as never))}>
     <Card style={{ padding: 0, overflow: 'hidden' }}><Row style={{ alignItems: 'stretch', minHeight: 96 }}>
       <ClubArt club={club} width={96} />
-      <View style={{ flex: 1, padding: 14, justifyContent: 'center' }}><Txt size={21} weight="display" numberOfLines={2}>{club.name}</Txt>
+      <View style={{ flex: 1, padding: 14, justifyContent: 'center' }}><Txt size={21} weight="bold" numberOfLines={2}>{club.name}</Txt>
         <Muted size={13} num numberOfLines={1}>{club.members} {club.members === 1 ? 'pessoa' : 'pessoas'}{club.city ? ` · ${club.city}` : ''}</Muted></View>
       {club.iAmIn ? <View style={{ justifyContent: 'center', paddingRight: 14 }}><Icon name="checkmark-circle" color={colors.accent} size={22} /></View> : null}
     </Row></Card>
@@ -114,7 +114,7 @@ export function ClubCard({ club, onPress }: { club: Club; onPress?: () => void }
 }
 export function ClubArt({ club, width, height }: { club: Pick<Club, 'name' | 'photo'>; width: number | `${number}%`; height?: number }) {
   return club.photo ? <Image source={mediaUrl(club.photo)} contentFit="cover" style={{ width, height, backgroundColor: colors.surface3 }} accessibilityLabel={`Capa do clube ${club.name}`} />
-    : <View aria-hidden style={{ width, height, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><Txt size={44} weight="display" color={colors.onPrimary}>{club.name.slice(0, 1).toUpperCase()}</Txt></View>;
+    : <View aria-hidden style={{ width, height, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Txt size={44} weight="bold">{club.name.slice(0, 1).toUpperCase()}</Txt></View>;
 }
 
 export const KindChips = ({ value, onChange, all }: { value: PostKind | null; onChange: (k: PostKind | null) => void; all?: boolean }) => <>

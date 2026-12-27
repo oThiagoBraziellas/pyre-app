@@ -30,9 +30,9 @@ export function QuickMenu() {
     ['camera-outline', 'Publicar', () => router.push('/publicar' as never), inside],
   ];
   return <>
-    <IconButton name="add-circle" label="Registrar" size={27} onPress={() => setOpen(true)} />
+    <IconButton name="add" label="Registrar" size={23} onPress={() => setOpen(true)} />
     <Sheet visible={open} onClose={() => setOpen(false)}>
-      <Txt size={22} weight="semibold" accessibilityRole="header">Registrar</Txt><Gap h={6} />
+      <Txt size={25} weight="bold" accessibilityRole="header">O que aconteceu?</Txt><Gap h={6} />
       <ScrollView style={{ flexShrink: 1 }}>{items.filter((i) => i[3]).map(([icon, title, run]) => <ListItem key={title} left={<Icon name={icon} color={colors.textMuted} />} title={title} onPress={() => { setOpen(false); run(); }} />)}</ScrollView>
     </Sheet>
   </>;

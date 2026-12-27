@@ -5,8 +5,6 @@ import { Redirect, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_800ExtraBold } from '@expo-google-fonts/figtree';
-import { BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed/800ExtraBold';
-import { Oxanium_600SemiBold } from '@expo-google-fonts/oxanium';
 import { useStore } from '@/state/store';
 import { refreshSession, startSyncLoop } from '@/integration/sync';
 import { WebShell } from '@/ui/WebShell';
@@ -39,7 +37,7 @@ function Gate({ name, children }: { name: string; children: React.ReactElement }
 
 function AppRoot() {
   const reduced = React.useContext(Reduced);
-  const [fontsLoaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_800ExtraBold, Oxanium_600SemiBold, BarlowCondensed_800ExtraBold });
+  const [fontsLoaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_800ExtraBold });
   const ready = useStore((s) => s.ready);
   const init = useStore((s) => s.init);
   useEffect(() => { void init().then(async () => { await recoverRun().catch(() => {}); await refreshSession(); startSyncLoop(); }); }, [init]);

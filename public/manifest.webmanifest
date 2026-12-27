@@ -6,7 +6,7 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#000000",
+  "theme_color": "#0E0E10",
+  "background_color": "#0E0E10",
   "icons": [{ "src": "/pyre.png", "sizes": "1024x1024", "type": "image/png" }]
 }

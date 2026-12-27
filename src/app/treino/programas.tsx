@@ -17,7 +17,7 @@ export default function Programas() {
   const current = useList('templates').length;
   return (
     <Screen>
-      <TopBar scene="desenvolvimento" title="Programas" note="Fichas prontas para usar e editar" onBack={() => goBack('/treino')} />
+      <TopBar title="Programas" note="Fichas prontas para usar e editar" onBack={() => goBack('/treino')} />
       <Row style={{ gap: 8, marginBottom: 14 }}>{([['todos', 'Todos'], ['academia', 'Academia'], ['casa', 'Em casa']] as const).map(([k, l]) => <Chip key={k} label={l} active={place === k} onPress={() => setPlace(k)} />)}</Row>
       {PROGRAMS.filter((p) => place === 'todos' || p.place === place).map((p) => (
         <Card key={p.id} style={{ marginBottom: 12, paddingVertical: 10 }} onPress={() => setOpen(p)}><Row style={{ gap: 14 }}>

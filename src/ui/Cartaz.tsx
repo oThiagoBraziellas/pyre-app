@@ -1,48 +1,43 @@
 import React, { useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Image, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconButton, Row, Txt, Wordmark } from './components';
-import { Figure } from './figure';
+import { IconButton, Txt, Wordmark } from './components';
 import { breakpoints } from './tokens';
 import { colors } from './theme';
 
-const WORD = 2.22; // largura de RITMO em relação ao corpo da letra
+const DIA = [
+  ['07:00', 'Café', require('../../assets/entrada/cafe.webp')], ['09:00', 'Trabalho', require('../../assets/entrada/estudo.webp')],
+  ['18:30', 'Treino', require('../../assets/entrada/costas.webp')], ['20:45', 'Estudo', require('../../assets/entrada/leitura.webp')], ['22:45', 'Sono', require('../../assets/entrada/cama.webp')],
+] as const;
 
-/** Pôster da entrada: a frase em letra de placa e as quatro áreas do app na frente dela. */
-function Arte() {
+/** Um dia em cinco faixas diagonais, do café ao sono. Em cada foto o horário está escrito. */
+function Faixas({ top }: { top: number }) {
   const [{ w, h }, setBox] = useState({ w: 0, h: 0 });
-  // Em pé, a frase ocupa a largura e os adesivos ficam na base. Deitado, frase à esquerda e adesivos à direita.
-  const tall = h > w * 0.85;
-  const type = tall ? Math.min((w - 40) / WORD, h * 0.4) : Math.min(w * 0.23, h * 0.42);
-  const left = tall ? (w - type * WORD) / 2 : 24; const top = tall ? Math.max(0, h * 0.4 - type) : h * 0.03;
-  const man = tall ? h * 0.56 : h * 0.98; const s = tall ? Math.min(w * 0.36, h * 0.34) : h * 0.4;
-  const at = (x: number, y: number) => ({ position: 'absolute' as const, left: x, top: y });
+  const rise = Math.tan(6.5 * Math.PI / 180) * w; // quanto a diagonal sobe de um lado ao outro
+  const step = (h - rise / 2) / DIA.length; const photo = step + rise + 16;
   return <View aria-hidden style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-    {w > 0 && h > 60 ? <>
-      {['SEU', 'RITMO'].map((t, i) => <Txt key={t} size={type} weight="display" allowFontScaling={false} numberOfLines={1} style={{ ...at(left, top + type * (0.78 * i - 0.13)), letterSpacing: -type * 0.015 }}>{t}</Txt>)}
-      <Figure move="dormir" size={tall ? type * 0.66 : s * 0.8} style={tall ? at(left + type * 1.42, top + type * 0.02) : at(20, h - s * 0.86)} />
-      <Figure move={tall ? 'desenvolvimento-barra' : 'desenvolvimento'} size={man} speed={0.6} style={at((tall ? w * 0.5 : w * 0.72) - man / 2, h - man)} />
-      <Figure move="comer" size={s} style={at(tall ? w * 0.03 : w * 0.72 - s * 1.42, h - s * 1.02)} />
-      <Figure move="ler" size={s * 0.94} style={at(tall ? w * 0.97 - s * 0.94 : w - s * 1.02, h - s * 0.98)} />
-    </> : null}
+    {w > 0 ? DIA.map(([at, name, src], i) => <View key={at} style={{ position: 'absolute', left: 0, right: 0, top: i * step - (i ? 0 : rise), height: step - 6 + (i ? 0 : rise), overflow: 'hidden', transform: [{ skewY: '-6.5deg' }] }}>
+      <Image source={src} resizeMode="cover" style={{ position: 'absolute', left: 0, width: w, top: i ? -rise / 2 - 8 : 0, height: photo + (i ? 0 : rise), transform: [{ skewY: '6.5deg' }] }} />
+    </View>) : null}
+    {w > 0 ? DIA.map(([at, name], i) => <View key={at} style={{ position: 'absolute', left: 24, top: Math.max(top + 4, i * step + step / 2 + rise / 2 - 22), flexDirection: 'row', gap: 10 }}>
+      <Txt size={15} weight="bold" num>{at}</Txt><Txt size={15} weight="medium">{name}</Txt>
+    </View>) : null}
   </View>;
 }
 
-/** Telas antes de entrar: pôster em cima no celular e ao lado no computador. */
+/** Telas antes de entrar. `tall` é a de boas-vindas; no computador as faixas ficam sempre ao lado. */
 export function Entrada({ children, onBack, tall }: { children: React.ReactNode; onBack?: () => void; tall?: boolean }) {
   const { width, height } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const wide = width >= breakpoints.tablet;
-  const poster = <View style={{ backgroundColor: colors.accent, paddingTop: top, ...(wide ? { flex: 1.15 } : { height: top + Math.max(tall ? 260 : 190, height * (tall ? 0.6 : 0.36)) }) }}>
-    <Row style={{ minHeight: 56, paddingHorizontal: onBack ? 8 : 24, paddingTop: 6, justifyContent: 'space-between' }}>
-      {onBack ? <IconButton name="chevron-back" label="Voltar" onPress={onBack} /> : null}
-      <View style={{ paddingRight: onBack ? 16 : 0 }}><Wordmark /></View>
-    </Row>
-    <Arte />
+  const form = <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', paddingHorizontal: 24, paddingBottom: bottom + 28, ...(wide ? { flexGrow: 1, justifyContent: 'center' } : tall ? { flexGrow: 1, justifyContent: 'flex-end', paddingTop: 20 } : { paddingTop: onBack ? 0 : top + 40 }) }}>
+    {onBack ? <View style={{ marginLeft: -12, marginTop: wide ? 0 : top + 6, marginBottom: wide ? 12 : 40, alignSelf: 'flex-start' }}><IconButton name="chevron-back" label="Voltar" onPress={onBack} /></View> : null}
+    <View style={{ marginBottom: 20 }}><Wordmark /></View>{children}
   </View>;
-  const form = <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 28, paddingBottom: bottom + 24, ...(wide || tall ? { flexGrow: 1, justifyContent: 'center' } : null) }}>{children}</View>;
   if (wide) return <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
-    {poster}<ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">{form}</ScrollView>
+    <View style={{ flex: 1.1 }}><Faixas top={top} /></View><ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">{form}</ScrollView>
   </View>;
-  return <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">{poster}{form}</ScrollView>;
+  return <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+    {tall ? <View style={{ height: Math.max(200, Math.min(height * 0.6, height - 350)) }}><Faixas top={top} /></View> : null}{form}
+  </ScrollView>;
 }

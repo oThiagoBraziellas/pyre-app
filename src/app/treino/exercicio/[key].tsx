@@ -5,7 +5,7 @@ import { bests, oneRepMax, trocas } from '@/engines';
 import { amount, exerciseByKey, estimateMinutes, MOVES, toMove, toPlanExercise } from '@/state/catalog';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmt1 } from '@/state/time';
-import { LineChart } from '@/ui/charts';
+import { DotChart } from '@/ui/charts';
 import { Button, Card, Chip, Gap, ListItem, Muted, Row, Screen, Section, Sheet, Tile, TopBar, Txt } from '@/ui/components';
 import { ExerciseDemonstration, ExerciseThumb } from '@/ui/figure';
 import { PyreEmpty, PyreSays } from '@/ui/mascot';
@@ -43,7 +43,7 @@ export default function Exercicio() {
           <Tile icon="trophy" title="Melhor série" value={line(best)} />
           {best.rm ? <Tile icon="flash" title="Força máxima" value={`${fmt1(best.rm)} kg`} note={body ? `${(best.rm / body).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} vezes o seu peso, estimada` : 'estimada, 1 repetição'} /> : null}
         </Row>
-        {force.length > 1 ? <Card style={{ marginTop: 12 }}><Txt weight="semibold">Força estimada por treino</Txt><LineChart values={force} startLabel={fmt1(force[0])} endLabel={`${fmt1(force[force.length - 1])} kg`} /></Card> : null}
+        {force.length > 1 ? <Card style={{ marginTop: 12 }}><Txt weight="semibold">Força estimada por treino</Txt><DotChart values={force} startLabel={fmt1(force[0])} endLabel={`${fmt1(force[force.length - 1])} kg`} /></Card> : null}
         <Gap />
         {history.slice(-5).reverse().map(({ s, sets }) => <ListItem key={s.id} title={s.date.split('-').reverse().join('/')} subtitle={sets.map(line).join(' · ')} />)}
       </>}

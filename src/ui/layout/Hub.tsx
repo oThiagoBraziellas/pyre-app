@@ -4,7 +4,7 @@ import { useWindowDimensions, View } from 'react-native';
 import { Card, Icon, IconButton, ListItem, Muted, Press, Row, Screen, Txt, type IconName } from '../components';
 import { colors, radius } from '../theme';
 import { Reveal } from '../motion';
-import { Figure, type ArtKey } from '../figure';
+import { MiniBars } from '../charts';
 import { Columns } from './Columns';
 import { useSocial } from '../social/state';
 import { QuickMenu } from '../QuickMenu';
@@ -14,7 +14,7 @@ export function HubBar({ title, note }: { title: string; note?: string }) {
   const { width } = useWindowDimensions();
   const unread = useSocial((s) => s.unread);
   return <Row style={{ gap: 8, minHeight: 64, paddingTop: 6, marginBottom: 14, alignItems: 'flex-start' }}>
-    <View style={{ flex: 1, paddingTop: 4 }}><Txt size={width < 360 ? 28 : 34} weight="display" accessibilityRole="header">{title}</Txt>{note ? <Muted size={14} num style={{ marginTop: 2 }}>{note}</Muted> : null}</View>
+    <View style={{ flex: 1, paddingTop: 4 }}><Txt size={width < 360 ? 25 : 28} weight="bold" accessibilityRole="header">{title}</Txt>{note ? <Muted size={14} num style={{ marginTop: 2 }}>{note}</Muted> : null}</View>
     <Row style={{ marginRight: -12 }}>
       <QuickMenu />
       <IconButton name="search-outline" label="Buscar" size={22} onPress={() => router.push('/busca')} />
@@ -39,11 +39,12 @@ export const Grid = ({ children }: { children: React.ReactNode }) => <View style
   {React.Children.toArray(children).map((c, i) => <View key={i} style={{ flexGrow: 1, flexBasis: '45%', maxWidth: '49%' }}>{c}</View>)}
 </View>;
 
-/** Cartão com um adesivo em cima e o dado embaixo. */
-export function StickerCard({ art, over, title, note, to }: { art: ArtKey | React.ReactElement; over?: string; title: string; note?: string; to: string }) {
-  return <Card style={{ minHeight: 178, padding: 14, gap: 10, justifyContent: 'space-between' }} onPress={() => router.push(to as never)}>
-    {typeof art === 'string' ? <Figure move={art} size={88} speed={0} /> : art}
-    <View>{over ? <Muted size={13} weight="medium">{over}</Muted> : null}<Txt size={title.length > 13 ? 16 : 19} weight="bold">{title}</Txt>{note ? <Muted size={13} num>{note}</Muted> : null}</View>
+/** Cartão de dado: nome, número e a semana embaixo quando ela existe. */
+export function DataCard({ icon, name, value, note, to, week }: { icon: IconName; name: string; value: string; note?: string; to: string; week?: { days: string[]; values: number[]; today: string } }) {
+  return <Card style={{ minHeight: 128, padding: 14, gap: 10, justifyContent: 'space-between' }} onPress={() => router.push(to as never)}>
+    <Row style={{ gap: 7 }}><Icon name={icon} size={18} /><Txt size={14} weight="semibold" style={{ flex: 1 }} numberOfLines={1}>{name}</Txt></Row>
+    <View><Txt size={value.length > 11 ? 17 : 26} weight="bold" num={value.length <= 11}>{value}</Txt>{note ? <Muted size={13} num numberOfLines={2}>{note}</Muted> : null}</View>
+    {week ? <MiniBars {...week} height={30} /> : null}
   </Card>;
 }
 

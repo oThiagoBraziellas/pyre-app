@@ -8,10 +8,10 @@ export default function Welcome() {
   const auth = useStore((s) => !!s.auth);
   if (auth) return <Redirect href="/" />;
   return <Entrada tall>
-    <Txt accessibilityRole="header" size={30} weight="bold">Seu dia, no seu ritmo.</Txt>
-    <Muted size={16} style={{ marginTop: 8, marginBottom: 24 }}>Treino, comida, estudo e sono em um só lugar.</Muted>
+    <Txt accessibilityRole="header" size={34} weight="bold">{'Seu dia inteiro,\nnuma linha só.'}</Txt>
+    <Muted size={16} style={{ marginTop: 8, marginBottom: 24 }}>Treino, comida, estudo e sono se ajeitam em volta dos seus horários.</Muted>
     <Button title="Criar conta" variant="light" onPress={() => router.push({ pathname: '/login', params: { mode: 'criar' } })} />
     <Gap h={6} />
-    <Button title="Entrar" variant="outline" plain onPress={() => router.push('/login')} />
+    <Button title="Já tenho conta" variant="outline" plain onPress={() => router.push('/login')} />
   </Entrada>;
 }

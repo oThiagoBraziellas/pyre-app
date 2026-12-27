@@ -4,11 +4,10 @@ import { useList, useStore } from '@/state/store';
 import { dur, fmtInt, hm } from '@/state/time';
 import { Screen, Section, Txt } from '@/ui/components';
 import { useDayPlan, useNow, useSleepState } from '@/ui/hooks';
-import { Grid, LinkRow, StickerCard } from '@/ui/layout/Hub';
+import { Grid, LinkRow, DataCard } from '@/ui/layout/Hub';
 import { activeAreas } from '@/ui/navigation/destinations';
 import { useSocial } from '@/ui/social/state';
 
-const ART = { treino: 'desenvolvimento-barra', dieta: 'comer', estudos: 'ler', sono: 'dormir' } as const;
 
 /** Tudo o que não cabe na barra, com o estado de hoje. */
 export default function Areas() {
@@ -24,13 +23,15 @@ export default function Areas() {
   const train = blocks.find((b) => b.kind === 'treino' && b.status !== 'pulado');
   const event = blocks.find((b) => b.kind === 'evento' && b.start + b.durationMin > now.min);
   const eaten = Math.round(consumedOn(now.date).kcal);
+  const value = {
+    treino: !train ? 'Descanso' : train.status === 'feito' ? 'Feito' : hm(train.start), dieta: eaten ? fmtInt(eaten) : '–', estudos: studied ? `${studied} min` : '–', sono: sleep?.night ? dur(sleep.night.minutes) : '–',
+  };
   const note = {
-    treino: !train ? 'Sem treino hoje' : train.status === 'feito' ? 'Feito hoje' : `${train.title.replace(/^Treino \w · /, '')} às ${hm(train.start)}`,
-    dieta: eaten ? `${fmtInt(eaten)} kcal hoje` : 'Nada anotado hoje', estudos: studied ? `${studied} min hoje` : 'Nenhum foco hoje', sono: sleep?.night ? dur(sleep.night.minutes) : 'Sem registro de hoje',
+    treino: !train ? 'Sem treino hoje' : train.title.replace(/^Treino \w · /, ''), dieta: eaten ? 'calorias hoje' : 'Nada anotado hoje', estudos: studied ? 'de foco hoje' : 'Nenhum foco hoje', sono: sleep?.night ? 'na última noite' : 'Sem registro de hoje',
   };
   return <Screen>
-    <Txt size={34} weight="display" accessibilityRole="header" style={{ marginTop: 12, marginBottom: 8 }}>Áreas</Txt>
-    <Grid>{activeAreas(settings.modules).map((a) => <StickerCard key={a.key} art={ART[a.key]} title={a.title} note={note[a.key]} to={`/${a.key}`} />)}</Grid>
+    <Txt size={28} weight="bold" accessibilityRole="header" style={{ marginTop: 12, marginBottom: 8 }}>Áreas</Txt>
+    <Grid>{activeAreas(settings.modules).map((a) => <DataCard key={a.key} icon={a.icon} name={a.title} value={value[a.key]} note={note[a.key]} to={`/${a.key}`} />)}</Grid>
     <Section title="Organização" />
     {settings.modules.agenda ? <LinkRow icon="calendar-outline" title="Agenda" note={event ? `${event.title} às ${hm(event.start)}` : 'Nada marcado para hoje'} to="/agenda" /> : null}
     <LinkRow icon="checkbox-outline" title="Tarefas e hábitos" note={tasks ? `${tasks} para hoje` : 'Nada pendente'} to="/planejamento" />

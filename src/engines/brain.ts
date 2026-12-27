@@ -439,7 +439,7 @@ export function readState(i: BrainInput): Axis[] {
   });
   if (i.on.dieta) {
     out.push({
-      key: 'comida', label: 'Alimentação', have: i.food?.meals ?? 0, of: 4, reading: !i.food?.meals ? 'Sem registro hoje' : i.food.proteinLeft < 10 ? 'Proteína fechada' : 'Em andamento',
+      key: 'comida', label: 'Comida', have: i.food?.meals ?? 0, of: 4, reading: !i.food?.meals ? 'Sem registro hoje' : i.food.proteinLeft < 10 ? 'Proteína fechada' : 'Em andamento',
       facts: i.food?.meals ? [{ text: i.food.proteinLeft > 0 ? `Faltam ${Math.round(i.food.proteinLeft)} g de proteína.` : 'Meta de proteína cumprida.', from: 'estimado' }] : [{ text: 'Sem anotação não quer dizer sem comer.', from: 'desconhecido' }],
       limit: 'O app não mede a energia guardada no corpo.',
     });

@@ -68,9 +68,9 @@ export default function Revisao() {
           <Row style={{ gap: 8 }}>
             {GRADES.map(([g, l]) => (
               <Pressable key={g} onPress={() => grade(g)} accessibilityRole="button" accessibilityLabel={`${l}, próximo em ${labels[g]}`}
-                style={{ flex: 1, minHeight: 60, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: g === 2 ? colors.accent : colors.surface3 }}>
-                <Txt size={15} weight="semibold" color={g === 2 ? colors.onPrimary : colors.text}>{l}</Txt>
-                <Txt size={13} num color={g === 2 ? colors.onPrimary : colors.textMuted}>{labels[g]}</Txt>
+                style={{ flex: 1, minHeight: 60, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: g === 2 ? colors.text : colors.surface3 }}>
+                <Txt size={15} weight="semibold" color={g === 2 ? colors.onLight : colors.text}>{l}</Txt>
+                <Txt size={13} num color={g === 2 ? colors.onLight : colors.textMuted}>{labels[g]}</Txt>
               </Pressable>
             ))}
           </Row>

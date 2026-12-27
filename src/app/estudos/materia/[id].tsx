@@ -25,7 +25,7 @@ export default function Materia() {
   if (!subject) return <Screen><TopBar onBack={() => goBack('/estudos')} /><Muted>Matéria não encontrada.</Muted></Screen>;
   return (
     <Screen>
-      <TopBar scene="ler" title={subject.name} onBack={() => goBack('/estudos')} right={
+      <TopBar title={subject.name} onBack={() => goBack('/estudos')} right={
         <IconButton name="trash-outline" label="Excluir matéria" onPress={() => {
           remove('subjects', subject.id); cards.forEach((c) => remove('cards', c.id));
           toast('Matéria excluída.', () => { put('subjects', subject); cards.forEach((c) => put('cards', c)); });

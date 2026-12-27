@@ -13,7 +13,7 @@ import { getState, useStore } from '@/state/store';
 import { AVOID } from '@/state/taco';
 import { addDays, fmt1, fmtInt, fullDate, parseHM, todayISO } from '@/state/time';
 import { Carteira, figureFor } from '@/ui/Carteira';
-import { LineChart } from '@/ui/charts';
+import { DotChart } from '@/ui/charts';
 import { Button, Toggle, Field, Gap, Icon, IconButton, Muted, Press, Row, Txt, useTapFeedback } from '@/ui/components';
 import { Figure, type ArtKey } from '@/ui/figure';
 import { Hora } from '@/ui/Hora';
@@ -22,8 +22,7 @@ import { Note, Tick } from '@/ui/Marca';
 import { PyreFace, type Mood } from '@/ui/mascot';
 import { MuscleMap } from '@/ui/MuscleMap';
 import { Reduced, Reveal } from '@/ui/motion';
-
-
+import { Ruler } from '@/ui/Ruler';
 import { colors, radius } from '@/ui/theme';
 
 const GOALS: [Goal, string, ArtKey][] = [['hipertrofia', 'Ganhar músculo', 'rosca-direta'], ['perda', 'Perder gordura', 'corda'], ['manutencao', 'Manter o peso', 'prancha'], ['performance', 'Melhorar o desempenho', 'salto-caixa']];
@@ -32,7 +31,7 @@ const PLACES: [Setup['place'], string, ArtKey][] = [['academia', 'Na academia', 
 const EXPERIENCE: [Setup['experience'], string, ArtKey][] = [['iniciante', 'Estou começando ou voltando', 'agachamento-livre-peso'], ['intermediario', 'Já faz uns meses', 'agachamento-goblet'], ['avancado', 'Treino pesado há anos', 'agachamento']];
 const SEX: [Setup['sex'], string, ArtKey][] = [['M', 'Masculino', 'cardio'], ['F', 'Feminino', 'cardio']];
 const LEVELS: [ActivityLevel, string, ArtKey][] = [['sedentario', 'Passo o dia sentado', 'trabalhar'], ['leve', 'Sento e ando um pouco', 'esperar'], ['moderado', 'Não paro quieto', 'caminhada'], ['alto', 'Trabalho em pé, no esforço', 'encolhimento'], ['atleta', 'Vivo como atleta', 'corrida']];
-const DAYS: [Weekday, string][] = [[1, 'Seg'], [2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb'], [0, 'Dom']];
+const DAYS: [Weekday, string][] = [[1, 'Segunda'], [2, 'Terça'], [3, 'Quarta'], [4, 'Quinta'], [5, 'Sexta'], [6, 'Sábado'], [0, 'Domingo']];
 
 const num = (s: string) => Number(s.replace(',', '.'));
 const inRange = (s: string, min: number, max: number) => /^\d+([.,]\d+)?$/.test(s.trim()) && num(s) >= min && num(s) <= max;
@@ -141,7 +140,7 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
       <Txt size={17} weight="semibold" color={on ? colors.onLight : colors.text} style={{ flex: 1 }}>{label}</Txt>{on ? <Tick color={colors.onLight} /> : null}
       {art === 'cardio' ? null : <Figure speed={on ? 1.8 : 0} move={art} size={items.length > 4 ? 60 : 72} />}
     </Press></Reveal>); })}</View>;
-  const many = (items: string[], value: string[], onChange: (v: string[]) => void, label = (s: string) => s) => <Row style={{ gap: 9, flexWrap: 'wrap', justifyContent: 'center' }}>{items.map((k, i) => { const on = value.includes(k); return (
+  const many = (items: string[], value: string[], onChange: (v: string[]) => void, label = (s: string) => s) => <Row style={{ gap: 9, flexWrap: 'wrap', }}>{items.map((k, i) => { const on = value.includes(k); return (
     <Reveal key={k} i={i} from="escala"><Press accessibilityRole="checkbox" accessibilityLabel={label(k)} aria-checked={on} onPress={() => { tap(); onChange(on ? value.filter((x) => x !== k) : [...value, k]); }}
       style={{ minHeight: 50, paddingHorizontal: 16, borderRadius: radius.pill, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: on ? colors.text : colors.surface }}>
       <Icon name={on ? 'checkmark' : 'add'} size={18} color={on ? colors.onLight : colors.textMuted} /><Txt size={16} weight="semibold" color={on ? colors.onLight : colors.text}>{label(k)}</Txt></Press></Reveal>); })}</Row>;
@@ -157,11 +156,13 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
     lugar: { say: 'Define os exercícios.', ask: 'Onde vai *ser?*', art: answered ? artOf(PLACES, draft.place) : 'puxada-alta', pick: true, body: choice(PLACES, draft.place, (v) => ({ place: v })) },
     musculos: { say: 'Escolha até três.', ask: 'Qual parte pede *reforço?*', art: figureFor({ trainingType: type, place: draft.place, priorityMuscles: muscles.slice(-1) }), mood: 'forca', go: muscles.length ? 'Continuar' : 'O corpo todo por igual',
       body: <MuscleMap selected={muscles} onToggle={(m) => set({ muscles: muscles.includes(m) ? muscles.filter((x) => x !== m) : muscles.length < 3 ? [...muscles, m] : muscles })} /> },
-    dias: { say: 'Entram no seu plano.', ask: 'Quais dias você *treina?*', art: 'agenda', go: 'Continuar', error: days.length ? (validTime(draft.trainAt) ? '' : 'Informe o horário no formato 19:00.') : 'Escolha pelo menos um dia.',
-      body: <><Row style={{ gap: 6 }}>{DAYS.map(([d, label], i) => { const on = days.includes(d); return (
-        <Reveal key={d} i={i} style={{ flex: 1 }}><Press accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={on} onPress={() => { tap(); set({ days: on ? days.filter((x) => x !== d) : [...days, d] }); }}
-          style={{ height: 84, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: on ? colors.text : colors.surface }}>
-          <Txt size={14} weight="bold" color={on ? colors.onLight : colors.text}>{label}</Txt><Icon name={on ? 'barbell' : 'ellipse-outline'} size={18} color={on ? colors.onLight : colors.textDim} /></Press></Reveal>); })}</Row>
+    dias: { say: 'Toque nos dias. O horário pode mudar depois.', ask: 'Quando dá para *treinar?*', art: 'agenda', go: days.length ? `Continuar com ${plural(days.length, 'dia', 'dias')}` : 'Continuar', error: days.length ? (validTime(draft.trainAt) ? '' : 'Informe o horário no formato 19:00.') : 'Escolha pelo menos um dia.',
+      body: <><View style={{ backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: 16 }}>{DAYS.map(([d, label], i) => { const on = days.includes(d); return (
+        <Pressable key={d} accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={on} onPress={() => { tap(); set({ days: on ? days.filter((x) => x !== d) : [...days, d] }); }}
+          style={{ minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderColor: colors.border }}>
+          <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: on ? 0 : 1.5, borderColor: colors.borderStrong, backgroundColor: on ? colors.text : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="checkmark" size={15} color={colors.onLight} /> : null}</View>
+          <Txt weight={on ? 'semibold' : 'regular'} color={on ? colors.text : colors.textMuted} style={{ flex: 1 }}>{label}</Txt>
+          {on ? <Txt num weight="semibold">{draft.trainAt || 'sem horário'}</Txt> : <Muted size={14}>livre</Muted>}</Pressable>); })}</View>
         <Gap />{timeField('Começo às', draft.trainAt, (v) => set({ trainAt: v }))}</> },
     sexo: { say: 'Usado só na estimativa de energia.', ask: 'Qual sexo entra na *fórmula?*', art: 'cardio', mood: 'pensando', pick: true, body: choice(SEX, sex, (v) => ({ sex: v })) },
     idade: { say: 'Usada na estimativa de energia.', ask: 'Quantos anos você *tem?*', art: 'folga', error: inRange(age, 18, 100) && Number.isInteger(num(age)) ? '' : 'O PYRE é para maiores de 18 anos. Informe a idade em anos completos.',
@@ -169,12 +170,12 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
     altura: { say: 'Usada na estimativa de energia.', ask: 'Quanto você *mede?*', art: 'cadeirinha', skip: () => ({ height: '' }), error: inRange(height, 120, 230) ? '' : 'Informe a altura em centímetros, de 120 a 230.',
       body: <Field key="altura" keyboardType="decimal-pad" label="Altura em cm" placeholder="Informe em cm" value={height} onChangeText={(v) => set({ height: v })} onSubmit={() => next()} /> },
     peso: { say: 'Ajusta metas e carga inicial.', ask: 'Quanto você *pesa* hoje?', art: 'balanca', skip: () => ({ weight: '', target: '' }), error: inRange(weight, 35, 250) ? '' : 'Informe um peso de 35 a 250 kg.',
-      body: <Field key="peso" keyboardType="decimal-pad" label="Peso em kg" placeholder="Informe em kg" value={weight} onChangeText={(v) => set({ weight: v })} onSubmit={() => next()} /> },
+      body: <Ruler key="peso" label="Peso em kg" unit="quilos" min={35} max={250} start={70} value={weight} onChange={(v) => set({ weight: v })} onSubmit={() => next()} /> },
     meta: { say: body ? `Seu IMC hoje: ${fmt1(body.value)}. ${body.range}.` : '', ask: 'Onde você quer *chegar?*', art: 'escalador', error: inRange(target, 35, 250) ? '' : 'Informe uma meta de 35 a 250 kg.',
-      body: <><Field key="meta" keyboardType="decimal-pad" label="Meta em kg" placeholder="Informe em kg" value={target} onChangeText={(v) => set({ target: v })} onSubmit={() => next()} />
+      body: <><Ruler key="meta" label="Meta em kg" unit="quilos" min={35} max={250} start={num(weight) || 70} value={target} onChange={(v) => set({ target: v })} onSubmit={() => next()} />
         <Note style={{ marginTop: 20 }}>{lean ? 'Esse peso fica abaixo da faixa de referência para a sua altura. Converse com um médico ou nutricionista antes.' : !target ? 'Informe sua meta em kg.' : !gap ? 'Ficar onde está também vale.' : `São ${fmt1(Math.abs(gap)).replace(',0', '')} kg a ${gap > 0 ? 'mais' : 'menos'}.`}</Note></> },
     caminho: { say: 'Uma simulação.', ask: `Você chega perto de *${arrive}*`, art: 'subida-banco', mood: 'feliz', go: 'Continuar',
-      body: <><LineChart values={path} height={180} endLabel={`${fmt1(path[path.length - 1] ?? 0)} kg`} /><Row style={{ justifyContent: 'space-between', paddingRight: 14 }}><Muted size={13}>hoje, {fmt1(path[0] ?? 0)} kg</Muted><Muted size={13}>{arrive}</Muted></Row>
+      body: <><DotChart values={path} height={180} endLabel={`${fmt1(path[path.length - 1] ?? 0)} kg`} /><Row style={{ justifyContent: 'space-between', paddingRight: 14 }}><Muted size={13}>hoje, {fmt1(path[0] ?? 0)} kg</Muted><Muted size={13}>{arrive}</Muted></Row>
         <Note style={{ marginTop: 16 }}>{`São ${fmt1(Math.abs(gap)).replace(',0', '')} kg em ${plural(path.length - 1, 'semana', 'semanas')}. É uma simulação: cada corpo responde de um jeito.`}</Note></> },
     movimento: { say: 'Conta na estimativa de energia.', ask: 'Como é o seu *dia?*', art: answered ? artOf(LEVELS, draft.level) : 'caminhada', pick: true, body: choice(LEVELS, draft.level, (v) => ({ level: v })) },
     comida: { say: 'Sai do seu cardápio.', ask: 'O que você *não come?*', art: 'comer', go: avoid.length || restr.trim() ? 'Continuar' : 'Como de tudo',
@@ -217,7 +218,7 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
     try {
       const current = getState().data.settings.main;
       await seedFromOnboarding(profile, area && current ? { ...current, modules: draft.modules } : preview.settings, generate);
-      if (area) { await savePrefs({}, KINDS[area]); getState().showToast(area === 'treino' ? 'Treino faz parte do seu dia.' : 'Alimentação faz parte do seu dia.'); leaveTo('/configuracoes/areas'); return; }
+      if (area) { await savePrefs({}, KINDS[area]); getState().showToast(area === 'treino' ? 'Treino faz parte do seu dia.' : 'Comida faz parte do seu dia.'); leaveTo('/configuracoes/areas'); return; }
       await setMeta(DRAFT_KEY, null);
       getState().setOnboarded(true);
       router.replace('/hoje');
@@ -249,15 +250,15 @@ function Perguntas({ initial, area }: { initial: Setup; area: AreaSetup | null }
         </Row>
         <ScrollView ref={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 20, paddingBottom: 24 }}>
           <Slide key={at} dir={dir}>
-            {cur ? <><View style={{ alignItems: 'center', gap: 6 }}>
-                {at === 'areas' || at === 'nome' ? <PyreFace mood={cur.mood ?? 'normal'} play size={104} /> : <Figure move={cur.art} size={124} speed={0.6} />}
-                <Muted size={15} center style={{ marginTop: 6 }}>{cur.say}</Muted>
-                <Txt size={width < 360 ? 25 : 29} weight="bold" center accessibilityRole="header">{cur.ask.replace(/\*/g, '')}</Txt>
+            {cur ? <><View style={{ gap: 8, paddingTop: 12 }}>
+                {at === 'nome' ? <PyreFace mood={cur.mood ?? 'normal'} play size={84} /> : null}
+                <Txt size={width < 360 ? 28 : 33} weight="bold" accessibilityRole="header">{cur.ask.replace(/\*/g, '')}</Txt>
+                <Muted>{cur.say}</Muted>
               </View><Gap h={22} />{cur.body}{area && index === order.length - 1 ? <View style={{ marginTop: 24 }}>{offer}</View> : null}</> : <>
               <Txt size={30} weight="bold" accessibilityRole="header">{first}, tudo certo?</Txt><Muted style={{ marginTop: 6, marginBottom: 20 }}>Confira suas escolhas antes de salvar.</Muted>
               {offer}
-              <Carteira name={first} move={modules.treino ? figureFor({ trainingType: type, place: draft.place, priorityMuscles: muscles }) : modules.estudos ? 'ler' : 'vencer'} days={modules.treino ? days : []} stats={stats} />
-              <Row style={{ marginTop: 16, gap: 14 }}><PyreFace mood="feliz" size={92} /><Muted size={13} style={{ flex: 1 }}>{known || !physical ? '' : 'Sem as duas medidas, as metas nutricionais ficam em aberto. '}Você pode editar suas escolhas em Configurações.{physical?' As estimativas não substituem avaliação profissional.':''}</Muted></Row>
+              <Carteira name={first} stats={stats} />
+              <Row style={{ marginTop: 20 }}><Muted size={13} style={{ flex: 1 }}>{known || !physical ? '' : 'Sem as duas medidas, as metas nutricionais ficam em aberto. '}Você pode editar suas escolhas em Configurações.{physical?' As estimativas não substituem avaliação profissional.':''}</Muted></Row>
             </>}
           </Slide>
         </ScrollView>

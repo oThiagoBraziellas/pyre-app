@@ -45,8 +45,8 @@ export function Mark({ children, color = colors.accent, delay = 180, style }: { 
 export function Ask({ children, size = 36 }: { children: string; size?: number }) {
   return <View accessible accessibilityRole="header" accessibilityLabel={children.replace(/\*/g, '')} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: size * 0.2 }}>
     {children.split('*').flatMap((part, i) => i % 2
-      ? [<Mark key={i + part}><Txt size={size} weight="display">{part}</Txt></Mark>]
-      : part.trim().split(/\s+/).filter(Boolean).map((word, j) => <Txt key={`${i}-${j}`} size={size} weight="display">{word}</Txt>))}
+      ? [<Mark key={i + part}><Txt size={size} weight="bold">{part}</Txt></Mark>]
+      : part.trim().split(/\s+/).filter(Boolean).map((word, j) => <Txt key={`${i}-${j}`} size={size} weight="bold">{word}</Txt>))}
   </View>;
 }
 

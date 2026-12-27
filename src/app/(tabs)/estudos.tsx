@@ -9,11 +9,9 @@ import { alertAt } from '@/state/notify';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmtInt, hm, mmss, todayISO, WEEK_SHORT, weekdayOf, weekOf } from '@/state/time';
 import { BarChart } from '@/ui/charts';
-import { Bar, Button, Card, Chip, Field, Gap, Muted, Row, Screen, Section, Sheet, Txt } from '@/ui/components';
+import { Bar, Button, Card, Chip, Field, Gap, Icon, Muted, Row, Screen, Section, Sheet, Txt } from '@/ui/components';
 import { HubBar } from '@/ui/layout/Hub';
-import { Palco } from '@/ui/Palco';
 import { Ring } from '@/ui/Ring';
-import { PyreHero } from '@/ui/mascot';
 import { Reveal } from '@/ui/motion';
 import { colors } from '@/ui/theme';
 
@@ -123,13 +121,10 @@ export default function Estudos() {
       {running ? <Awake /> : null}
       <HubBar title="Estudos" note={`${fmtInt(weekMin)} min nesta semana`} />
       <ContextDay area="estudos" />
-      {due && !timer ? <Palco move="ler" style={{ marginBottom: 12 }} title={due === 1 ? '1 cartão para revisar' : `${due} cartões para revisar`} art={120}
-        bottom={<Button title="Revisar cartões" variant="light" style={{ marginTop: 12 }} onPress={() => router.push('/estudos/revisao')} />} /> : null}
-      <Reveal><Card style={{ alignItems: 'center', paddingVertical: 28 }}>
-        <Ring size={280} stroke={14} value={timer ? (length ? elapsed / length : 1) : 0} color={timer?.phase === 'pausa' ? colors.accentSoft : colors.accent}>
-          <PyreHero mood={timer?.phase === 'pausa' ? 'feliz' : 'curioso'} size={110} />
-          <Muted numberOfLines={1} style={{ maxWidth: 170, marginTop: 10 }}>{timer?.phase === 'pausa' ? 'Pausa' : active?.name ?? 'Sem matéria'}</Muted>
-          <Txt size={54} num accessibilityRole="timer">{mmss(length ? Math.max(0, Math.ceil(length - elapsed)) : elapsed)}</Txt>
+      <Reveal><View style={{ alignItems: 'center', paddingBottom: 8 }}>
+        <Ring size={280} value={timer ? (length ? elapsed / length : 1) : 0} color={timer?.phase === 'pausa' ? colors.accentSoft : colors.accent}>
+          <Muted numberOfLines={1} style={{ maxWidth: 170 }}>{timer?.phase === 'pausa' ? 'Pausa' : active?.name ?? 'Sem matéria'}</Muted>
+          <Txt size={60} weight="bold" num accessibilityRole="timer">{mmss(length ? Math.max(0, Math.ceil(length - elapsed)) : elapsed)}</Txt>
           <Muted size={14} num>{todayMin ? `${todayMin} min hoje` : !timer && studyAt !== undefined ? `Planejado às ${hm(studyAt)}` : ''}</Muted>
         </Ring>
         {!timer ? <Row style={{ gap: 8, marginTop: 20, flexWrap: 'wrap' }}>{modes.map((m, i) => <Chip key={m.label} label={m.label} active={m === selected} onPress={() => setMode(i)} />)}</Row> : null}
@@ -140,13 +135,14 @@ export default function Estudos() {
           </>}
         </Row>
         {timer?.pausedAt && timer.phase === 'foco' ? <Button title="Descartar foco" variant="ghost" small style={{ marginTop: 10 }} onPress={() => { const old = timer; setTimer(null); markFocus('pendente'); useStore.getState().showToast('Foco descartado.', () => setTimer(old)); }} /> : null}
-      </Card></Reveal>
+      </View></Reveal>
+      {due && !timer ? <Row style={{ gap: 14, minHeight: 68, marginTop: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}><Icon name="albums-outline" /><Txt weight="semibold" style={{ flex: 1 }}>{due === 1 ? '1 cartão para revisar' : `${due} cartões para revisar`}</Txt><Button title="Revisar cartões" variant="ghost" small onPress={() => router.push('/estudos/revisao')} /></Row> : null}
       {weekMin ? <><Section title="Esta semana" />
-        <Card><BarChart height={170} bars={weekly.days.map((n, i) => ({ label: WEEK_SHORT[weekdayOf(week[i])], value: n, top: n ? String(n) : '–' }))} />
+        <Card><BarChart height={170} now={week.indexOf(today)} bars={weekly.days.map((n, i) => ({ label: WEEK_SHORT[weekdayOf(week[i])], value: n, top: n ? String(n) : '–' }))} />
           <Muted size={13} center style={{ marginTop: 6 }}>Minutos de foco por dia</Muted>
           {weekly.subjects.map(({ id, minutes }) => <View key={id} style={{ marginTop: 14, gap: 6 }}>
             <Row style={{ gap: 12 }}><Txt style={{ flex: 1 }} numberOfLines={1}>{subjects.find((s) => s.id === id)?.name ?? 'Matéria excluída'}</Txt><Muted size={14} num>{minutes} min · {Math.round(minutes / weekMin * 100)}%</Muted></Row>
-            <Bar value={minutes / weekMin} height={10} /></View>)}</Card></> : null}
+            <Bar value={minutes / weekMin} color={colors.mark} /></View>)}</Card></> : null}
       <Section title="Matérias" right={<Button title="Nova" icon="add" variant="ghost" small onPress={() => setAdding(true)} />} />
       {!subjects.length ? <Muted>Crie uma matéria para contar o tempo e guardar cartões de revisão.</Muted> : null}
       {subjects.map((s) => {

@@ -4,7 +4,7 @@ import type { Measure } from '@/state/models';
 import { waistRatio } from '@/engines';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmt1, todayISO } from '@/state/time';
-import { LineChart } from '@/ui/charts';
+import { DotChart } from '@/ui/charts';
 import { Button, Card, Field, Gap, Muted, Row, Screen, Sheet, TopBar, Txt } from '@/ui/components';
 import { goBack } from '@/ui/nav';
 import { colors } from '@/ui/theme';
@@ -24,14 +24,14 @@ export default function Medidas() {
   const start = () => { setDraft({}); setOpen(true); };
   return (
     <Screen footer={<Button title="Anotar medidas" icon="add" onPress={start} />}>
-      <TopBar scene="balanca" title="Medidas" note="Em centímetros, sempre no mesmo ponto do corpo" onBack={() => goBack('/evolucao')} />
+      <TopBar title="Medidas" note="Em centímetros, sempre no mesmo ponto do corpo" onBack={() => goBack('/evolucao')} />
       {!list.length ? <Muted style={{ marginTop: 18 }}>Nenhuma medida ainda. Uma vez por mês já mostra a mudança.</Muted> : PARTS.map(([k, label]) => {
         const points = list.flatMap((m) => m.cm[k] !== undefined ? [m.cm[k]!] : []);
         if (!points.length) return null;
         const last = points[points.length - 1]; const diff = last - points[0];
         return <Card key={k} style={{ marginBottom: 12 }}><Row><View style={{ flex: 1 }}><Muted>{label}</Muted><Txt size={34} weight="bold" num>{fmt1(last)}<Muted size={16}> cm</Muted></Txt></View>
           {points.length > 1 ? <Txt weight="semibold" num color={colors.textMuted}>{diff > 0 ? '+' : diff < 0 ? '−' : ''}{fmt1(Math.abs(diff))} cm</Txt> : null}</Row>
-          {points.length > 1 ? <LineChart values={points.slice(-12)} height={110} /> : null}</Card>;
+          {points.length > 1 ? <DotChart values={points.slice(-12)} height={110} /> : null}</Card>;
       })}
       {ratio ? <Card style={{ marginBottom: 12 }}><Muted>Cintura pela altura</Muted><Txt size={34} weight="bold" num>{ratio.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</Txt><Muted size={14}>{ratio < 0.5 ? 'Abaixo de 0,5, a referência para adultos.' : 'A referência para adultos é abaixo de 0,5. Se quiser, converse com um profissional.'}</Muted></Card> : null}
       <Sheet visible={open} onClose={() => setOpen(false)}>

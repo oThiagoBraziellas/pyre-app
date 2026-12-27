@@ -8,13 +8,11 @@ import { earlierBed, sleepDebt } from '@/engines';
 import { eventsForDay, minOfDay, nightsByDate } from '@/state/plan';
 import { useList, useStore } from '@/state/store';
 import { addDays, dur, hm, parseHM, todayISO, WEEK_SHORT, weekdayOf } from '@/state/time';
-import { BarChart } from '@/ui/charts';
+import { NightRuler, Nights } from '@/ui/charts';
 import { Button, Card, Chip, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, Txt } from '@/ui/components';
 import { useSleepState } from '@/ui/hooks';
 import { Hora } from '@/ui/Hora';
 import { HubBar, LinkRow } from '@/ui/layout/Hub';
-import { Reveal } from '@/ui/motion';
-import { Palco } from '@/ui/Palco';
 import { colors } from '@/ui/theme';
 
 const isoOf = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -38,7 +36,7 @@ export default function Sono() {
   if (!settings || !st) return null;
   const today = todayISO();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const bars = days.map((d) => { const m = nights.get(d)?.minutes ?? 0; return { label: WEEK_SHORT[weekdayOf(d)], value: m, top: m ? dur(m).replace(' 0', ' ') : '–' }; });
+  const bars = days.map((d) => ({ value: nights.get(d)?.minutes ?? 0 }));
   const debt = sleepDebt(bars.map((x) => x.value), settings.sleepGoalMin);
   const tomorrow = addDays(today, 1);
   const first = settings.modules.agenda ? eventsForDay(tomorrow, events).filter((e) => isoOf(e.start) === tomorrow && minOfDay(e.start) > 0)[0] : undefined;
@@ -68,29 +66,22 @@ export default function Sono() {
 
   return (
     <Screen>
-      <HubBar title="Sono" note={st.night ? `${dur(st.night.minutes)} na última noite` : undefined} />
-      <Palco move="dormir" title={conflict ? 'Horários em conflito' : early ? `Hoje, deite às ${hm(early.bed)}` : `Deitar às ${hm(settings.bedtimeMin)}`} note={conflict ? 'Confira sua agenda antes de planejar o sono' : `Acordar às ${hm(early?.wake ?? settings.wakeMin)}`} art={176} />
-      <Gap h={14} />
+      <HubBar title="Sono" />
       <ContextDay area="sono" />
-      <Reveal><Card style={{ overflow: 'hidden', padding: 22 }}>
       {st.night ? <>
-        <Txt size={48} num>{dur(st.night.minutes)}</Txt>
-        <Muted num>na última noite{checkins[today]?.energy ? ` · acordou ${ENERGY.find(([v]) => v === checkins[today].energy)![1].toLowerCase()}` : ''}</Muted>
+        <Row style={{ gap: 12, alignItems: 'flex-end' }}><Txt size={64} weight="bold" num>{dur(st.night.minutes)}</Txt>
+          <Muted num style={{ flex: 1, paddingBottom: 9 }}>{st.night.minutes < settings.sleepGoalMin ? `${dur(settings.sleepGoalMin - st.night.minutes)} abaixo\nda sua meta` : 'Meta\ncumprida'}</Muted></Row>
+        {st.night.bed !== undefined && st.night.wake !== undefined ? <NightRuler bed={st.night.bed} wake={st.night.wake} planBed={settings.bedtimeMin} planWake={settings.wakeMin} /> : null}
+        {checkins[today]?.energy ? <Muted size={14} style={{ marginTop: 8 }}>Acordou {ENERGY.find(([v]) => v === checkins[today].energy)![1].toLowerCase()}.</Muted> : null}
       </> : <>
-        <Txt size={22} weight="semibold">Como foi a noite?</Txt>
+        <Txt size={28} weight="bold">Como foi a noite?</Txt>
         <Muted>Leva cinco segundos: a hora em que deitou e a hora em que acordou.</Muted>
       </>}
-      <Gap h={18} />
-      <Button title={st.night ? 'Corrigir ou anotar outra noite' : 'Anotar noite'} variant={st.night ? 'outline' : 'primary'} onPress={() => { pick(today); setOpen(true); }} />
-      </Card></Reveal>
-      <Section title="Últimos 7 dias" right={<Muted size={14} num>Meta {dur(settings.sleepGoalMin)}</Muted>} />
+      <Button title={st.night ? 'Corrigir ou anotar outra noite' : 'Anotar noite'} variant={st.night ? 'ghost' : 'primary'} style={{ marginTop: 16 }} onPress={() => { pick(today); setOpen(true); }} />
+      <Section title="Últimos 7 dias" right={st.stats.avgMin === null ? undefined : <Txt size={15} weight="semibold" num>média {dur(st.stats.avgMin)}</Txt>} />
       {bars.some((x) => x.value) ? <>
-        <BarChart bars={bars} goal={settings.sleepGoalMin} />
-        <Row style={{ gap: 12, marginTop: 12 }}>
-          <Card style={{ flex: 1 }}><Txt size={26} weight="bold" num>{st.stats.avgMin === null ? '–' : dur(st.stats.avgMin)}</Txt><Muted size={13} num>média de {st.stats.nights} {st.stats.nights === 1 ? 'noite' : 'noites'}</Muted></Card>
-          <Card style={{ flex: 1 }}><Txt size={26} weight="bold" num>{st.stats.varyMin === null ? '–' : `±${st.stats.varyMin} min`}</Txt><Muted size={13}>{st.stats.varyMin === null ? 'regularidade: faltam noites' : 'variação de horário'}</Muted></Card>
-        </Row>
-        {debt >= 30 ? <Muted size={14} num style={{ marginTop: 12 }}>Faltaram {dur(debt)} para a meta nas noites que você anotou.</Muted> : null}
+        <Card><Nights nights={days.map((d, i) => { const n = nights.get(d); return { label: i === 6 ? 'Hoje' : WEEK_SHORT[weekdayOf(d)], bed: n?.minutes ? n.bed : undefined, wake: n?.minutes ? n.wake : undefined, text: n?.minutes ? dur(n.minutes) : '–' }; })} /></Card>
+        <Muted size={14} num style={{ marginTop: 12 }}>{st.stats.varyMin === null ? 'Com mais noites anotadas, a variação de horário aparece aqui.' : `Seu horário varia ±${st.stats.varyMin} min.`}{debt >= 30 ? ` Faltaram ${dur(debt)} para a meta nas noites que você anotou.` : ''}</Muted>
       </> : <Muted>A primeira noite anotada aparece aqui.</Muted>}
       <Section title="Hoje à noite" />
       {conflict ? <Card><Txt weight="semibold">Sua agenda coincide com o sono</Txt>

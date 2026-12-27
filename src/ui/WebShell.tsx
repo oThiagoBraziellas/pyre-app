@@ -63,7 +63,7 @@ export function WebShell({ children }: { children: React.ReactNode }) {
           return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" aria-selected={active}
             onPress={() => router.navigate(('/' + key) as never)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 44,
-              borderRadius: radius.md, backgroundColor: active ? colors.accent : pressed ? colors.surface : 'transparent',
+              borderRadius: radius.md, backgroundColor: active ? colors.surface3 : pressed ? colors.surface : 'transparent',
               marginTop: key === 'planejamento' || key === 'perfil' ? 14 : 0 })}>
             <Icon name={icon} size={sizes.icon} color={active ? colors.text : colors.textMuted} />
             {!compact && <Txt weight="medium" color={active ? colors.text : colors.textMuted}>{title}</Txt>}

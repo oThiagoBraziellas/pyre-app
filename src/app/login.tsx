@@ -78,7 +78,7 @@ export default function Login() {
     } finally { setBusy(false); }
   };
 
-  const title = sent ? 'Confira seu e-mail' : mode === 'esqueci' ? 'Recuperar senha' : mode === 'criar' ? 'Criar conta' : 'Entrar';
+  const title = sent ? 'Confira seu e-mail' : mode === 'esqueci' ? 'Recuperar senha' : mode === 'criar' ? 'Criar conta' : 'Bom te ver de novo.';
   return (
     <Entrada onBack={() => {
       if (busy) return;

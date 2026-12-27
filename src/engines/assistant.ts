@@ -60,7 +60,7 @@ function evolution({ date, data }: Context, days: number): Answer {
     { enabled: modules.treino, label: 'Treino', entries: workouts },
     { enabled: modules.estudos, label: 'Estudos', entries: study },
     { enabled: modules.sono, label: 'Sono', entries: sleep },
-    { enabled: modules.dieta, label: 'Alimentação', entries: meals },
+    { enabled: modules.dieta, label: 'Comida', entries: meals },
   ].filter(group => group.enabled && group.entries.length)
     .map(group => ({ label: group.label, value: new Set(group.entries.map(e => e.date)).size / days }));
   return {

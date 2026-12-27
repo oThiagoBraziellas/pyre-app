@@ -15,7 +15,7 @@ export default function Ritmos() {
   const line = (key: string, label: string, value: string, note: string) => <Row key={key} style={{ minHeight: 54, gap: 12, borderTopWidth: 1, borderColor: colors.border }}>
     <Txt style={{ flex: 1 }}>{label}</Txt><Muted size={13} num>{note}</Muted><Txt size={20} weight="semibold" num style={{ minWidth: 86, textAlign: 'right' }}>{value}</Txt></Row>;
   return <Screen>
-    <TopBar scene="corrida" title="Ritmos e batimentos" onBack={() => goBack('/treino')} />
+    <TopBar title="Ritmos e batimentos" onBack={() => goBack('/treino')} />
     <Section title="Tempo provável" />
     {!best ? <PyreEmpty move="corrida">Grave uma corrida de 1 km ou mais. Daqui sai o seu tempo provável em outras distâncias.</PyreEmpty> : <Card>
       <Muted size={14} style={{ marginBottom: 10 }} num>Pela sua melhor corrida em 90 dias: {fmt1(best.distanceM / 1000)} km em {mmss(best.activeSec)}.</Muted>

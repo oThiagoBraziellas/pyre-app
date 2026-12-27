@@ -3,8 +3,7 @@ import { View, type ViewStyle } from 'react-native';
 import { Button, Card, Icon, Muted, Row, Txt } from '../components';
 import { Reveal } from '../motion';
 import { colors } from '../theme';
-import { Ator } from '../Palco';
-import type { ArtKey } from '../figure';
+import { Figure, type ArtKey } from '../figure';
 import { PyreFace, type Mood } from './Pyre';
 
 export { PyreFace, type Mood } from './Pyre';
@@ -28,7 +27,7 @@ export function PyreSays({ children, note, mood = 'feliz', onPress, style }: { c
 /** Tela ou lista vazia: a figura procura junto. */
 export function PyreEmpty({ children, move = 'procurar', action, onAction }: { children: React.ReactNode; move?: ArtKey; action?: string; onAction?: () => void }) {
   return <View style={{ alignItems: 'center', gap: 12, paddingVertical: 18 }}>
-    <Ator move={move} size={150} /><Txt size={17} weight="medium" center style={{ maxWidth: 300 }}>{children}</Txt>
+    <Figure move={move} size={110} speed={0.6} /><Txt size={17} weight="medium" center style={{ maxWidth: 300 }}>{children}</Txt>
     {action ? <Button title={action} small onPress={onAction} style={{ marginTop: 4 }} /> : null}
   </View>;
 }
