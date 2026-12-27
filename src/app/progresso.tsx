@@ -7,7 +7,7 @@ import { weightsByDate } from '@/engines/health';
 import { consumedOn } from '@/state/plan';
 import { putWithUndo, useList, useStore } from '@/state/store';
 import { fmt1, fmtInt, todayISO } from '@/state/time';
-import { LineChart } from '@/ui/charts';
+import { DotChart } from '@/ui/charts';
 import { Button, Field, Gap, Icon, ListItem, Muted, Row, Screen, Section, Sheet, TopBar, Txt } from '@/ui/components';
 
 export default function Progresso() {
@@ -33,14 +33,14 @@ export default function Progresso() {
 
   return (
     <Screen>
-      <TopBar scene="balanca" title="Peso" onBack={() => goBack('/evolucao')} right={<Button title="Registrar" icon="add" variant="light" small onPress={() => setOpen(true)} />} />
+      <TopBar title="Peso" onBack={() => goBack('/evolucao')} right={<Button title="Registrar" icon="add" variant="light" small onPress={() => setOpen(true)} />} />
       {current ? <Txt size={56} weight="bold" num>{fmt1(current)}<Muted size={18}> kg</Muted></Txt> : null}
       <Muted num>{weights.length > 1 ? `${fmt1(Math.abs(current - weights[0].kg))} kg ${current < weights[0].kg ? 'a menos' : 'a mais'} desde ${weights[0].date.split('-').reverse().join('/')}` : 'Uma pesagem por semana, no mesmo horário, já basta.'}</Muted>
-      {weights.length > 1 ? <LineChart values={shown.map((w) => w.kg)} trend={trend} height={170} startLabel={fmt1(shown[0].kg)} endLabel={fmt1(current)} /> : null}
+      {weights.length > 1 ? <DotChart values={shown.map((w) => w.kg)} trend={trend} height={170} startLabel={fmt1(shown[0].kg)} endLabel={fmt1(current)} /> : null}
       {trend ? <Muted size={13} num style={{ marginTop: 8 }}>Linha tracejada: média de 7 dias, {fmt1(trend[trend.length - 1])} kg. Ela suaviza a variação de um dia para o outro.</Muted> : null}
       {proj.length > 1 ? <>
         <Section title="Até a meta" />
-        <LineChart values={proj} height={170} yLabels={[fmt1(hi), fmt1((hi + lo) / 2), fmt1(lo)]} endLabel={`${fmt1(target)} kg`} />
+        <DotChart values={proj} height={170} yLabels={[fmt1(hi), fmt1((hi + lo) / 2), fmt1(lo)]} endLabel={`${fmt1(target)} kg`} />
         <Muted size={13} style={{ marginTop: 8 }} num>Cerca de {proj.length - 1} semanas a {fmt1(rate)} kg por semana. É uma simulação, não uma previsão clínica.</Muted>
       </> : null}
       <Section title="Hoje" />

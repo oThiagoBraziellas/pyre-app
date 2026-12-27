@@ -29,9 +29,9 @@ export default function Jejum() {
     <Screen footer={open ? <Button title="Encerrar jejum" variant={st!.done ? 'primary' : 'outline'} onPress={() => { putWithUndo('fasts', { ...open, endedAt: Date.now() }, 'Jejum encerrado.'); void alertAt('jejum', null, '', ''); }} />
       : !age || age < 18 ? <Muted center>Registro de jejum disponível apenas para adultos com idade informada.</Muted>
       : <Button title={`Começar ${goalH} horas agora`} icon="play" onPress={() => { const startedAt = Date.now(); putWithUndo('fasts', { id: newId(), startedAt, endedAt: null, goalH }, 'Jejum começou.'); void alertAt('jejum', startedAt + goalH * 3600000, 'Janela aberta', `Você completou ${goalH} horas de jejum.`); }} />}>
-      <TopBar scene="esperar" title="Jejum" onBack={() => goBack('/dieta')} />
+      <TopBar title="Jejum" onBack={() => goBack('/dieta')} />
       <View style={{ alignItems: 'center', paddingVertical: 18 }}>
-        <Ring size={size} stroke={16} value={st?.value ?? 0}>
+        <Ring size={size} value={st?.value ?? 0}>
           <PyreHero mood={st?.done ? 'feliz' : open ? 'sono' : 'normal'} size={size * 0.4} />
           <Txt size={40} weight="bold" num>{st ? span(st.hours) : `${goalH} h`}</Txt>
           <Muted num>{st ? st.done ? 'Meta cumprida' : `até ${hm(minOfDay(st.endsAt))}` : 'sua meta'}</Muted>

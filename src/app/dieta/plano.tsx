@@ -58,7 +58,7 @@ export default function Plano() {
   const items = [...shopping.values()].sort((a, b) => a.name.localeCompare(b.name));
   return (
     <Screen>
-      <TopBar scene="comer" title="Plano e lista" onBack={() => goBack('/dieta')} />
+      <TopBar title="Plano e lista" onBack={() => goBack('/dieta')} />
       <Card>
         <Muted>Plano diário</Muted>
         <Txt size={20} weight="semibold" num>{fmtInt(total.kcal)} kcal <Muted num>/ meta {fmtInt(goals?.kcal ?? 0)}</Muted></Txt>

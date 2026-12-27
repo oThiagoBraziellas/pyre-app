@@ -92,7 +92,7 @@ export default function Areas() {
       <ValueRow title="Como você treina" value={[label(TYPES, profile.trainingType), profile.trainingType === 'musculacao' && label(PLACES, profile.place), label(LEVELS, profile.experience)].filter(Boolean).join(' · ')} onPress={() => open('how')} />
       {profile.trainingType === 'musculacao' ? <ValueRow title="Músculos com reforço" value={profile.priorityMuscles.join(', ') || 'Corpo todo por igual'} onPress={() => open('muscles')} /> : null}
       <ValueRow title="Fichas e programas" onPress={() => router.push('/treino/programas')} /></> : null}
-    {on.dieta ? <><Section title="Alimentação" />
+    {on.dieta ? <><Section title="Comida" />
       <ValueRow title="Metas diárias" value={g.kcal ? `${fmtInt(g.kcal)} kcal · ${g.proteinG} g de proteína · ${fmt1(g.waterMl / 1000)} L de água${profile.bodyKnown === false ? ' · aproximadas' : ''}` : 'Sem meta'} onPress={() => open('targets')} />
       <ValueRow title="O que você não come" value={[...(profile.avoid ?? []), profile.otherRestriction].filter(Boolean).join(', ') || 'Nada informado'} onPress={() => open('avoid')} />
       {on.treino ? <ValueRow title="Entre comer e treinar" value={settings.mealGapMin ? `${settings.mealGapMin} min` : 'Sem intervalo'} onPress={() => open('gap')} /> : null}</> : null}

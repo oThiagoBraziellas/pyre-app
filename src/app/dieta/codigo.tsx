@@ -32,7 +32,7 @@ export default function Codigo() {
 
   return (
     <Screen footer={found ? <Button title="Usar na refeição" onPress={() => router.dismissTo({ pathname: '/dieta/registrar', params: { meal: meal ?? '', product: JSON.stringify(found), at: String(Date.now()) } })} /> : undefined}>
-      <TopBar scene="procurar" title="Código de barras" onBack={() => goBack('/dieta')} />
+      <TopBar title="Código de barras" onBack={() => goBack('/dieta')} />
       {found && n ? <>
         <Card><Txt size={24} weight="bold">{found.food.name}</Txt><Muted num style={{ marginTop: 6 }}>{fmtInt(found.food.kcal)} kcal em 100 g</Muted>
           <Row style={{ justifyContent: 'center', gap: 14, marginVertical: 22 }}>

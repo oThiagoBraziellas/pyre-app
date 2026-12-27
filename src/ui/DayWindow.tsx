@@ -20,7 +20,7 @@ export function DayWindow({blocks, settings, now, date}: {blocks: Block[]; setti
     slot ? hm(slot.start) + ' – ' + (slot.end === 1440 ? '24:00' : hm(slot.end)) : 'Sem intervalos de 20 min até a hora de dormir.';
   return <Card style={{gap:10, marginBottom:16}}>
     <Txt weight="semibold" color={colors.accentSoft}>{title}</Txt>
-    <Txt size={slot && !conflict ? 30 : 17} weight={slot && !conflict ? 'display' : 'medium'} num>{detail}</Txt>
+    <Txt size={slot && !conflict ? 30 : 17} weight={slot && !conflict ? 'bold' : 'medium'} num>{detail}</Txt>
     <View accessible accessibilityLabel="Dia completo com compromissos em azul" style={{height:8,borderRadius:4,backgroundColor:colors.surface3,overflow:'hidden'}}>
       {events.map(e => <View key={e.id} style={{position:'absolute',height:8,left:`${e.start/14.4}%`,width:`${e.durationMin/14.4}%`,backgroundColor:colors.accent}} />)}
       <View style={{position:'absolute',left:`${now/14.4}%`,height:8,width:2,backgroundColor:colors.text}} />

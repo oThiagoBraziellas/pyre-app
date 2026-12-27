@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Icon, useTapFeedback } from '@/ui/components';
 import { colors, radius } from '@/ui/theme';
 import { bar as tabsFor, section } from '@/ui/navigation/destinations';
@@ -34,17 +35,18 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   }, [at, cell, reduced, x]);
   if (width >= breakpoints.desktop) return null;
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: edge(bottom), paddingHorizontal: bar && bar < 330 ? 6 : 12, alignItems: 'center' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: edge(bottom), paddingTop: 34, paddingHorizontal: bar && bar < 330 ? 6 : 12, alignItems: 'center' }}>
+      <Svg pointerEvents="none" aria-hidden width="100%" height="100%" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} preserveAspectRatio="none"><Defs><LinearGradient id="some" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={colors.bg} stopOpacity="0" /><Stop offset="0.45" stopColor={colors.bg} stopOpacity="0.96" /></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#some)" /></Svg>
       <View accessibilityRole="tablist" onLayout={(e) => setBar(e.nativeEvent.layout.width - 12)}
-        style={{ flexDirection: 'row', width: '100%', maxWidth: 400, height: BAR, paddingHorizontal: 5, alignItems: 'center', borderRadius: radius.pill, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.borderStrong }}>
-        {bar > 0 && at >= 0 ? <Animated.View aria-hidden style={{ position: 'absolute', left: 5 + (cell - 56) / 2, top: 8, width: 56, height: 44, borderRadius: 22, backgroundColor: colors.accent, transform: [{ translateX: x }] }} /> : null}
+        style={{ flexDirection: 'row', width: '100%', maxWidth: 400, height: BAR, paddingHorizontal: 5, alignItems: 'center', borderRadius: radius.pill, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.surface3 }}>
+        {bar > 0 && at >= 0 ? <Animated.View aria-hidden style={{ position: 'absolute', left: 5 + (cell - 56) / 2, top: 8, width: 56, height: 44, borderRadius: 22, backgroundColor: colors.track, transform: [{ translateX: x }] }} /> : null}
         {tabs.map(({ key, title, icon }) => {
           const active = current === key;
           return (
             <Pressable key={key} accessibilityRole="tab" aria-selected={active} accessibilityLabel={title}
               onPress={() => { const to = state.routes.find((r) => r.name === key); if (to) { tap(); navigateToTab(to.key); } }}
               style={{ flex: 1, height: BAR - 2, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={icon} size={24} color={active ? colors.onPrimary : colors.textMuted} />
+              <Icon name={icon} size={24} color={active ? colors.text : colors.textMuted} />
             </Pressable>
           );
         })}

@@ -7,7 +7,7 @@ export type Section = [string, string[]];
 export function LegalPage({ title, updated, sections }: { title: string; updated: string; sections: Section[] }) {
   return (
     <Screen>
-      <TopBar scene="ler" title={title} note={`Atualizado em ${updated}`} onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />
+      <TopBar title={title} note={`Atualizado em ${updated}`} onBack={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />
       {sections.map(([h, ps]) => (
         <React.Fragment key={h}>
           <Gap h={22} />

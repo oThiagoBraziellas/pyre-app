@@ -51,7 +51,7 @@ export default function Intervalo() {
       <Awake />
       <TopBar title={at.phase === 'fim' ? 'Acabou!' : at.phase === 'forca' ? e.name : 'Respire'} note={`Volta ${at.round} de ${p.rounds}`} />
       <View style={{ alignItems: 'center', paddingVertical: 24 }}>
-        <Ring size={size} stroke={16} value={at.value} color={at.phase === 'descanso' ? colors.accentSoft : colors.accent}>
+        <Ring size={size} value={at.value} color={at.phase === 'descanso' ? colors.accentSoft : colors.accent}>
           {at.phase === 'forca' ? <Figure move={move} speed={pausedAt ? 0 : 1} size={size * 0.56} /> : <PyreFace mood={at.phase === 'fim' ? 'feliz' : 'pensando'} live={!pausedAt} size={size * 0.44} />}
           <Txt size={60} num accessibilityRole="timer">{mmss(at.left)}</Txt>
         </Ring>
@@ -71,7 +71,7 @@ export default function Intervalo() {
   );
   return (
     <Screen footer={<Button title={`Começar · ${mmss(intervalTotal(p))}`} icon="play" onPress={() => { const t = Date.now(); setNow(t); setStart(t); }} />}>
-      <TopBar scene="burpee" title="Intervalado" onBack={() => goBack('/treino')} />
+      <TopBar title="Intervalado" onBack={() => goBack('/treino')} />
       <Figure move={move} size={240} style={{ alignSelf: 'center' }} />
       <Row style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 16 }}>{MOVES.map((m) => <Chip key={m} label={exerciseByKey(m)!.name} active={m === move} onPress={() => setMove(m)} />)}</Row>
       <Section title="Tempos" />

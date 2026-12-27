@@ -20,7 +20,7 @@ export default function Comunidade() {
     <Inside title="Treine com outras pessoas">
       <Row style={{ gap: 8, marginBottom: 14 }}>
         <Row accessibilityRole="tablist" style={{ flex: 1, gap: 8 }}>{TABS.map(([k, l]) => <Pressable key={k} accessibilityRole="tab" aria-selected={tab === k} onPress={() => setTab(k)}
-          style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: radius.md, backgroundColor: tab === k ? colors.accent : colors.surface2 }}><Txt weight="semibold">{l}</Txt></Pressable>)}</Row>
+          style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: tab === k ? colors.text : colors.surface2 }}><Txt weight="semibold" color={tab === k ? colors.onLight : colors.text}>{l}</Txt></Pressable>)}</Row>
         <IconButton name="chatbubble-outline" label="Conversas" size={22} dot={unread.messages > 0} onPress={() => router.push('/conversas' as never)} />
       </Row>
       {tab === 'explorar' ? <Explore /> : <Directory />}

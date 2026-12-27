@@ -18,7 +18,7 @@ export function WeekStrip({ days, today, selected, onSelect, planned, done }: {
           <Pressable key={d} accessibilityLabel={[longDate(d), d===today && 'hoje', done?.(d) ? 'concluído' : planned?.(d) && 'planejado'].filter(Boolean).join(', ')} disabled={!onSelect} onPress={() => onSelect?.(d)} accessibilityRole={onSelect ? 'button' : undefined} aria-selected={on}
             style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.md, backgroundColor: on ? colors.text : 'transparent' }}>
             <Txt size={12} color={on ? colors.onLight : colors.textMuted}>{WEEK_SHORT[weekdayOf(d)]}</Txt>
-            <Txt size={16} weight="semibold" num color={fg}>{Number(d.slice(8))}</Txt>
+            <Txt size={16} weight="bold" num color={fg}>{Number(d.slice(8))}</Txt>
             <View style={{ height: 14, justifyContent: 'center' }}>
               {done?.(d) ? <Icon name="checkmark" size={13} color={fg} />
                 : planned?.(d) ? <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: on ? colors.onLight : colors.textDim }} /> : null}

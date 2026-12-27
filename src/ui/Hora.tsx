@@ -23,7 +23,7 @@ export function Hora({ label, value, onChange, step = 15 }: { label: string; val
   return <Row style={{ gap: 6, minHeight: 72, paddingLeft: 16, paddingRight: 10, borderRadius: radius.md, backgroundColor: colors.surface2 }}>
     <Txt size={16} weight="semibold" style={{ flex: 1 }}>{label}</Txt>
     {btn(-1)}
-    <View accessible accessibilityLabel={`${label}: ${value}`} accessibilityLiveRegion="polite" style={{ width: 84 }}><Txt size={34} weight="display" num center>{value}</Txt></View>
+    <View accessible accessibilityLabel={`${label}: ${value}`} accessibilityLiveRegion="polite" style={{ width: 84 }}><Txt size={34} weight="bold" num center>{value}</Txt></View>
     {btn(1)}
   </Row>;
 }

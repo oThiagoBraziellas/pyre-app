@@ -50,8 +50,8 @@ export const ExerciseThumb = ({ name, ...p }: { name: string; size?: number; sty
 /** Miniaturas empilhadas, com o que sobra em número. */
 export function ThumbStack({ names, size = 40, max = 3 }: { names: string[]; size?: number; max?: number }) {
   return <Row>
-    {names.slice(0, max).map((n, i) => <ExerciseThumb key={n + i} name={n} size={size} style={{ marginLeft: i ? -size * 0.24 : 0 }} />)}
-    {names.length > max ? <View style={{ minWidth: 28, height: 28, paddingHorizontal: 5, borderRadius: 14, marginLeft: -size * 0.16, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}><Txt size={12} weight="bold" color={colors.onLight}>+{names.length - max}</Txt></View> : null}
+    {names.slice(0, max).map((n, i) => <ExerciseThumb key={n + i} name={n} size={size} style={{ marginLeft: i ? 4 : 0 }} />)}
+    {names.length > max ? <View style={{ minWidth: 28, height: 28, paddingHorizontal: 5, borderRadius: 14, marginLeft: 6, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' }}><Txt size={12} weight="bold" color={colors.onLight}>+{names.length - max}</Txt></View> : null}
   </Row>;
 }
 

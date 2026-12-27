@@ -5,7 +5,7 @@ type AreaKey = 'treino' | 'dieta' | 'estudos' | 'sono';
 interface Destination { key: string; title: string; icon: IconName }
 export const AREAS: readonly (Destination & { key: AreaKey })[] = [
   { key: 'treino', title: 'Treino', icon: 'barbell-outline' },
-  { key: 'dieta', title: 'Alimentação', icon: 'restaurant-outline' },
+  { key: 'dieta', title: 'Comida', icon: 'restaurant-outline' },
   { key: 'estudos', title: 'Estudos', icon: 'book-outline' },
   { key: 'sono', title: 'Sono', icon: 'moon-outline' },
 ];

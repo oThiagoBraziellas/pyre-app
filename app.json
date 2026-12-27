@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
+        "backgroundColor": "#0E0E10",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -91,9 +91,9 @@
       "@bacons/apple-targets"
     ],
     "scheme": "pyre",
-    "backgroundColor": "#000000",
+    "backgroundColor": "#0E0E10",
     "splash": {
-      "backgroundColor": "#000000",
+      "backgroundColor": "#0E0E10",
       "resizeMode": "contain"
     },
     "experiments": {

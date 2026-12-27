@@ -13,7 +13,7 @@ export default function Passos() {
   const sessions = useList('sessions').filter((s) => s.endedAt);
   const tries = (key: string) => { const name = exerciseByKey(key)!.name; return sessions.map((s) => ({ key, reps: s.sets.filter((x) => x.done && x.name === name).map((x) => x.reps) })).filter((t) => t.reps.length); };
   return <Screen>
-    <TopBar scene="flexao" title="Passo a passo" note="Do fácil ao difícil, com o peso do corpo" onBack={() => goBack('/treino')} />
+    <TopBar title="Passo a passo" note="Do fácil ao difícil, com o peso do corpo" onBack={() => goBack('/treino')} />
     <Muted size={14} style={{ marginBottom: 12 }}>Três séries no alvo, em dois treinos, liberam o próximo passo.</Muted>
     {LADDERS.map((l) => {
       const { at, ready, best } = passo(l.steps.map(([key, goal]) => ({ key, goal })), l.steps.flatMap(([k]) => tries(k)));

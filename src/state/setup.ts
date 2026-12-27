@@ -2,7 +2,7 @@ import type { Profile, Settings, ModuleKey } from './models';
 import { hm, parseHM } from './time';
 
 export const MODULES: [ModuleKey, string][] = [
-  ['treino', 'Treino'], ['dieta', 'Alimentação'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda'],
+  ['treino', 'Treino'], ['dieta', 'Comida'], ['estudos', 'Estudos'], ['sono', 'Sono'], ['agenda', 'Agenda'],
 ];
 export const draftKey = (userId: string) => 'setup.v6.' + userId;
 

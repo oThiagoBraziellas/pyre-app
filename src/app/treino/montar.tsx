@@ -57,7 +57,7 @@ export default function Montar() {
   return <Screen footer={open ? <Button title="Continuar o treino aberto" icon="play" onPress={() => router.replace('/treino/sessao/avulso')} />
     : !profile.weightKg ? <Button title="Informar meu peso para começar" onPress={() => router.push('/progresso')} />
     : <Row style={{ gap: 10 }}><Button title="Outro" icon="shuffle" variant="outline" flex disabled={!list.length} onPress={() => setSeed(seed + 1)} /><Button title="Começar" icon="play" flex disabled={!list.length} onPress={start} /></Row>}>
-    <TopBar scene="agachamento-livre-peso" title="Treino de agora" note="Montado com o que você tem" onBack={() => goBack('/treino')} />
+    <TopBar title="Treino de agora" note="Montado com o que você tem" onBack={() => goBack('/treino')} />
     <Section title="Onde" />
     {chips([['casa', 'Em casa'], ['academia', 'Academia']], (v) => gym === (v === 'academia'), (v) => setGym(v === 'academia'))}
     {!gym ? <><Section title="O que você tem" />{chips(GEAR, (g) => gear.includes(g), (g) => setGear(gear.includes(g) ? gear.filter((x) => x !== g) : [...gear, g]))}

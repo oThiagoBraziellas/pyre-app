@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { goBack } from '@/ui/nav';
 import { aiQuota, nutrientsOf, parseMeal } from '@/engines';
@@ -28,6 +28,7 @@ export default function Registrar() {
   const [unmatched, setUnmatched] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
   const [used, setUsed] = useState(0);
   // O texto soma ao que a pessoa pôs; só o cardápio sugerido, ainda sem mexer, é trocado por ele.
   const [suggested, setSuggested] = useState(!logged && !!planned);
@@ -82,6 +83,7 @@ export default function Registrar() {
       const a = res.assets[0];
       const resize = a.width > a.height ? { width: Math.min(a.width || 1280, 1280) } : { height: Math.min(a.height || 1280, 1280) };
       const small = await manipulateAsync(a.uri, [{ resize }], { compress: 0.7, format: SaveFormat.JPEG, base64: true });
+      setPhoto(small.uri);
       if (!small.base64) throw new Error('Não deu para ler a imagem.');
       const r = await fn.mealVision(small.base64, 'image/jpeg');
       setUsed(usage - r.remainingToday);
@@ -90,7 +92,7 @@ export default function Registrar() {
       setItems(r.items.map((it) => { const f = food(it); return f ? { food: f, grams: it.grams } : null; }).filter((x): x is FoodPortion => !!x));
       setUnmatched(r.items.filter((it) => !food(it)).map((it) => it.name));
       if (!r.items.length) setMsg('Não reconheci alimentos nesta foto. Tente outra mais de perto ou escreva o que comeu.');
-      else setMsg('Pesos estimados pela foto. Ajuste antes de confirmar.');
+      else setMsg('Pesos estimados pela foto. Ajuste antes de salvar.');
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Falha na leitura.');
     } finally { setBusy(false); }
@@ -118,14 +120,14 @@ export default function Registrar() {
   return (
     <Screen footer={
       <View>
-        <Txt center num style={{ marginBottom: 12 }}><Txt weight="semibold">Total:</Txt> <Muted num>{fmtInt(totals.kcal)} kcal · {Math.round(totals.proteinG)}g P · {Math.round(totals.carbsG)}g C · {Math.round(totals.fatG)}g G</Muted></Txt>
+        <Txt center num style={{ marginBottom: 12 }}><Muted size={13} num>Proteína {Math.round(totals.proteinG)} g · Carboidrato {Math.round(totals.carbsG)} g · Gordura {Math.round(totals.fatG)} g</Muted></Txt>
         <Row style={{ gap: 10 }}>
-          <Button title="Guardar" variant="ghost" disabled={!reviewList.length} onPress={() => setName(reviewList.map((i) => i.food.name.split(',')[0]).slice(0, 3).join(', '))} />
-          <Button title="Confirmar" flex onPress={confirm} disabled={!reviewList.length} />
+          <Button title="Guardar" variant="ghost" small disabled={!reviewList.length} onPress={() => setName(reviewList.map((i) => i.food.name.split(',')[0]).slice(0, 3).join(', '))} />
+          <Button title={reviewList.length ? `Salvar, ${fmtInt(totals.kcal)} kcal` : 'Salvar'} flex onPress={confirm} disabled={!reviewList.length} />
         </Row>
       </View>
     }>
-      <TopBar scene="comer" title={logged ? logged.title : planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'} note={used ? `Leituras de foto hoje: ${quota.label}` : undefined} onBack={() => goBack('/dieta')} right={logged ? <IconButton name="trash-outline" label="Apagar refeição" color={colors.onPrimary} onPress={erase} /> : undefined} />
+      <TopBar title={logged ? logged.title : planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'} note={used ? `Leituras de foto hoje: ${quota.label}` : undefined} onBack={() => goBack('/dieta')} right={logged ? <IconButton name="trash-outline" label="Apagar refeição" color={colors.onPrimary} onPress={erase} /> : undefined} />
       <Gap h={14} />
       <Row style={{ backgroundColor: colors.surface3, borderRadius: radius.md, padding: 3 }}>
         {(['foto', 'galeria', 'texto'] as Mode[]).map((m) => (
@@ -136,9 +138,10 @@ export default function Registrar() {
         ))}
       </Row>
       <Gap h={14} />
+      {photo && mode !== 'texto' ? <Image source={{ uri: photo }} accessibilityLabel="Foto da refeição" resizeMode="cover" style={{ width: '100%', height: 190, borderRadius: radius.card, marginBottom: 14 }} /> : null}
       {mode === 'texto' ? (
         <Field label="O que você comeu" value={text} onChangeText={setText} multiline placeholder="150 g frango grelhado, 120 g arroz branco e salada" />
-      ) : (
+      ) : photo && !busy ? <Button title={mode === 'foto' ? 'Tirar outra foto' : 'Escolher outra foto'} variant="ghost" small onPress={() => pickImage(mode)} /> : (
         <Card>
           <Muted>{busy ? 'Lendo a foto…' : 'Fotografe o prato de cima, com a comida inteira aparecendo. Você confere os alimentos e pesos abaixo.'}</Muted>
           {!busy && <><Gap h={10} /><Button title={mode === 'foto' ? 'Tirar outra foto' : 'Escolher outra foto'} variant="outline" small onPress={() => pickImage(mode)} /></>}
@@ -155,18 +158,21 @@ export default function Registrar() {
                 <Txt numberOfLines={2}>{it.food.name}</Txt>
                 <Muted size={12} num>{fmtInt(n.kcal)} kcal · {Math.round(n.proteinG)} g proteína</Muted>
               </View>
-              <Row style={{ gap: 4 }}>
+              <Row style={{ backgroundColor: colors.surface, borderRadius: radius.md }}>
                 <Pressable onPress={() => editGrams(i, -10)} accessibilityRole="button" accessibilityLabel={`Menos 10 g de ${it.food.name}`} 
-                  style={{ width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="remove" size={16} /></Pressable>
-                <Txt size={13} num style={{ minWidth: 44, textAlign: 'center' }}>{it.grams} g</Txt>
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="remove" size={16} /></Pressable>
+                <Txt num weight="semibold" style={{ minWidth: 48, textAlign: 'center' }}>{it.grams} g</Txt>
                 <Pressable onPress={() => editGrams(i, 10)} accessibilityRole="button" accessibilityLabel={`Mais 10 g de ${it.food.name}`} 
-                  style={{ width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.surface3, alignItems: 'center', justifyContent: 'center' }}><Icon name="add" size={16} /></Pressable>
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="add" size={16} /></Pressable>
               </Row>
               <Pressable accessibilityRole="button" onPress={() => removeItem(i)} accessibilityLabel={`Remover ${it.food.name}`} hitSlop={8}><Icon name="close" color={colors.textMuted} /></Pressable>
             </Row>
           </View>
         );
       })}
+      <Pressable onPress={() => router.push({ pathname: '/dieta/taco', params: { pick: '1', meal: meal ?? '' } })} accessibilityRole="button" style={{ marginTop: 12 }}>
+        <Row style={{ gap: 8 }}><Icon name="add" /><Txt weight="medium">Adicionar alimento</Txt></Row>
+      </Pressable>
       {(text.trim() ? parsed?.unmatched ?? [] : unmatched).length ? (
         <Muted size={13}>Sem correspondência na tabela TACO, adicione à mão: {(text.trim() ? parsed?.unmatched ?? [] : unmatched).join(', ')}</Muted>
       ) : null}
@@ -189,9 +195,6 @@ export default function Registrar() {
         <Field label="Nome da refeição" value={name ?? ''} onChangeText={setName} autoFocus /><Gap />
         <Button title="Salvar" disabled={!name?.trim()} onPress={() => { putWithUndo('saved_meals', { id: newId(), title: name!.trim(), items: reviewList }, 'Refeição salva.'); setName(null); }} />
       </Sheet>
-      <Pressable onPress={() => router.push({ pathname: '/dieta/taco', params: { pick: '1', meal: meal ?? '' } })} accessibilityRole="button" style={{ marginTop: 12 }}>
-        <Row style={{ gap: 8 }}><Icon name="add" /><Txt weight="medium">Adicionar alimento</Txt></Row>
-      </Pressable>
     </Screen>
   );
 }

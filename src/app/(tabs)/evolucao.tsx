@@ -6,14 +6,12 @@ import { savePrefs } from '@/state/prefs';
 import { useList, useStore } from '@/state/store';
 import { addDays, dur, fmt1, fmtInt, weekOf } from '@/state/time';
 import { Hub, LinkRow } from '@/ui/layout/Hub';
-import { BarChart } from '@/ui/charts';
+import { BarChart, DotChart } from '@/ui/charts';
 import { useNow } from '@/ui/hooks';
 import { useTraining } from '@/ui/training';
 import { Card, Chip, Gap, Muted, Row, Section, Tile, Txt } from '@/ui/components';
 import { ExerciseThumb } from '@/ui/figure';
 import { Constancia } from '@/ui/Constancia';
-import { Tally } from '@/ui/Marca';
-import { Palco } from '@/ui/Palco';
 import { SwitchRow } from '@/ui/settings';
 import { colors } from '@/ui/theme';
 
@@ -25,7 +23,7 @@ export default function Evolucao() {
   const { date } = useNow();
   const [days, setDays] = useState<number>(30);
   const on = useStore((s) => s.data.settings.main?.modules);
-  const { done, runs, days: active, goal, perWeek, streak } = useTraining(date);
+  const { done, runs, days: active, goal, perWeek, streak, tons } = useTraining(date);
   const studies = useList('study_sessions');
   const nights = [...onePerDate(useList('sleep')).values()].filter((s) => s.minutes > 0);
   const meals = useList('meals');
@@ -58,22 +56,17 @@ export default function Evolucao() {
     const monday = weekOf(addDays(date, -7 * i))[0];
     return { label: i ? `${Number(monday.slice(8))}/${Number(monday.slice(5, 7))}` : 'Agora', value: n, top: String(n) };
   }).reverse();
-  const tons = bars.map((bar, i) => {
-    const days7 = weekOf(addDays(date, -7 * (7 - i)));
-    const kg = done.filter((x) => days7.includes(x.date)).reduce((v, x) => v + (x.metrics?.volumeKg ?? 0), 0);
-    return { label: bar.label, value: kg, top: kg ? fmt1(kg / 1000) : '–' };
-  });
   const weight = weights[weights.length - 1];
   const records = Object.entries(bests(done.flatMap((s) => s.sets))).filter(([, b]) => b.weightKg > 0).sort((a, b) => (b[1].rm ?? 0) - (a[1].rm ?? 0)).slice(0, 5);
 
   return <Hub title="Evolução" main={<>
     {on?.treino ? <>
-      <Palco move={year ? 'vencer' : 'terra'} title={year ? `${year} ${year === 1 ? 'treino' : 'treinos'} em ${date.slice(0, 4)}` : 'Nenhum treino neste ano'} note={streak.weeks ? `${streak.weeks} ${streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : undefined}
-        bottom={year ? <View style={{ marginTop: 14 }}><Tally n={year} width={290} size={22} color={colors.onPrimary} /></View> : null} />
+      <Row style={{ gap: 12, alignItems: 'flex-end' }}><Txt size={64} weight="bold" num>{year}</Txt><Muted num style={{ flex: 1, paddingBottom: 9 }}>{year === 1 ? 'treino' : 'treinos'} em {date.slice(0, 4)}{streak.weeks ? `\n${streak.weeks} ${streak.weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : ''}</Muted></Row>
       <Muted size={14} style={{ marginVertical: 12 }}>{streak.forgiven ? 'Uma semana parada foi perdoada e a sequência continua.' : `Meta: ${goal} dias por semana. Uma falha a cada quatro semanas não quebra a sequência.`}</Muted>
       {bars.some((x) => x.value) ? <Card><BarChart bars={bars} goal={goal} height={210} /></Card> : null}
       {tons.some((x) => x.value) ? <><Section title="Carga por semana" right={<Muted size={13}>em toneladas</Muted>} /><Card><BarChart bars={tons} height={170} /></Card></> : null}
     </> : null}
+    {weights.length > 1 ? <><Section title="Peso" right={<Txt size={15} weight="semibold" num>{fmt1(weight.kg)} kg</Txt>} /><Card><DotChart values={weights.slice(-24).map((w) => w.kg)} height={140} startLabel={fmt1(weights.slice(-24)[0].kg)} endLabel={fmt1(weight.kg)} /></Card></> : null}
     <Gap h={24} />
   </>} detail={<>
     <Row style={{ flexWrap: 'wrap', gap: 6 }}>{PERIODS.map(([n, label]) => <Chip key={n} label={label} active={n === days} onPress={() => setDays(n)} />)}</Row>
@@ -86,7 +79,7 @@ export default function Evolucao() {
     {!rows.some(([key]) => now[key] || before[key]) ? <Muted>Nada anotado neste período. O que você registrar aparece aqui.</Muted> : null}
     {on?.treino && records.length ? <><Section title="Recordes" />
       {records.map(([name, b]) => <Row key={name} style={{ gap: 12, minHeight: 70, borderBottomWidth: 1, borderColor: colors.border }}><ExerciseThumb name={name} size={56} />
-        <Txt weight="semibold" style={{ flex: 1 }}>{name}</Txt><Txt size={20} num>{fmt1(b.weightKg)} kg<Muted size={13}> × {b.reps}</Muted></Txt></Row>)}</> : null}
+        <Txt weight="semibold" style={{ flex: 1 }}>{name}</Txt><Txt size={20} weight="bold" num>{fmt1(b.weightKg)} kg<Muted size={13}> × {b.reps}</Muted></Txt></Row>)}</> : null}
     {tracking ? <><Gap h={24} /><Constancia date={date} entries={[done.map((s) => s.date), studies.map((s) => s.date), habits]} /></> : null}
     <Section title="Detalhes" />
     <SwitchRow label="Sequências e pontos" note="Mostra sua constância por área nesta tela" value={!!tracking} onChange={(enabled) => savePrefs({ settings: { constancia: { ...useStore.getState().data.settings.main?.constancia, enabled } } })} />

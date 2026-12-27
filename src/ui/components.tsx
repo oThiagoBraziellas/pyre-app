@@ -11,10 +11,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { icons } from './icons';
 import { Image } from 'react-native';
-import { colors, digits, font, radius, tabular } from './theme';
-import { Palco } from './Palco';
+import { colors, font, radius, tabular } from './theme';
 import { BarSpace } from './layout/bar';
-import type { ArtKey } from './figure';
 
 export type IconName = keyof typeof icons;
 export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: string }) {
@@ -31,8 +29,8 @@ export function Txt({ size = 15, weight = 'regular', color = colors.text, num, c
   return (
     <Text
       {...rest}
-      style={[{ fontSize: size, fontFamily: num && size >= 20 && weight !== 'display' ? digits : font[weight], color: contrast ? colors.text : color, lineHeight: Math.round(size * (weight === 'display' ? 1.06 : size >= 24 ? 1.2 : 1.4)),
-        letterSpacing: size >= 20 && !num && weight !== 'display' ? size * -0.018 : 0 },
+      style={[{ fontSize: size, fontFamily: font[num && size >= 20 && weight !== 'medium' ? 'bold' : weight], color: contrast ? colors.text : color, lineHeight: Math.round(size * (size >= 40 ? 1.04 : size >= 24 ? 1.14 : 1.4)),
+        letterSpacing: size >= 40 ? size * -0.045 : size >= 20 ? size * -0.026 : 0 },
         num ? tabular : null, center ? { textAlign: 'center' } : null, style as TextStyle]}
     />
   );
@@ -42,7 +40,7 @@ export const Muted = (p: TxtProps) => <Txt color={colors.textMuted} {...p} />;
 export function Section({ title, right }: { title: string; right?: React.ReactNode }) {
   return (
     <Row style={{ minHeight: sizes.hit, marginTop: 22, marginBottom: 6, gap: 12 }}>
-      <Txt size={16} weight="semibold" color={colors.textMuted} accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
+      <Txt size={15} weight="semibold" color={colors.textMuted} accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
       {right}
     </Row>
   );
@@ -98,16 +96,15 @@ export function Tile({ icon, title, value, note, onPress, style, children }: { i
   );
 }
 
-// Cabeçalho único do app: título à esquerda. Com `scene`, vira o palco azul com a figura em ação.
-export function TopBar({ title, note, onBack, left, right, scene }: { title?: string; note?: string; onBack?: () => void; left?: React.ReactNode; right?: React.ReactNode; scene?: ArtKey }) {
+// Cabeçalho único do app: título à esquerda.
+export function TopBar({ title, note, onBack, left, right }: { title?: string; note?: string; onBack?: () => void; left?: React.ReactNode; right?: React.ReactNode }) {
   const nav = <Row style={{ minHeight: 44, gap: 8 }}>
     <Row style={{ flex: 1, marginLeft: -12 }}>{onBack ? <IconButton name="chevron-back" label="Voltar" onPress={onBack} /> : left}</Row>
-    <Row style={{ marginRight: scene ? -4 : -12 }}>{right}</Row>
+    <Row style={{ marginRight: -12 }}>{right}</Row>
   </Row>;
-  if (scene) return <Palco move={scene} title={title} note={note} lift={right ? 0 : 28} style={{ marginTop: 8, marginBottom: 18 }}>{nav}</Palco>;
   return <View style={{ paddingTop: 6, paddingBottom: 14 }}>
     {nav}
-    {title ? <Txt size={32} weight="display" accessibilityRole="header" style={{ marginTop: 2 }}>{title}</Txt> : null}
+    {title ? <Txt size={28} weight="bold" accessibilityRole="header" style={{ marginTop: 2 }}>{title}</Txt> : null}
     {note ? <Muted size={14} style={{ marginTop: 2 }}>{note}</Muted> : null}
   </View>;
 }
@@ -137,14 +134,14 @@ export function useTapFeedback() {
   const reduced = React.useContext(Reduced);
   return () => { if (!reduced && useStore.getState().data.settings.main?.haptics !== false) void Haptics.selectionAsync().catch(() => {}); };
 }
-type BtnVariant = 'primary' | 'light' | 'dark' | 'ghost' | 'outline' | 'danger'; // light e dark: sobre o palco azul
+type BtnVariant = 'primary' | 'light' | 'dark' | 'ghost' | 'outline' | 'danger';
 export function Button({ title, onPress, variant = 'primary', icon, iconRight, small, disabled, loading, style, flex, plain, testID }: {
   title: string; onPress?: () => void; variant?: BtnVariant; icon?: IconName; iconRight?: IconName; small?: boolean;
   disabled?: boolean; loading?: boolean; style?: ViewStyle; flex?: boolean; plain?: boolean; testID?: string;
 }) {
   const tap = useTapFeedback();
-  const bg = { primary: colors.accent, light: colors.text, dark: colors.bg, ghost: colors.surface3, outline: 'transparent', danger: 'transparent' }[variant];
-  const fg = { primary: colors.onPrimary, light: colors.onLight, dark: colors.text, ghost: colors.text, outline: colors.text, danger: colors.danger }[variant];
+  const bg = { primary: colors.text, light: colors.text, dark: colors.surface3, ghost: colors.surface3, outline: 'transparent', danger: 'transparent' }[variant];
+  const fg = { primary: colors.onLight, light: colors.onLight, dark: colors.text, ghost: colors.text, outline: colors.text, danger: colors.danger }[variant];
   const border = !plain && (variant === 'outline' || variant === 'danger') ? colors.borderStrong : 'transparent';
   return (
     <Press box={{ ...(flex ? { flex: 1 } : null), ...style }}
@@ -218,7 +215,7 @@ export function Field({ value, onChangeText, placeholder, keyboardType, secure, 
       accessibilityLabel={label ?? placeholder} value={value} onChangeText={onChangeText} placeholder={placeholder}
       placeholderTextColor={colors.textDim} keyboardType={keyboardType} secureTextEntry={secure && !shown} onSubmitEditing={onSubmit} multiline={multiline} maxLength={maxLength}
       autoFocus={autoFocus} autoCapitalize={words ? 'words' : 'none'}
-      style={{ backgroundColor: colors.surface2, borderColor: focus?colors.accentSoft:colors.borderStrong, borderWidth: 1, borderRadius: radius.lg, color: colors.text,
+      style={{ backgroundColor: colors.surface, borderColor: focus?colors.accentSoft:colors.borderStrong, borderWidth: 1, borderRadius: radius.lg, color: colors.text,
         fontFamily: font.regular, fontSize: 16, paddingLeft: 16, paddingRight: secure ? 52 : 16, paddingVertical: 14, minHeight: multiline ? 110 : 50, textAlignVertical: multiline ? 'top' : 'center',
 }}
     />
@@ -261,7 +258,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: 16 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border },
   round: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, borderTopColor: colors.border, borderTopWidth: 1, backgroundColor: colors.bg },
+  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: colors.surface },
   sheet: { width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: colors.surface2, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: 22, paddingBottom: 34, maxHeight: '88%' },
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginBottom: 18 },
 });

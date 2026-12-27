@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { recovery, weeklyVolume, weekStreak } from '@/engines';
 import { exerciseByName } from '@/state/catalog';
 import { useList, useStore } from '@/state/store';
-import { addDays, weekOf } from '@/state/time';
+import { addDays, fmt1, weekOf } from '@/state/time';
 
 const WEEKS = 26;
 /** Treinos e corridas juntos: dias ativos, constância semanal e séries por músculo. */
@@ -22,7 +22,13 @@ export function useTraining(date: string) {
     const now = Date.now();
     const fresh = recovery(done.filter((s) => now - s.endedAt! < 4 * 86400000).flatMap((s) => Object.entries(weeklyVolume(s.sets.filter((x) => x.done).flatMap((x) => { const e = exerciseByName(x.name); return e && !['Cardio', 'Mobilidade'].includes(e.muscle) ? [e] : []; })))
       .map(([muscle, sets]) => ({ muscle, sets, hoursAgo: (now - s.endedAt!) / 3600000 }))));
-    return { fresh, done, runs, days, goal, perWeek, streak: weekStreak(perWeek, goal), muscles };
+    // Toneladas das últimas 8 semanas, da mais antiga para a atual.
+    const tons = Array.from({ length: 8 }, (_, i) => {
+      const days7 = weekOf(addDays(date, -7 * (7 - i)));
+      const kg = done.filter((x) => days7.includes(x.date)).reduce((v, x) => v + (x.metrics?.volumeKg ?? 0), 0);
+      return { label: i === 7 ? 'Agora' : `${Number(days7[0].slice(8))}/${Number(days7[0].slice(5, 7))}`, value: kg, top: kg ? `${fmt1(kg / 1000)} t` : '–' };
+    });
+    return { tons, fresh, done, runs, days, goal, perWeek, streak: weekStreak(perWeek, goal), muscles };
   }, [sessions, runs, goal, date]);
 }
 export const streakLabel = ({ weeks }: { weeks: number }) => weeks ? `${weeks} ${weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : 'Comece a sequência';

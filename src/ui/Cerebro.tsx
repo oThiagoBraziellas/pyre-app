@@ -41,7 +41,7 @@ export function Sugestao({ proposal: p, date }: { proposal: Proposal; date: stri
     <Row style={{ gap: 12, alignItems: 'flex-start' }}>
       <PyreFace mood={mood(p)} play size={64} />
       <View style={{ flex: 1, paddingTop: 4 }}>
-        <Txt size={24} weight="display" accessibilityRole="header">{p.title}</Txt>
+        <Txt size={24} weight="bold" accessibilityRole="header">{p.title}</Txt>
         <Muted size={15} num style={{ marginTop: 4 }}>{p.note}</Muted>
       </View>
       {p.priority > 1 ? <View style={{ margin: -10 }}><IconButton name="close" label="Dispensar sugestão" onPress={() => choose(null)} /></View> : null}
@@ -55,7 +55,7 @@ export function Sugestao({ proposal: p, date }: { proposal: Proposal; date: stri
       {rest > 0 ? <Button title="Outras saídas" variant="ghost" small onPress={() => setMore(true)} /> : null}
     </Row>
     <Sheet visible={why} onClose={() => setWhy(false)}>
-      <Txt size={26} weight="display">Por que esta sugestão</Txt>
+      <Txt size={26} weight="bold">Por que esta sugestão</Txt>
       <Gap h={16} /><Facts items={[...p.why, ...(p.unknown ? [{ text: p.unknown, from: 'desconhecido' as const }] : [])]} />
       <Gap h={16} /><Muted size={13}>O que você ganha</Muted><Txt>{p.benefit}</Txt>
       <Gap h={18} /><Button title="Como o plano foi ajustado" variant="outline" onPress={() => { setWhy(false); router.push('/cerebro'); }} />
@@ -87,7 +87,7 @@ export function ComoEstou({ date, first }: { date: string; /** ainda não respon
       <Icon name="chatbubble-outline" size={18} color={colors.textMuted} /><Txt size={15} weight="medium" style={{ flex: 1 }}>Algo mudou hoje?</Txt><Icon name="chevron-forward" size={18} color={colors.textDim} />
     </Pressable>
     <Sheet visible={open} onClose={() => setOpen(false)}>
-      <Txt size={26} weight="display">Como está agora?</Txt>
+      <Txt size={26} weight="bold">Como está agora?</Txt>
       <Gap h={14} />
       <Row style={{ gap: 8, flexWrap: 'wrap' }}>{ENERGY.map(([v, l]) => <Chip key={v} label={l} active={now?.energy === v} onPress={() => flip('energy', v)} />)}<Chip label="Dia puxado" active={now?.strain === 3} onPress={() => flip('strain', 3)} /></Row>
       {hasTraining ? <><Gap h={18} /><Muted size={14}>Quanto tempo dá para treinar?</Muted><Gap h={8} />
