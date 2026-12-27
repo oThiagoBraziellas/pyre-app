@@ -28,7 +28,7 @@ export default function Perfil() {
   return <Screen>
     <Txt size={34} weight="display" accessibilityRole="header" style={{ marginTop: 12, marginBottom: 12 }}>Perfil</Txt>
     <SyncNotice />
-    <Carteira name={profile.name.split(' ')[0]} tag={on.treino ? 'Atleta' : undefined} move={on.treino ? figureFor(profile) : on.estudos ? 'ler' : 'caminhada'} days={on.treino ? profile.trainingDays : []} stats={stats} />
+    <Carteira name={profile.name.split(' ')[0]} move={on.treino ? figureFor(profile) : on.estudos ? 'ler' : 'caminhada'} days={on.treino ? profile.trainingDays : []} stats={stats} />
     <Gap h={14} />
     <LinkRow icon="create-outline" title="Editar perfil" to="/editar-perfil" />
     <LinkRow icon="stats-chart-outline" title="Evolução" to="/evolucao" />

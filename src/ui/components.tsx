@@ -41,7 +41,7 @@ export const Muted = (p: TxtProps) => <Txt color={colors.textMuted} {...p} />;
 export function Section({ title, right }: { title: string; right?: React.ReactNode }) {
   return (
     <Row style={{ minHeight: sizes.hit, marginTop: 26, gap: 12 }}>
-      <Txt size={23} weight="display" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
+      <Txt size={20} weight="bold" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
       {right}
     </Row>
   );
@@ -89,10 +89,10 @@ export function Card({ children, style, onPress }: { children: React.ReactNode; 
 /** Bloco do painel: rótulo em cima, número grande embaixo. */
 export function Tile({ icon, title, value, note, onPress, style, children }: { icon: IconName; title: string; value?: React.ReactNode; note?: string; onPress?: () => void; style?: ViewStyle; children?: React.ReactNode }) {
   return (
-    <Card style={{ flex: 1, minHeight: 112, justifyContent: 'space-between', ...style }} onPress={onPress}>
+    <Card style={{ flex: 1, minHeight: 122, gap:12, justifyContent: 'space-between', ...style }} onPress={onPress}>
       <Row style={{ gap: 6 }}><Icon name={icon} size={16} color={colors.textMuted} /><Txt size={14} weight="medium" color={colors.textMuted} style={{ flex: 1 }} numberOfLines={2}>{title}</Txt></Row>
       {children}
-      <View>{value !== undefined ? <Txt size={26} weight="semibold" num>{value}</Txt> : null}{note ? <Muted size={13} num numberOfLines={2}>{note}</Muted> : null}</View>
+      <View>{value !== undefined ? <Txt size={26} weight="bold">{value}</Txt> : null}{note ? <Muted size={13} num numberOfLines={2}>{note}</Muted> : null}</View>
     </Card>
   );
 }
@@ -205,17 +205,19 @@ export function Bar({ value, color = colors.accent, height = 6 }: { value: numbe
     </View>
   );
 }
-export function Field({ value, onChangeText, placeholder, keyboardType, secure, multiline, autoFocus, label, onSubmit, words, maxLength }: {
+export function Field({ value, onChangeText, placeholder, keyboardType, secure, multiline, autoFocus, label, onSubmit, words, maxLength, autoComplete }: {
   value: string; onChangeText: (t: string) => void; placeholder?: string; keyboardType?: 'default' | 'numeric' | 'email-address' | 'decimal-pad';
+  autoComplete?: React.ComponentProps<typeof TextInput>['autoComplete'];
   secure?: boolean; multiline?: boolean; autoFocus?: boolean; label?: string; onSubmit?: () => void; words?: boolean; maxLength?: number;
 }) {
+  const [focus,setFocus]=useState(false);
   const [shown, setShown] = useState(false);
   return (<View>
-    <TextInput
+    <TextInput autoComplete={autoComplete} autoCorrect={secure || keyboardType==='email-address'?false:undefined} onFocus={()=>setFocus(true)} onBlur={()=>setFocus(false)}
       accessibilityLabel={label ?? placeholder} value={value} onChangeText={onChangeText} placeholder={placeholder}
       placeholderTextColor={colors.textDim} keyboardType={keyboardType} secureTextEntry={secure && !shown} onSubmitEditing={onSubmit} multiline={multiline} maxLength={maxLength}
       autoFocus={autoFocus} autoCapitalize={words ? 'words' : 'none'}
-      style={{ backgroundColor: colors.surface, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.md, color: colors.text,
+      style={{ backgroundColor: colors.surface, borderColor: focus?colors.accentSoft:colors.borderStrong, borderWidth: 1, borderRadius: radius.md, color: colors.text,
         fontFamily: font.regular, fontSize: 16, paddingLeft: 16, paddingRight: secure ? 52 : 16, paddingVertical: 14, minHeight: multiline ? 110 : 50, textAlignVertical: multiline ? 'top' : 'center',
 }}
     />
@@ -255,7 +257,7 @@ export function ListItem({ title, subtitle, right, onPress, left }: {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16 },
+  card: { backgroundColor: colors.surface, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: colors.border },
   item: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border },
   round: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, borderTopColor: colors.border, borderTopWidth: 1, backgroundColor: colors.bg },

@@ -1,0 +1,1 @@
+Codex assume a edição visual nesta cópia enquanto Claude está inativo. Devolve src/** para RELEASE-04 ao concluir. Aceite: autenticação sem palco, cartões responsivos, 15 cenas próprias e cobertura de todas as posições e miniaturas do catálogo. Preservar os fluxos, as chaves e a licença. Validar referências, tipagem, suíte e navegador.

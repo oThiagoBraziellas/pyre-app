@@ -10,7 +10,8 @@ let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 export function getDb() {
   if (!dbPromise) {
     dbPromise = (async () => {
-      const db = await SQLite.openDatabaseAsync('pyre.db');
+      const open = async (file:string) => {
+      const db = await SQLite.openDatabaseAsync(file);
       await db.execAsync(`
         PRAGMA journal_mode = WAL;
         CREATE TABLE IF NOT EXISTS docs (
@@ -24,6 +25,19 @@ export function getDb() {
         CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
       `);
       return db;
+      };
+      // Instalações anteriores ao login podem ter registros sem dono.
+      // Mantenha o banco original intacto, sem enviar esse histórico para a primeira conta.
+      const original = await open('pyre.db');
+      const own = await original.getFirstAsync<{value:string}>("SELECT value FROM meta WHERE key IN ('owner','auth') AND value NOT IN ('','null')");
+      if (!own) {
+        const legacy = await original.getFirstAsync("SELECT 1 FROM docs UNION ALL SELECT 1 FROM sync_queue UNION ALL SELECT 1 FROM run_points UNION ALL SELECT 1 FROM meta WHERE key IN ('last_pull','onboarded','setup.v5') LIMIT 1");
+        if (legacy) {
+          await original.closeAsync();
+          return open('pyre-accounts.db');
+        }
+      }
+      return original;
     })();
   }
   return dbPromise;

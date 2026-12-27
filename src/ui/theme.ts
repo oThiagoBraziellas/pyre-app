@@ -2,13 +2,13 @@
 // Preto, branco e um azul só. Nada de brilho nem degradê.
 export const colors = {
   bg: '#000000',
-  surface: '#0F0F11',
-  surface2: '#151517',
+  surface: '#11141B',
+  surface2: '#171B24',
   surface3: '#222225',
-  border: '#1E1E21',
+  border: '#242A36',
   borderStrong: '#3C3C42',
   glass: 'rgba(15,15,17,0.92)', // painel sobre o mapa (na web fica mais translúcido, com desfoque)
-  accent: '#206CFF', // ação principal, agora e progresso; texto em cima usa onPrimary
+  accent: '#155CEF', // ação principal, agora e progresso; texto em cima usa onPrimary
   accentSoft: '#9DBFFF', // o mesmo azul, claro: descanso, pausa e texto pequeno sobre preto
   danger: '#FF8497', // só apagar e erro
   text: '#FFFFFF',

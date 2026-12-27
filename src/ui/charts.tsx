@@ -5,16 +5,17 @@ import { useCount } from './motion';
 import { colors, font } from './theme';
 
 // Curva suave (Catmull-Rom → Bézier) sobre grade fina.
-export function LineChart({ values, height = 150, startLabel, endLabel, yLabels }: {
-  values: number[]; height?: number; startLabel?: string; endLabel?: string; yLabels?: string[];
+export function LineChart({ values, height = 150, startLabel, endLabel, yLabels, trend }: {
+  values: number[]; /** média suavizada, com um valor por ponto */ trend?: number[]; height?: number; startLabel?: string; endLabel?: string; yLabels?: string[];
 }) {
   const [w, setW] = useState(300);
   const pad = { l: yLabels ? 40 : 8, r: 20, t: 30, b: 12 };
   const description = [startLabel, endLabel, values.length ? values.join(', ') : 'Sem registros'].filter(Boolean).join(' · ');
   if (values.length < 2) values = [values[0] ?? 0, values[0] ?? 0];
-  const min = Math.min(...values); const max = Math.max(...values);
+  const min = Math.min(...values, ...(trend ?? [])); const max = Math.max(...values, ...(trend ?? []));
   const span = max - min || 1;
-  const pts = values.map((v, i) => [pad.l + (i * (w - pad.l - pad.r)) / (values.length - 1), pad.t + (1 - (v - min) / span) * (height - pad.t - pad.b)]);
+  const at = (v: number, i: number) => [pad.l + (i * (w - pad.l - pad.r)) / (values.length - 1), pad.t + (1 - (v - min) / span) * (height - pad.t - pad.b)];
+  const pts = values.map(at);
   let d = `M${pts[0][0]},${pts[0][1]}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] ?? pts[i]; const p1 = pts[i]; const p2 = pts[i + 1]; const p3 = pts[i + 2] ?? p2;
@@ -30,6 +31,7 @@ export function LineChart({ values, height = 150, startLabel, endLabel, yLabels 
         {yLabels?.map((l, i) => (
           <SvgText key={l + i} x={2} y={pad.t + (i / Math.max(1, yLabels.length - 1)) * (height - pad.t - pad.b) + 4} fill={colors.textMuted} fontSize={13} fontFamily={font.regular}>{l}</SvgText>
         ))}
+        {trend ? <Path d={trend.map((v, i) => `${i ? 'L' : 'M'}${at(v, i)}`).join(' ')} stroke={colors.textMuted} strokeWidth={2} strokeDasharray="5 5" fill="none" /> : null}
         <Path d={d} stroke={colors.accent} strokeWidth={2.5} strokeLinecap="round" fill="none" />
         <Circle cx={last[0]} cy={last[1]} r={5} fill={colors.accent} />
         {startLabel ? <SvgText x={pts[0][0] + 2} y={pts[0][1] - 10} fill={colors.textMuted} fontSize={14} fontFamily={font.regular}>{startLabel}</SvgText> : null}

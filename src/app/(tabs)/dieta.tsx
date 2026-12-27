@@ -86,7 +86,7 @@ export default function Dieta() {
     setSwap(null);
   };
 
-  const ideas = !meals.length ? [] : closeDay(RECIPES.filter((x) => allowed(x, profile?.avoid)), { kcal: g.kcal - eaten.kcal, proteinG: g.proteinG - eaten.proteinG });
+  const ideas = !meals.length || !g.kcal ? [] : closeDay(RECIPES.filter((x) => allowed(x, profile?.avoid)), { kcal: g.kcal - eaten.kcal, proteinG: g.proteinG - eaten.proteinG });
 
   const macro = (icon: RingItem['icon'], label: string, v: number, goal: number): RingItem => ({ icon, label, value: `${Math.round(v)} g`, note: `de ${goal} g`, part: v / goal });
 
@@ -94,13 +94,13 @@ export default function Dieta() {
     <Screen>
       <HubBar title="Alimentação" note={`${loggedDays} de 7 dias com registro`} />
       <ContextDay area="dieta" />
-      <Barra items={[
+      {g.kcal>0 && g.proteinG>0 && g.carbsG>0 && g.fatG>0 ? <Barra items={[
         { icon: 'flame', label: 'Calorias', value: fmtInt(kcalNow), note: `de ${fmtInt(g.kcal)}`, part: eaten.kcal / g.kcal },
         macro('fish', 'Proteína', eaten.proteinG, g.proteinG), macro('leaf', 'Carbo', eaten.carbsG, g.carbsG), macro('nutrition', 'Gordura', eaten.fatG, g.fatG),
-      ]} />
+      ]} /> : <Muted>Sem metas definidas. Você pode registrar alimentos normalmente.</Muted>}
       <Gap h={18} />
-      <Palco move={meals.length ? 'comer' : 'cozinhar'} titleSize={30} title={!meals.length ? 'Sua primeira refeição' : eaten.kcal <= g.kcal ? `Ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}
-        note={!meals.length ? 'Registre o que comeu hoje' : eaten.proteinG < g.proteinG ? `Faltam ${Math.round(g.proteinG - eaten.proteinG)} g de proteína` : 'Proteína do dia fechada'}
+      <Palco move={meals.length ? 'comer' : 'cozinhar'} titleSize={30} title={!meals.length ? 'Sua primeira refeição' : !g.kcal ? `${fmtInt(kcalNow)} kcal registradas` : eaten.kcal <= g.kcal ? `Ainda cabem ${fmtInt(g.kcal - eaten.kcal)} kcal` : `${fmtInt(eaten.kcal - g.kcal)} kcal além da referência`}
+        note={!meals.length ? 'Registre o que comeu hoje' : !g.proteinG ? 'Diário de hoje' : eaten.proteinG < g.proteinG ? `Faltam ${Math.round(g.proteinG - eaten.proteinG)} g de proteína` : 'Proteína do dia fechada'}
         bottom={<Button title="Registrar o que comi" icon="add" variant="light" style={{ marginTop: 12 }} onPress={() => router.push('/dieta/registrar')} />} />
       {ideas.length ? <><Section title="Ideias para a próxima refeição" />
         {ideas.map((o) => { const n = nutrientsOf(o.items); return <Row key={o.id} style={{ gap: 12, minHeight: 60, borderBottomWidth: 1, borderColor: colors.border }}>
@@ -112,8 +112,8 @@ export default function Dieta() {
         <Row style={{ gap: 14 }}>
           <Ator move="beber" size={92} />
           <View style={{ flex: 1, gap: 8 }}>
-            <Txt size={24} weight="semibold" num>{fmtInt(mlNow)}<Muted size={15}> de {fmtInt(g.waterMl)} ml</Muted></Txt>
-            <WeekBars values={weekOf(now.date).map((d) => (waters[d]?.ml ?? 0) / g.waterMl)} today={weekOf(now.date).indexOf(now.date)} />
+            <Txt size={24} weight="semibold" num>{fmtInt(mlNow)}<Muted size={15}>{g.waterMl ? ' de '+fmtInt(g.waterMl) : ''} ml</Muted></Txt>
+            {g.waterMl>0 && <WeekBars values={weekOf(now.date).map((d) => (waters[d]?.ml ?? 0) / g.waterMl)} today={weekOf(now.date).indexOf(now.date)} />}
             <Row style={{ gap: 8 }}><Button title="+250" variant="ghost" small flex onPress={() => addWater(250)} /><Button title="+500" variant="ghost" small flex onPress={() => addWater(500)} />{ml > 0 ? <IconButton name="remove" label="Tirar 250 ml" onPress={() => addWater(-250)} /> : null}</Row>
           </View>
         </Row>

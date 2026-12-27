@@ -82,3 +82,6 @@ Relatório em docs/Pyre-Revisao.html. Tipagem e exportação web concluídas. Je
 
 ## CONTEXT-03 · 27/12/2026
 Contexto diário comum a seis telas, prévia e desfazer. Guia em docs/Plano-Integrado.md. TypeScript sem erros, 302 testes em 42 suítes, exportação web concluída. Em cópia isolada, Chromium abriu a prévia nas seis telas e passou pelo ajuste e desfazer em Treino. Restam dispositivos reais, notificações recorrentes e sincronização entre aparelhos. Sem deploy.
+
+## VISUAL-05 · 27/12/2026
+Codex concluiu o lote visual e de preenchimento. Resultado e pendências em docs/Visual-05.md. Devolução dos arquivos de src/** a Claude para continuidade de RELEASE-04. 308 testes passaram. Homologação e publicação pendentes.
