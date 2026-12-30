@@ -174,9 +174,12 @@ export function IconButton({ name, onPress, label, color, dot, size }: { name: I
   );
 }
 
+/** Botão que fica escolhido: a web diz "pressionado"; iOS e Android dizem "selecionado". */
+export const picked = (on: boolean) => Platform.OS === 'web' ? { 'aria-pressed': on } : { 'aria-selected': on };
+
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
   return (
-    <Pressable disabled={!onPress} onPress={onPress} hitSlop={5} accessibilityRole={onPress ? 'button' : undefined} aria-selected={!!active}
+    <Pressable disabled={!onPress} onPress={onPress} hitSlop={5} accessibilityRole={onPress ? 'button' : undefined} {...(onPress && picked(!!active))}
       style={{ backgroundColor: active ? colors.text : colors.surface3, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 36, paddingVertical: 6, maxWidth: '100%', alignItems: 'center', justifyContent: 'center' }}>
       <Txt size={13} weight="medium" color={active ? colors.onLight : colors.textMuted} num>{label}</Txt>
     </Pressable>
@@ -195,10 +198,10 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
   );
 }
 
-export function Bar({ value, color = colors.accent, height = 6 }: { value: number; color?: string; height?: number }) {
+export function Bar({ value, color = colors.accent, height = 6, label = 'Progresso' }: { value: number; color?: string; height?: number; label?: string }) {
   const progress = useTween(Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(100*Math.max(0, Math.min(1,value || 0)))}} style={{ height, backgroundColor: colors.surface3, borderRadius: height, overflow: 'hidden' }}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max:100,now:Math.round(100*Math.max(0, Math.min(1,value || 0)))}} style={{ height, backgroundColor: colors.surface3, borderRadius: height, overflow: 'hidden' }}>
       <Animated.View style={{ height, width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), backgroundColor: color, borderRadius: height }} />
     </View>
   );
@@ -241,17 +244,17 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
 export function ListItem({ title, subtitle, right, onPress, left }: {
   title: string; subtitle?: string; right?: React.ReactNode; onPress?: () => void; left?: React.ReactNode;
 }) {
-  return (
-    <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => [s.item, pressed && { opacity: opacity.pressed }]}>
-      {left}
-      <View style={{ flex: 1 }}>
-        <Txt weight="medium">{title}</Txt>
-        {subtitle ? <Muted size={13} num>{subtitle}</Muted> : null}
-      </View>
-      {right ?? (onPress ? <Icon name="chevron-forward" size={16} color={colors.textDim} /> : null)}
-    </Pressable>
-  );
+  const body = <>
+    {left}
+    <View style={{ flex: 1 }}>
+      <Txt weight="medium">{title}</Txt>
+      {subtitle ? <Muted size={13} num>{subtitle}</Muted> : null}
+    </View>
+    {right ?? (onPress ? <Icon name="chevron-forward" size={16} color={colors.textDim} /> : null)}
+  </>;
+  // Linha parada não é botão desabilitado: o leitor de tela diria que o botão dentro dela também está.
+  if (!onPress) return <View style={s.item}>{body}</View>;
+  return <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.item, pressed && { opacity: opacity.pressed }]}>{body}</Pressable>;
 }
 
 const s = StyleSheet.create({

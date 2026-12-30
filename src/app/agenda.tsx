@@ -67,12 +67,12 @@ export default function Agenda() {
       const { ics } = await fn.icalProxy(address);
       const from = new Date(); from.setHours(0, 0, 0, 0);
       const occ = expandEvents(parseIcs(ics), from.getTime() - 86400000, from.getTime() + 21 * 86400000, -new Date().getTimezoneOffset());
-      const fresh = new Map(occ.map((o) => { const id = `ical-${o.uid}`.replace(/[^a-zA-Z0-9:_-]/g, '_'); return [id, { ...o, id, source: 'ical' as const }]; }));
+      const fresh = new Map(occ.map((o) => { const id = `ical-${o.uid}`.replace(/[^a-zA-Z0-9:_-]/g, '_').slice(-200); return [id, { ...o, id, source: 'ical' as const }]; }));
       // Leitura inteira ou nada: uma falha no meio não deixa a agenda pela metade.
       const { events: saved, settings: prefs } = useStore.getState().data;
       await saveAll([
         ...Object.values(saved).filter((x) => x.source === 'ical' && !fresh.has(x.id)).map((x) => ({ c: 'events' as const, id: x.id, drop: true as const })),
-        ...[...fresh.values()].map((item) => ({ c: 'events' as const, item })),
+        ...[...fresh.values()].filter((e) => (['title', 'start', 'end', 'recurring'] as const).some((k) => saved[e.id]?.[k] !== e[k])).map((item) => ({ c: 'events' as const, item })),
         { c: 'settings', item: { ...prefs.main, icalUrl: address, icalEnabled: true, icalLastSync: Date.now() } },
       ]);
       if (!quiet) toast(occ.length === 1 ? '1 evento importado.' : `${occ.length} eventos importados.`);

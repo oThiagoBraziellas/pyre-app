@@ -102,11 +102,14 @@ export function applyRemote(docs: StoredDoc[]) {
   });
 }
 
+// O banco da conta recusa caractere nulo e emoji cortado ao meio.
+const clean = (_: string, v: unknown) => typeof v === 'string' ? v.replace(/[\0\ud800-\udfff]/gu, '') : v;
+
 export async function pendingOps(limit = 200): Promise<QueuedOp[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ op_id: string; collection: string; id: string; data: string; updated_at: number; deleted: number }>(
     'SELECT * FROM sync_queue ORDER BY updated_at LIMIT ?', limit);
-  return rows.map((r) => ({ ...r, data: JSON.parse(r.data), deleted: !!r.deleted }));
+  return rows.map((r) => ({ ...r, data: JSON.parse(r.data, clean), deleted: !!r.deleted }));
 }
 export async function countPending() {
   await chain;

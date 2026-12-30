@@ -72,13 +72,13 @@ export function readFrom(now: number) {
 interface Done { id: string; startedAt: number; endedAt: number | null }
 /** Treinos de força e corridas concluídos depois de conectar e ainda não enviados. */
 export function workoutsToSend(
-  sessions: (Done & { templateId: string; title?: string; metrics: { kcalEst: number } | null })[],
+  sessions: (Done & { templateId: string; title?: string; metrics: { kcalEst: number; durationSec?: number } | null })[],
   runs: (Done & { metrics: { distanceM: number; kcal: number } })[], since: number, sent: string[],
 ) {
   const due = (x: Done) => x.endedAt !== null && x.endedAt >= since && !sent.includes(x.id)
     && x.endedAt > x.startedAt && x.endedAt - x.startedAt <= 24 * 60 * MIN;
   return [
-    ...sessions.filter((s) => s.templateId !== 'intervalado' && due(s)).map((s) => ({ id: s.id, kind: 'forca' as const, title: s.title ?? 'Treino de força', start: s.startedAt, end: s.endedAt!, kcal: s.metrics?.kcalEst ?? 0 })),
+    ...sessions.filter((s) => s.templateId !== 'intervalado' && due(s)).map((s) => ({ id: s.id, kind: 'forca' as const, title: s.title ?? 'Treino de força', start: s.startedAt, end: s.metrics?.durationSec ? s.startedAt + s.metrics.durationSec * 1000 : s.endedAt!, kcal: s.metrics?.kcalEst ?? 0 })),
     ...runs.filter(due).map((r) => ({ id: r.id, kind: 'corrida' as const, title: 'Corrida', start: r.startedAt, end: r.endedAt!, kcal: r.metrics.kcal, meters: r.metrics.distanceM })),
   ];
 }

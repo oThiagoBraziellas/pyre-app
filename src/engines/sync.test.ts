@@ -67,3 +67,35 @@ test('a saída não apaga dados de uma conta que entrou durante o envio', async 
   });
   expect(await prepareLogout(session)).toBe('cancel');
 });
+
+test('um registro recusado não segura os outros nem o que vem da conta', async () => {
+  const ops = ['a', 'ruim', 'b', 'c'].map((op_id) => ({ ...deletion, op_id }));
+  const left = new Set(ops);
+  jest.mocked(pendingOps).mockImplementation(async () => [...left]);
+  jest.mocked(ackOps).mockImplementation(async (ids) => { for (const o of ops) if (ids.includes(o.op_id)) left.delete(o); });
+  jest.mocked(countPending).mockResolvedValue(1);
+  jest.mocked(api).mockImplementation(async (path, options) => {
+    if (path !== '/sync/push') return { docs: [], now: 2 };
+    const sent = (options!.body as { ops: typeof ops }).ops.map((o) => o.op_id);
+    if (sent.includes('ruim')) throw new ApiError(400, 'op_invalida', 'id inválido');
+    return { applied: sent };
+  });
+  expect(await syncNow()).toMatchObject({ ok: true, message: expect.stringContaining('não aceitou') });
+  expect([...left].map((o) => o.op_id)).toEqual(['ruim']);
+  expect(setMeta).toHaveBeenCalledWith('last_pull', '2');
+  // Da segunda vez o recusado nem é enviado.
+  jest.mocked(api).mockClear();
+  await syncNow();
+  expect(jest.mocked(api).mock.calls.map(([path]) => path)).toEqual(['/sync/pull?since=0']);
+});
+
+test('trocar de conta no meio da divisão não envia o resto com a outra sessão', async () => {
+  jest.mocked(pendingOps).mockResolvedValue(['x', 'y'].map((op_id) => ({ ...deletion, op_id })));
+  jest.mocked(api).mockImplementationOnce(async () => {
+    jest.mocked(getState).mockReturnValue({ ...getState(), auth: null });
+    throw new ApiError(400, 'op_invalida', 'id inválido');
+  });
+  expect((await syncNow()).ok).toBe(false);
+  expect(api).toHaveBeenCalledTimes(1);
+  expect(ackOps).not.toHaveBeenCalled();
+});

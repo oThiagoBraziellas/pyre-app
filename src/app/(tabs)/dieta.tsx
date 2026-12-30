@@ -22,7 +22,7 @@ import { colors } from '@/ui/theme';
 const sign = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n))}${unit}`;
 
 const Macro = ({ label, value, goal }: { label: string; value: number; goal: number }) => <Row style={{ gap: 14, minHeight: 32 }}>
-  <Txt size={15} weight="semibold" style={{ width: 92 }}>{label}</Txt><View style={{ flex: 1 }}><Bar value={value / goal} color={colors.text} /></View><Muted size={14} num style={{ minWidth: 96, textAlign: 'right' }}>{Math.round(value)} de {goal} g</Muted>
+  <Txt size={15} weight="semibold" style={{ width: 92 }}>{label}</Txt><View style={{ flex: 1 }}><Bar label={label} value={value / goal} color={colors.text} /></View><Muted size={14} num style={{ minWidth: 96, textAlign: 'right' }}>{Math.round(value)} de {goal} g</Muted>
 </Row>;
 
 const foods = (m: MealLog) => m.items.map((i) => i.food.id).sort().join();
@@ -190,7 +190,7 @@ export default function Dieta() {
           {options.length === 0 ? <Muted>Sem alternativas próximas desta refeição.</Muted> : options.map((o) => {
             const on = choice?.id === o.option.id;
             return (
-              <Pressable key={o.option.id} onPress={() => setChoice(o.option)} accessibilityRole="radio" aria-selected={on}>
+              <Pressable key={o.option.id} onPress={() => setChoice(o.option)} accessibilityRole="radio" aria-checked={on}>
                 <Card style={{ marginBottom: 10, borderWidth: 1, borderColor: on ? colors.text : colors.surface }}>
                   <Row style={{ gap: 12 }}>
                     <Icon name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? colors.text : colors.textDim} />

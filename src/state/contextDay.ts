@@ -28,7 +28,7 @@ export function contextAt(data: Data, at: Date, asked = false) {
     sleep:nights.find(n=>n.date===date)?.minutes,
     shortNights:nights.filter(n=>isShort(n.minutes,settings.sleepGoalMin)).length,
     tomorrow:on.agenda?eventsForDay(addDays(date,1),Object.values(data.events)).map(e=>({start:e.fromMin,end:e.toMin})):[],
-    sessionOpen:sessions.some(s=>!s.endedAt),
+    sessionOpen:sessions.some(s=>!s.endedAt && s.date===date),
     trained:on.treino && (sessions.some(s=>s.date===date && !!s.endedAt && s.sets.some(r=>r.done)) || Object.values(data.runs).some(r=>r.date===date)),
     studied:on.estudos?Object.values(data.study_sessions).filter(s=>s.date===date).reduce((sum,s)=>sum+s.minutes,0):0,
     due:on.estudos?Object.values(data.cards).filter(c=>isDue(c,at.getTime())).length:0,

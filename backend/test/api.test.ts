@@ -127,11 +127,21 @@ describe('sync', () => {
     expect(pb2.json.docs.find((d: any) => d.id === 'x')?.data).toEqual({ de: 'B' });
   });
 
-  it('rejeita op inválida', async () => {
+  it('recusa só a op inválida e grava as outras do lote', async () => {
     const u = await newUser(api);
-    const r = await api.call('POST', '/sync/push', { token: u.token, body: { ops: [doc({ collection: 'Bad Name' })] } });
-    expect(r.status).toBe(400);
-    expect(r.json.error).toBe('op_invalida');
+    const bad = doc({ collection: 'Bad Name' }), good = doc({ id: 'boa', data: { t: 'a\u0000b\ud83d' } });
+    const r = await api.call('POST', '/sync/push', { token: u.token, body: { ops: [bad, good] } });
+    expect(r.status).toBe(200);
+    expect(r.json.applied).toEqual([good.op_id]);
+    expect(r.json.refused).toMatchObject([{ op_id: bad.op_id }]);
+    const p = await api.call('GET', '/sync/pull?since=0', { token: u.token });
+    expect(p.json.docs).toMatchObject([{ id: 'boa', data: { t: 'ab' } }]);
+  });
+  it('corpo grande demais recebe 413; endereço malformado, 400', async () => {
+    const u = await newUser(api);
+    const r = await api.call('POST', '/sync/push', { token: u.token, body: { ops: [], x: 'a'.repeat(6 * 1024 * 1024) } });
+    expect(r.status).toBe(413);
+    for (const path of ['%E0%A4%A', 'a%00b']) expect((await api.call('GET', `/social/people/${path}`, { token: u.token })).status).toBe(400);
   });
 });
 

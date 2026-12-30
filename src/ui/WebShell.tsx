@@ -60,7 +60,7 @@ export function WebShell({ children }: { children: React.ReactNode }) {
         </Row>
         {links.map(({ key, title, icon }) => {
           const active = current === key;
-          return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" aria-selected={active}
+          return <Pressable key={key} accessibilityLabel={title} accessibilityRole="link" {...(active && { 'aria-current': 'page' })}
             onPress={() => router.navigate(('/' + key) as never)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 44,
               borderRadius: radius.md, backgroundColor: active ? colors.surface3 : pressed ? colors.surface : 'transparent',

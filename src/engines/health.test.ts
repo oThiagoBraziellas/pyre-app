@@ -52,6 +52,10 @@ describe('treinos enviados', () => {
     const list = [s('antes', at(26, 8), at(26, 9)), s('novo', at(26, 13), at(26, 14)), s('aberto', at(26, 15), null), s('enviado', at(26, 16), at(26, 17)), s('hiit', at(26, 18), at(26, 19), 'intervalado')];
     expect(workoutsToSend(list, [], since, ['enviado'])).toEqual([{ id: 'novo', kind: 'forca', title: 'Treino de força', start: at(26, 13), end: at(26, 14), kcal: 300 }]);
   });
+  test('treino com pausa leva só o tempo treinado', () => {
+    const x = { ...s('pausa', at(26, 13), at(26, 20)), metrics: { kcalEst: 300, durationSec: 3600 } };
+    expect(workoutsToSend([x], [], since, [])[0].end).toBe(at(26, 14));
+  });
   test('duração inválida não trava a fila', () => {
     expect(workoutsToSend([s('zero', at(26, 13), at(26, 13)), s('esquecido', at(24, 8), at(26, 14))], [], since, [])).toEqual([]);
   });

@@ -125,7 +125,7 @@ export default function Treino() {
           : Object.entries(muscles).sort((a, b) => b[1] - a[1]).map(([m, n]) => (
             <Row key={m} style={{ gap: 12, minHeight: 40 }}>
               <Txt style={{ width: 104 }}>{m}</Txt>
-              <View style={{ flex: 1 }}><Bar value={n / WEEKLY_SETS} height={12} /></View>
+              <View style={{ flex: 1 }}><Bar label={m} value={n / WEEKLY_SETS} height={12} /></View>
               <Txt num weight="semibold" style={{ width: 34, textAlign: 'right' }}>{n.toLocaleString('pt-BR')}</Txt>
             </Row>
           ))}
