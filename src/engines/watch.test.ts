@@ -12,7 +12,7 @@ it('marca, desmarca e descansa pela regra do player', () => {
   const done = toggleSet(s.sets, s.sets[0], 'a', 1000);
   expect(done).toMatchObject({ current: 'a', rest: { total: 60, deadline: 61000 } });
   expect(done.sets.map((r) => r.done)).toEqual([true, false, false]);
-  expect(toggleSet(done.sets, done.sets[0], 'b', 2000)).toEqual({ current: 'b', sets: s.sets, rest: undefined });
+  expect(toggleSet(done.sets, done.sets[0], 'b', 2000)).toEqual({ current: 'b', seenAt: 2000, sets: s.sets, rest: undefined });
   const noRest = [set('a', 0, { restSec: 0 })];
   expect(toggleSet(noRest, noRest[0], 'a', 0).rest).toBeUndefined();
 });

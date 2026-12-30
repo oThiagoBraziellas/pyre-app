@@ -35,7 +35,7 @@ export type WatchEvent = { id: string; sessionId: string; at: number } & (
 export function toggleSet<R extends SetRow>(sets: R[], row: R, current: string, at: number) {
   const after = row.done ? { current, rest: false } : afterSet(sets, row);
   return {
-    current: after.current,
+    current: after.current, seenAt: at,
     sets: sets.map((r) => (r === row ? { ...r, done: !r.done } : r)),
     rest: after.rest && row.restSec ? { total: row.restSec, deadline: at + row.restSec * 1000 } : undefined,
   };

@@ -10,7 +10,7 @@ import { newRecords, pairGroups, platesPerSide, sessionMetrics, suggestLoad, nex
 import { alertAt } from '@/state/notify';
 import { amount, exerciseByKey, exerciseByName, MOVES, toMove, type CatalogExercise } from '@/state/catalog';
 import { ExerciseLibrary } from '@/ui/ExerciseLibrary';
-import { changeRest, restLeft, toggleRest, type RestClock } from '@/engines/workoutClock';
+import { changeRest, forgottenAt, restLeft, toggleRest, type RestClock } from '@/engines/workoutClock';
 import { toggleSet } from '@/engines/watch';
 import { vetoed } from '@/engines/brain';
 import type { Session } from '@/state/models';
@@ -25,7 +25,7 @@ import { PyreHero } from '@/ui/mascot';
 import { colors, radius } from '@/ui/theme';
 
 type SetRow = Session['sets'][number];
-type Workout = Session & { rest?: RestClock; current?: string; pausedAt?: number; pausedMs?: number; notes?: string };
+type Workout = Session & { rest?: RestClock; current?: string; pausedAt?: number; pausedMs?: number; seenAt?: number; notes?: string };
 
 const EFFORT: [Effort, string][] = [['facil', 'Fácil'], ['ok', 'No ponto'], ['dificil', 'Difícil']];
 const load = (kg: number) => kg ? `${kg.toLocaleString('pt-BR')} kg` : 'Peso do corpo';
@@ -74,6 +74,15 @@ export default function Player() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  const stopped = session ? forgottenAt(session, now) : null;
+  useEffect(() => {
+    if (!session || stopped === null) return;
+    const paused: Workout = { ...session, pausedAt: stopped, rest: undefined };
+    put('sessions', paused);
+    toast('O treino ficou aberto. Pausamos na última série feita.');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stopped]);
 
   // O fim do descanso fica guardado na sessão e agendado no sistema: vale com a tela bloqueada.
   const deadline = session?.rest && !session.rest.pausedAt && !session.pausedAt ? session.rest.deadline : null;
@@ -166,7 +175,7 @@ export default function Player() {
       <Button title="Retomar treino" onPress={() => {
         const at = Date.now();
         setNow(at);
-        save({ pausedMs: (session.pausedMs ?? 0) + at - session.pausedAt!, pausedAt: undefined });
+        save({ pausedMs: (session.pausedMs ?? 0) + at - session.pausedAt!, pausedAt: undefined, seenAt: at });
       }} />
       <Gap /><Button title="Voltar para treinos" variant="outline" onPress={() => router.replace('/treino')} />
     </Screen>

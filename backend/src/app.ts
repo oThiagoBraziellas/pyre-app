@@ -6,7 +6,7 @@ import { type MailSender, makeSesSender } from './email.ts';
 import { type ChatModel, chat, makeBedrockChat } from './fn/assistant.ts';
 import type { Config } from './config.ts';
 import * as fn from './fn/functions.ts';
-import { HttpError, clientIp, isObject, readJson, send, sendError } from './http.ts';
+import { HttpError, bad, clientIp, isObject, readJson, send, sendError } from './http.ts';
 import { RateLimiter } from './ratelimit.ts';
 import { type Resolver, fetchIcs } from './ssrf.ts';
 import * as sync from './sync.ts';
@@ -142,7 +142,9 @@ export function createApp(deps: Deps) {
       if (!route) throw new HttpError(405, 'metodo_invalido', 'Método não permitido.');
       const m = route.pattern.exec(path)!;
       const params: Record<string, string> = {};
-      route.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1] ?? '')));
+      if (/%00/.test(req.url ?? '')) throw bad('endereco_invalido', 'Endereço inválido.');
+      try { route.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1] ?? ''))); }
+      catch { throw bad('endereco_invalido', 'Endereço inválido.'); }
       let session: Promise<string> | undefined;
       const [st, payload] = await route.handler({
         req,

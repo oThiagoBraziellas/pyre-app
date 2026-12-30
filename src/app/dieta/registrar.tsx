@@ -129,7 +129,7 @@ export default function Registrar() {
     }>
       <TopBar title={logged ? logged.title : planned ? `Registrar ${planned.title.toLowerCase()}` : 'Registrar refeição'} note={used ? `Leituras de foto hoje: ${quota.label}` : undefined} onBack={() => goBack('/dieta')} right={logged ? <IconButton name="trash-outline" label="Apagar refeição" color={colors.onPrimary} onPress={erase} /> : undefined} />
       <Gap h={14} />
-      <Row style={{ backgroundColor: colors.surface3, borderRadius: radius.md, padding: 3 }}>
+      <Row accessibilityRole="tablist" style={{ backgroundColor: colors.surface3, borderRadius: radius.md, padding: 3 }}>
         {(['foto', 'galeria', 'texto'] as Mode[]).map((m) => (
           <Pressable key={m} onPress={() => { setMode(m); if (m !== 'texto') void pickImage(m); }} accessibilityRole="tab" aria-selected={mode === m}
             style={{ flex: 1, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? colors.text : 'transparent' }}>

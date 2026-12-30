@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { asUser } from './db.ts';
-import { bad, isObject } from './http.ts';
+import { bad, HttpError, isObject } from './http.ts';
 
 const COLLECTION_RE = /^[a-z][a-z0-9_]{0,39}$/;
 const MAX_OPS = 500;
@@ -36,7 +36,16 @@ function parseOp(raw: unknown, i: number): Op {
 export async function push(pool: Pool, userId: string, body: unknown, now = Date.now) {
   if (!isObject(body) || !Array.isArray(body.ops)) throw bad('corpo_invalido', 'Envie { ops: [...] }.');
   if (body.ops.length > MAX_OPS) throw bad('lote_grande', `No máximo ${MAX_OPS} operações por envio.`);
-  const ops = body.ops.map(parseOp);
+  // Um registro ruim não derruba o lote: os outros são gravados e ele volta em `refused`.
+  const ops: Op[] = [];
+  const refused: { op_id: string | null; message: string }[] = [];
+  body.ops.forEach((raw, i) => {
+    try { ops.push(parseOp(raw, i)); }
+    catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+      refused.push({ op_id: isObject(raw) && typeof raw.op_id === 'string' ? raw.op_id : null, message: e.message });
+    }
+  });
   const applied: string[] = [];
   const client = await pool.connect();
   try {
@@ -68,7 +77,7 @@ export async function push(pool: Pool, userId: string, body: unknown, now = Date
   } finally {
     client.release();
   }
-  return { applied };
+  return refused.length ? { applied, refused } : { applied };
 }
 
 export async function pull(pool: Pool, userId: string, sinceRaw: string | null, now = Date.now) {

@@ -175,7 +175,7 @@ function Conversation() {
         <ScrollView contentContainerStyle={{ gap: 14 }}>
           <Row><Txt size={20} weight="semibold" style={{ flex: 1 }}>O que o assistente pode fazer</Txt><IconButton label="Fechar painel" name="close" onPress={() => setPreferences(false)} /></Row>
           {(Object.keys(levels) as Access[]).map(level => (
-            <Pressable key={level} accessibilityRole="radio" aria-selected={access === level}
+            <Pressable key={level} accessibilityRole="radio" aria-checked={access === level}
               onPress={() => { setAccess(level); setPreferences(false); }} style={{ gap: 6, paddingVertical: 8 }}>
               <Row style={{ gap: 12 }}><Icon name={level === access ? 'radio-button-on' : 'radio-button-off'} /><Txt weight="semibold">{NAMES[level]}</Txt></Row>
               <Muted>{levels[level]}</Muted>

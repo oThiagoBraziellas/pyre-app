@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { addDays, fullDate, WEEK_SHORT, weekdayOf, weekOf } from '@/state/time';
-import { Icon, IconButton, Muted, Row, Txt } from './components';
+import { Icon, IconButton, Muted, picked, Row, Txt } from './components';
 import { colors, radius } from './theme';
 
 /** Mês inteiro: ícone = treinou ou correu, contorno = hoje, ponto = planejado. A última coluna marca quando a semana bate a meta. */
@@ -28,7 +28,7 @@ export function MonthGrid({ today, kind, planned, selected, onSelect, goal }: {
           const on = kind(d);
           const plan = !on && d >= today && planned(d);
           return (
-            <Pressable key={d} disabled={!onSelect} onPress={() => onSelect?.(d)} accessibilityRole="button" aria-selected={d === selected}
+            <Pressable key={d} disabled={!onSelect} onPress={() => onSelect?.(d)} accessibilityRole="button" {...picked(d === selected)}
               accessibilityLabel={`${fullDate(d)}${on ? on === 'forca' ? ', treinou' : ', correu' : plan ? ', treino planejado' : ''}`}
               style={{ flex: 1, height: 46, alignItems: 'center', justifyContent: 'center', opacity: d.slice(0, 7) === month ? 1 : 0.35 }}>
               <View style={{ width: '88%', maxWidth: 40, aspectRatio: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on === 'forca' ? colors.accent : on ? colors.text : 'transparent',
@@ -39,7 +39,7 @@ export function MonthGrid({ today, kind, planned, selected, onSelect, goal }: {
             </Pressable>
           );
         })}</Row>
-          {goal ? <View style={{ flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={hit ? 'Meta da semana batida' : 'Meta da semana em aberto'}>
+          {goal ? <View style={{ flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityRole="image" accessibilityLabel={hit ? 'Meta da semana batida' : 'Meta da semana em aberto'}>
             <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: hit ? colors.accent : colors.surface3 }}>{hit ? <Icon name="checkmark" size={16} color={colors.onPrimary} /> : null}</View>
           </View> : null}</Row>;
       })}

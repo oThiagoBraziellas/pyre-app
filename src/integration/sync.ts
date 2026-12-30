@@ -7,6 +7,25 @@ let running = false;
 let backoffMs = 5000;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
+/** Registros que a API recusou desde que o app abriu. Continuam no aparelho e na fila, sem segurar os outros. */
+const refused = new Set<string>();
+type Ops = Awaited<ReturnType<typeof pendingOps>>;
+/** A API recusa o lote inteiro por um registro ruim: divide até isolar o culpado. */
+async function send(ops: Ops, changed: () => boolean): Promise<string[]> {
+  if (changed()) return [];
+  try {
+    const r = await api<{ applied: string[]; refused?: { op_id: string | null }[] }>('/sync/push', { body: { ops } });
+    for (const x of r.refused ?? []) if (x.op_id) refused.add(x.op_id);
+    return r.applied;
+  }
+  catch (e) {
+    if (!(e instanceof ApiError) || (e.status !== 400 && e.status !== 413)) throw e;
+    if (ops.length === 1) { refused.add(ops[0].op_id); return []; }
+    const half = Math.ceil(ops.length / 2);
+    return [...await send(ops.slice(0, half), changed), ...await send(ops.slice(half), changed)];
+  }
+}
+
 /** Sessão recusada: pede login de novo sem tocar nos registros do aparelho. */
 function expired() {
   const s = getState();
@@ -24,15 +43,15 @@ export async function syncNow(): Promise<{ ok: boolean; message: string }> {
   const interrupted = { ok: false, message: 'Sessão alterada. Sincronização interrompida.' };
   try {
     for (;;) {
-      const pending = await pendingOps(200);
+      const pending = (await pendingOps(200 + refused.size)).filter(op => !refused.has(op.op_id));
       if (changed()) return interrupted;
       // A API exige um objeto também para exclusões já enfileiradas como null.
       const ops = pending.map(op => op.deleted ? { ...op, data: {} } : op);
       if (!ops.length) break;
-      const res = await api<{ applied: string[] }>('/sync/push', { body: { ops } });
+      const applied = await send(ops, changed);
       if (changed()) return interrupted;
-      await ackOps(res.applied);
-      if (res.applied.length < ops.length) break;
+      await ackOps(applied);
+      if (ops.some(op => !refused.has(op.op_id) && !applied.includes(op.op_id))) break;
     }
     let since = Number((await getMeta('last_pull')) ?? 0);
     for (;;) {
@@ -53,7 +72,7 @@ export async function syncNow(): Promise<{ ok: boolean; message: string }> {
     if (changed()) return interrupted;
     s.setSync({ at: Date.now(), pending, error: null, offline: false });
     backoffMs = 5000;
-    return { ok: true, message: 'Sincronizado agora.' };
+    return { ok: true, message: pending && refused.size ? 'Sincronizado, menos o que a conta não aceitou. Esses registros continuam neste aparelho.' : 'Sincronizado agora.' };
   } catch (e) {
     const msg = e instanceof ApiError ? e.message : 'Falha ao sincronizar.';
     const pending = await countPending();

@@ -55,6 +55,9 @@ export function sendError(res: ServerResponse, err: HttpError): void {
   send(res, err.status, { error: err.code, message: err.message, ...(err.extra ?? {}) });
 }
 
+// O Postgres recusa caractere nulo e emoji cortado ao meio.
+const storable = (_: string, v: unknown) => (typeof v === 'string' ? v.replace(/[\0\ud800-\udfff]/gu, '') : v);
+
 export function readJson(req: IncomingMessage, limitBytes: number): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const ct = req.headers['content-type'] ?? '';
@@ -68,16 +71,18 @@ export function readJson(req: IncomingMessage, limitBytes: number): Promise<unkn
     req.on('data', (c: Buffer) => {
       size += c.length;
       if (size > limitBytes) {
+        // Descarta o resto sem guardar, para a resposta 413 chegar a quem enviou.
+        chunks.length = 0;
         reject(new HttpError(413, 'muito_grande', 'Corpo da requisição grande demais.'));
-        req.destroy();
         return;
       }
       chunks.push(c);
     });
     req.on('end', () => {
+      if (size > limitBytes) return;
       if (size === 0) return resolve({});
       try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'), storable));
       } catch {
         reject(bad('json_invalido', 'JSON inválido.'));
       }

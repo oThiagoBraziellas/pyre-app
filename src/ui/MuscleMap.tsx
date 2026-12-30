@@ -54,7 +54,7 @@ function Body({ regions, selected, onToggle, heat }: { regions: Region[]; select
 export function MuscleMap({ selected = [], onToggle, heat }: { selected?: string[]; onToggle?: (m: Muscle) => void; heat?: Record<string, number> }) {
   return (
     <View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-around' }} accessibilityLabel="Mapa muscular, frente e costas">
+      <View style={{ flexDirection: 'row', justifyContent: 'space-around' }} accessibilityRole="image" accessibilityLabel="Mapa muscular, frente e costas">
         <Body heat={heat} onToggle={onToggle} regions={front} selected={selected} />
         <Body heat={heat} onToggle={onToggle} regions={back} selected={selected} />
       </View>
